@@ -2187,3 +2187,14 @@ Llave: dividir por `max(n, Σev de la huella)`. Dos tandas de 128 pares, 5 M tic
 
 Vida por vida: libera 60017 y 90036 (38 → 19.931 comidas), traba 60018, 60045 y 90000. Ningún NaN de la mente con la llave. Neutra en conjunto: **apagada** por la regla, aunque es un arreglo numérico real. Falta: la métrica con lista vacía y la misma división en el crítico propio (`ac = …/n·δ` aplicado con `ev`).
 
+### Métrica `dg q energía` y `CRITICO_POR_HUELLA` (2026-11-28)
+
+La métrica ya no da NaN cuando en el último tick no hay unidades de movimiento activas: promedia todas las de movimiento vivas (no cambia la vida). `CRITICO_POR_HUELLA`: el crítico propio divide su paso (`ac`) por `max(n, Σev de la huella)`, igual que `PRED_POR_HUELLA`. 128 pares × 2 tandas, 5 M ticks:
+
+| B | malestar 60000 | trabadas 60000 | malestar 90000 | trabadas 90000 | libera / traba |
+|---|---|---|---|---|---|
+| CRITICO_POR_HUELLA (runs 46160844971, 46160851689) | 0,253 → 0,261 (z 1,2) | 7,8 → 9,4 % | 0,243 → 0,245 | 3,9 → 4,7 % | 4 / 7 |
+| las dos llaves (runs 46160858064, 46160864745) | 0,253 → 0,252 | 7,8 → 6,3 % | 0,243 → 0,242 | 3,9 → 4,7 % | 6 / 5 |
+
+Las dos neutras: **apagadas**. Las dos liberan a 90036 (el crítico solo también: con el paso acotado el TD no la clava); el resto de las trabadas no viene de esta división. `TOPE_DELTA_PROPIO` sigue haciendo falta.
+
