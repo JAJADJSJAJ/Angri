@@ -483,6 +483,10 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         // q[0] = suba de energía predicha, q[1] = baja (PREDICE[0] = ENERGIA): neto = q[0] - q[1]
         let qe: Vec<f64> = p.activas_ahora().iter().filter(|&&(_, mk)| !propia::Propia::es_del_estado(mk))
             .map(|&(u, _)| { let q = &p.unidades[u as usize].q; q[0] - q[1] }).collect();
+        // si en el último tick no hay unidades de movimiento activas, se promedian todas las de movimiento vivas
+        let qe = if qe.is_empty() {
+            p.unidades.iter().filter(|u| u.mover && u.k > 0).map(|u| u.q[0] - u.q[1]).collect()
+        } else { qe };
         f("dg q energía", num(mm(qe)));
         let (vivas, mezclan) = p.resumen();
         f("unidades", vivas.to_string());

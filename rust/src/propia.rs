@@ -773,7 +773,12 @@ impl Propia {
                 self.huella.push(u as u32);
             }
         }
-        let ac = if c.critico_propio == 1 { 0.0 } else { c.aprende_propio_critico / n * delta };
+        let nc = if c.critico_por_huella {
+            let mut se = 0.0;
+            for &u in &self.huella { se += self.ev[u as usize]; }
+            n.max(se)
+        } else { n };
+        let ac = if c.critico_propio == 1 { 0.0 } else { c.aprende_propio_critico / nc * delta };
         let aa = c.aprende_propio_actor / n * delta;
         let t = self.t;
         for &u in &self.huella {
