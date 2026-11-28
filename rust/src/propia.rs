@@ -611,6 +611,11 @@ impl Propia {
         }
         let q1 = self.predicho(&self.activas, np);
         let q2 = self.predicho(&self.activas2, np);
+        let n = if c.pred_por_huella {
+            let mut se = 0.0;
+            for &u in &self.huella { se += self.ev[u as usize]; }
+            n.max(se)
+        } else { n };
         let mut d = [0.0; NPRED];
         for i in 0..np {
             d[i] = c.aprende_propio_critico / n * (cum[i] + GAMMA_PRED * q2[i] - q1[i]);
