@@ -470,8 +470,16 @@ impl Propia {
             if m == DEL_ESTADO {
                 un.v += ac;
                 if u != 0 {
+                    let mut g = [0.0; NACC];
                     for b in 0..na {
-                        un.w[b] += aa * ((b == a) as u8 as f64 - probs[b]);
+                        g[b] = (b == a) as u8 as f64 - probs[b];
+                    }
+                    if c.estado_sin_rumbo && na >= 5 {
+                        let m4 = (g[0] + g[1] + g[2] + g[3]) / 4.0;
+                        for b in 0..4 { g[b] = m4; }
+                    }
+                    for b in 0..na {
+                        un.w[b] += aa * g[b];
                     }
                 }
             } else {
@@ -737,6 +745,12 @@ impl Propia {
                     let s = (probs[a] + probs[4]).max(1e-300);
                     e[a] += probs[a] / s - 1.0;
                     e[4] += probs[4] / s;
+                }
+                if c.estado_sin_rumbo && na >= 5 {
+                    // (ESTADO_SIN_RUMBO) las unidades del estado no ven hacia dónde va cada movimiento:
+                    // comparten un solo peso para los cuatro (moverse o no); el rumbo queda a las de movimiento
+                    let m4 = (e[0] + e[1] + e[2] + e[3]) / 4.0;
+                    for b in 0..4 { e[b] = m4; }
                 }
             } else {
                 // d log π(a) / d w: [a está entre los suyos] − Σ π de los suyos
