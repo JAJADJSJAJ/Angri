@@ -2200,3 +2200,25 @@ Las dos neutras: **apagadas**. Las dos liberan a 90036 (el crítico solo tambié
 
 
 **Prendidas las dos** (2026-11-28, decisión del usuario): neutras en conjunto, pero arreglan la explosión numérica de 90036. La referencia no cambia (sus configs no las usan).
+
+### `ESTADO_SIN_RUMBO`: de dónde sale la ventaja de chocar (2026-11-28)
+
+Investigación (tres hipótesis en paralelo, con instrumentación en vidas trabadas):
+
+- **Freno por uso / ritmo raro: falso.** Con `RASGOS='propios'` el `DECAE_ACTOR` frena el vector `w` de la mano, que esta mente no usa: con 0, 1e-4 o 0,01 la vida da igual bit a bit. `DECAE_PROPIO` vale 0 y `RITMO_RARO` 1.
+- **Predicción del cuerpo (`PREDICE_ACTOR`): falso.** Su parte de h[chocar] − h[quedarse] es ~0,005, unas 300 veces menos que los pesos w.
+- **Aliasing de las unidades de movimiento del borde: falso**, pesan −0,3 a +0,4. La ventaja (+1,9 en el borde de 90000) viene de las **unidades del estado**, que tienen un peso propio por dirección absoluta. Como varias están prendidas casi siempre, son una brújula fija que no sabe dónde está ni si hay paso. Un rumbo fijo en mapa cerrado termina en el borde; ahí chocar no cambia el estado, V se ajusta, δ ≈ 0 (medido −0,0013) y nadie corrige el sesgo. Quedarse es otra acción y se castiga con el hambre: por eso chocar le gana.
+
+Llave: en las unidades del estado, el gradiente de los cuatro movimientos se reemplaza por su promedio (pueden decir moverse o no, no hacia dónde; el rumbo queda a las unidades de movimiento, que ven cada dirección). No es receta: no dice qué es chocar. 128 pares × 2 tandas, 5 M ticks (runs 46188479296, 46188499417):
+
+| | 60000 A | 60000 B | z | 90000 A | 90000 B | z |
+|---|---|---|---|---|---|---|
+| malestar | 0,252 | 0,232 | −2,6 | 0,242 | 0,227 | −2,3 |
+| % trabadas | 6,3 | 1,6 | −2,5 | 4,7 | 0,8 | −2,3 |
+| % hambre | 15,7 | 9,1 | −3,8 | 13,2 | 7,5 | −3,8 |
+| heridas | 476 | 284 | −16,0 | 484 | 279 | −14,6 |
+| mordidas | 232 | 202 | −2,6 | 228 | 203 | −2,6 |
+| comidas | 22.237 | 22.891 | 1,3 | 22.721 | 23.600 | 2,1 |
+
+Vida por vida: libera 11 (60042, 60046, 60047, 60048, 60071, 60078, 90000, 90034, 90064, 90074, 90096), **no traba ninguna**. Siguen trabadas 60035, 60057 y 90082. Mejora en todo: **prendida** por defecto. Las heridas bajan 40 %: la brújula también lo empujaba contra los peligros.
+
