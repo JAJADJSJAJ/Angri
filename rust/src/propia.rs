@@ -325,7 +325,7 @@ impl Propia {
             // cuánto vale cada suba/baja predicha: lo que acercaría esa necesidad a su equilibrio
             let mut gusto = [0.0; NPRED];
             for (j, &k) in PREDICE[..npred(c)].iter().enumerate() {
-                let falta = c.peso[k] * (c.equilibrio[k] - cuerpo[k]);
+                let falta = c.peso[k] * gusto_lejos(c.equilibrio[k] - cuerpo[k], c);
                 gusto[2 * j] = falta;
                 gusto[2 * j + 1] = -falta;
             }
@@ -386,7 +386,7 @@ impl Propia {
         let mut gusto = [0.0; NPRED];
         if c.predice_actor > 0.0 {
             for (j, &k) in PREDICE[..npred(c)].iter().enumerate() {
-                let falta = c.peso[k] * (c.equilibrio[k] - cuerpo[k]);
+                let falta = c.peso[k] * gusto_lejos(c.equilibrio[k] - cuerpo[k], c);
                 gusto[2 * j] = falta;
                 gusto[2 * j + 1] = -falta;
             }
@@ -1051,4 +1051,9 @@ impl crate::guardar::Pieza for Propia {
             molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false,
         }
     }
+}
+
+/// (GUSTO_TOPE) cuánto pesa la distancia de una necesidad a su equilibrio en el gusto del actor, con tope ±G
+fn gusto_lejos(d: f64, c: &Config) -> f64 {
+    if c.gusto_tope > 0.0 { d.clamp(-c.gusto_tope, c.gusto_tope) } else { d }
 }
