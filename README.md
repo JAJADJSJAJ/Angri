@@ -2198,3 +2198,5 @@ La métrica ya no da NaN cuando en el último tick no hay unidades de movimiento
 
 Las dos neutras: **apagadas**. Las dos liberan a 90036 (el crítico solo también: con el paso acotado el TD no la clava); el resto de las trabadas no viene de esta división. `TOPE_DELTA_PROPIO` sigue haciendo falta.
 
+
+**Prendidas las dos** (2026-11-28, decisión del usuario): neutras en conjunto, pero arreglan la explosión numérica de 90036. La referencia no cambia (sus configs no las usan).
