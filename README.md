@@ -2171,3 +2171,19 @@ le da `p/(suma) − p` y no cambia de signo. 128 pares × 5 M:
 Estable, sin pozo, pero neutra. Vida por vida libera 4 (60017 95 → 45, 60047 95 → 9, 60078 92 → 54, 90036 96 → 59)
 y traba 4 (60045, 90000, 90004, 90086): es ruido. Chocar y quedarse pasan a aprender lo mismo, pero eso no saca a
 las trabadas: la ventaja de chocar no venía solo del crédito del choque. **Apagada.**
+
+### `PRED_POR_HUELLA` (2026-11-28)
+
+Bug: la q de energía daba NaN en dos vidas base. En 90126 era solo la métrica (`mm` de una lista vacía da NaN cuando en el último tick no hay unidades de movimiento activas); la mente estaba sana (|q| ≤ 0,6, 23.177 comidas). En 90036 era real: `Propia::predecir` divide el error de predicción por `n` = activas de este tick, pero lo aplica a toda la huella con `ev` (γλ = 0,76). Yendo y viniendo entre un estado denso (n ≈ 477) y uno ralo, el paso efectivo vale 0,5·Σev/n > 1 (medido 1,25, 2,05 y 3,23): el error alterna de signo y crece ×1,2 por tick hasta inf y NaN, entra a `h` por `PREDICE_ACTOR` y clava al actor (entropía 0,005, 38 comidas). Lo de TOPE_COSTO (q a −1e12…−1e300) es el mismo crecimiento sin llegar a inf.
+
+Llave: dividir por `max(n, Σev de la huella)`. Dos tandas de 128 pares, 5 M ticks (runs 46147203551, 46147205758):
+
+| | A base | B llave | z |
+|---|---|---|---|
+| malestar (60000) | 0,253 | 0,258 | 0,8 |
+| % trabadas (60000) | 7,8 | 8,6 | 0,6 |
+| malestar (90000) | 0,243 | 0,242 | −0,3 |
+| % trabadas (90000) | 3,9 | 3,9 | 0,0 |
+
+Vida por vida: libera 60017 y 90036 (38 → 19.931 comidas), traba 60018, 60045 y 90000. Ningún NaN de la mente con la llave. Neutra en conjunto: **apagada** por la regla, aunque es un arreglo numérico real. Falta: la métrica con lista vacía y la misma división en el crítico propio (`ac = …/n·δ` aplicado con `ev`).
+
