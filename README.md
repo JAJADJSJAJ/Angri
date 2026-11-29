@@ -2222,3 +2222,18 @@ Llave: en las unidades del estado, el gradiente de los cuatro movimientos se ree
 
 Vida por vida: libera 11 (60042, 60046, 60047, 60048, 60071, 60078, 90000, 90034, 90064, 90074, 90096), **no traba ninguna**. Siguen trabadas 60035, 60057 y 90082. Mejora en todo: **prendida** por defecto. Las heridas bajan 40 %: la brújula también lo empujaba contra los peligros.
 
+### Las 3 trabadas que quedan y `GUSTO_TOPE` (2026-11-28)
+
+Con `ESTADO_SIN_RUMBO` prendida quedan 3 trabadas en 256 vidas, todas encerradas con una espina como única salida: 60035 (bolsillo de 1 celda), 60057 (encierro de 6 en el borde, dos espinas) y 90082 (bolsillo de 3 en el borde). Ven comida afuera 61–74 % del tiempo. Mecanismo común: el costo predicho de pisar la espina (`PREDICE_ACTOR`, −4 a −13) a temperatura 0,3 (`PELIGRO_SIN_MALESTAR`) deja p ≈ 1e−4 a 1e−11; quedarse y chocar no predicen costo porque la predicción mira un solo paso y el hambre que se junta tick a tick no entra; y el gusto de la integridad, 2·(1−I), crece con el hambre y los desmayos: cuanto más necesita salir, más miedo. Nunca vuelve a pisar la espina, así que su q no se corrige, y δ ≈ 0.
+
+`GUSTO_TOPE=0,3` (tope ±G a la distancia al equilibrio en el gusto). 128 pares × 2 tandas, 5 M ticks (runs 46199798171, 46199804269):
+
+| | 60000 A | 60000 B | z | 90000 A | 90000 B | z |
+|---|---|---|---|---|---|---|
+| malestar | 0,232 | 0,233 | 0,1 | 0,227 | 0,230 | 1,0 |
+| % trabadas | 1,6 | 0,8 | −1,0 | 0,8 | 0,0 | −1,0 |
+| % hambre | 9,1 | 8,9 | −0,2 | 7,5 | 8,3 | 1,1 |
+| heridas | 284 | 290 | 0,9 | 279 | 277 | −0,4 |
+
+Libera 60035 y 90082, no traba ninguna; 60057 sigue. En conjunto neutra: **apagada**. Lo que falta atacar es la miopía: que quedarse vea el costo que se acumula en una ventana.
+
