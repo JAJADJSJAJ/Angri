@@ -2269,5 +2269,5 @@ Vida por vida: libera las 3 (60035, 60057, 90082), traba 1 (60046). La traba de 
 | % trabadas | 1,6 → 0,0 | 0,8 → 0,0 |
 | dg % encierro espina | 1,76 → 0,59 | 0,87 → 0,38 |
 
-Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las dos tandas. Las heridas bajan de +26 % a +6–9 %. Pero el malestar en conjunto no mejora (3 vidas de 128 no mueven el promedio): **apagada** por la regla, igual que `GUSTO_TOPE`. Es la mejor candidata para cuando se decida si liberar las últimas trabadas vale unas heridas de más.
+Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las dos tandas. Las heridas bajan de +26 % a +6–9 %. Pero el malestar en conjunto no mejora (3 vidas de 128 no mueven el promedio): **apagada** por la regla, igual que `GUSTO_TOPE`; **prendida** igual (2026-11-29) a pedido, con `TEMP_COSTO=True`: deja 0 trabadas y no empeora el malestar. Es la mejor candidata para cuando se decida si liberar las últimas trabadas vale unas heridas de más.
 
