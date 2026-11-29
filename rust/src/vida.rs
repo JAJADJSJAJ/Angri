@@ -251,6 +251,20 @@ impl Angri {
             }
         }
 
+        // (PREDADOR_DESPUES) el predador se mueve después del paso: la mordida es la consecuencia de este paso
+        let eligio = self.despierto;
+        if c.predador_despues {
+            if let Mundo::B(b) = &mut self.mundo {
+                b.mover_predador_despues((self.x, self.y), c);
+                if b.atacando {
+                    self.cuerpo.lastimarse_mucho();
+                    self.evento = Evento::Muerde;
+                    self.despierto = true;
+                    mordido = true;
+                }
+            }
+        }
+
         self.cuerpo.vivir(self.despierto, se_movio, c);
         if c.objetos {
             // llevar cosas pesadas cansa; hacer algo con las manos también
@@ -271,7 +285,9 @@ impl Angri {
         let antes = if fin.is_some() { antes_desmayo } else { self.malestar };
         let malestar = self.cuerpo.malestar(c);
         self.malestar = malestar;
-        if self.despierto && self.vieja.is_none() {
+        // (PREDADOR_DESPUES) si la mordida la despertó recién, no hubo paso elegido que aprender
+        let aprende = self.despierto && (!c.predador_despues || eligio);
+        if aprende && self.vieja.is_none() {
             // con DESMAYO_FINAL el último paso se aprende con el malestar de cuando cayó
             let m_paso = fin.unwrap_or(malestar);
             let mut recompensa = c.recompensa_alivio * (antes - m_paso) - c.recompensa_estado * m_paso;
@@ -493,7 +509,10 @@ impl Angri {
             }
         }
         let a = self.quimica.adenosina;
-        if self.despierto && a >= dormir {
+        // (ACOSTARSE) con sueño puede elegir dónde: quedarse quieta la duerme ahí; si no, el sueño la vence más tarde
+        let m = c.acostarse;
+        let acuesta = m > 0.0 && self.vieja.is_none() && self.mente.a == 4 && a >= dormir - m;
+        if self.despierto && (a >= dormir + m || acuesta) {
             self.despierto = false;
             self.suenos += 1;
             if self.vieja.is_none() {

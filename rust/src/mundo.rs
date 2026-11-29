@@ -703,6 +703,14 @@ impl Bosque {
         if self.objetos {
             self.avanzar_objetos(c);
         }
+        if !c.predador_despues {
+            self.mover_predador(angri, refugiado, c);
+        }
+    }
+
+    /// (PREDADOR_DESPUES) el predador se mueve después del paso de Angri
+    pub fn mover_predador_despues(&mut self, angri: (i64, i64), c: &Config) {
+        let refugiado = self.refugio(angri.0, angri.1);
         self.mover_predador(angri, refugiado, c);
     }
 

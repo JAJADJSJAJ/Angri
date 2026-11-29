@@ -442,7 +442,7 @@ pub struct Ganglios {
     activos: Vec<usize>,
     prediccion: Option<u8>,
     s: Option<u32>,
-    a: usize,
+    pub a: usize,
     rasgos: Rasgos,
     probs: [f64; NACC],
     temp: [f64; NACC],
