@@ -614,7 +614,9 @@ impl Ganglios {
             }
         }
         let mut e = [0.0f64; NACC];
-        if c.temp_costo && c.peligro_sin_malestar && self.propia.is_some() {
+        if c.temp_costo && c.peligro_sin_malestar && self.propia.is_some()
+            && (c.temp_costo_hambre <= 0.0 || cuerpo[ENERGIA] < c.temp_costo_hambre) {
+            // (TEMP_COSTO_HAMBRE) solo con la energía bajo el umbral: el miedo a la espina se ablanda cuando el hambre aprieta
             // (TEMP_COSTO) hacia un PELIGRO visible, el costo predicho va a la temperatura del malestar
             // y el resto (el miedo del actor) a la suya; cada uno con su temperatura, sin aplanar nada
             let costo = self.propia.as_ref().map_or([0.0; 5], |p| p.costo);
