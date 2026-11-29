@@ -573,6 +573,8 @@ impl Ganglios {
             h[a] = psum(rasgos.de(a).iter().map(|&i| self.w[i as usize]));
         }
         if let Some(p) = &mut self.propia {
+            let vm;
+            let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, true, c); &vm } else { vista };
             let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dicha, tacto, clima, c.distancia_fina);
             p.preferencias(at, &mut h, na, cuerpo, c);
             if c.vale_la_pena > 0.0 {
@@ -683,6 +685,8 @@ impl Ganglios {
         let at2 = match &mut self.propia {
             None => None,
             Some(p) => {
+                let vm;
+                let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, false, c); p.fijar_visto(); &vm } else { vista };
                 let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, 4, tacto, clima, c.distancia_fina);
                 let vp2 = p.valor_de(&at, cuerpo, c);
                 Some((at, vp2))

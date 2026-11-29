@@ -86,7 +86,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let bosque = c.bosque;
     let (mut sed, mut frio, mut mordidas, mut enfermo, mut bebidas, mut dormido, mut refugio) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
     let (mut racha, mut racha_max) = (0i64, 0i64);
-    let (mut techo_dormido, mut lleva, mut pila_max, mut refugio_propio) = (0i64, 0i64, 0i64, 0i64);
+    let (mut techo_dormido, mut lleva, mut pila_max, mut refugio_propio, mut refugio_armado) = (0i64, 0i64, 0i64, 0i64, 0i64);
     let mut plantada = 0i64;
     // Paso 0 (métricas que no mienten): ventana de hambre, racha, despierta/dormida, crudas, estación, tope
     const VENT: usize = 10_000;
@@ -359,6 +359,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                 if !a.despierto {
                     techo_dormido += b.cubierto(a.x, a.y) as i64;
                     refugio_propio += (b.refugio(a.x, a.y) && b.zona_en(a.x, a.y) != Z_CUEVA) as i64;
+                    refugio_armado += b.refugio_armado(a.x, a.y) as i64;
                 }
                 lleva += a.lleva.is_some() as i64;
                 if t % 100 == 0 {
@@ -421,6 +422,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             f("techo final", b.techo.iter().filter(|&&t| t > 0).count().to_string());
             f("% duerme techo", num((100 * techo_dormido) as f64 / dormido.max(1) as f64));
             f("% duerme refugio propio", num((100 * refugio_propio) as f64 / dormido.max(1) as f64));
+            f("% duerme refugio armado", num((100 * refugio_armado) as f64 / dormido.max(1) as f64));
         }
     } else {
         f("encuentra", num(if tardanzas.is_empty() { 0.0 } else { media_int(&tardanzas) }));
@@ -536,10 +538,10 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
 fn una_vida(semilla: u64, ticks: i64, c: &Config) -> String {
     // Las métricas del paso 0 (revisión del diseño) solo miran la vida: quedan fuera de la referencia
     // para que la huella de la vida siga siendo la misma.
-    const PASO0: [&str; 15] = ["peor 10k hambre", "racha hambre", "% hambre desp", "% hambre dorm", "% cruda<0.15",
+    const PASO0: [&str; 16] = ["peor 10k hambre", "racha hambre", "% hambre desp", "% hambre dorm", "% cruda<0.15",
         "% mal tope", "% hambre prim", "% hambre ver", "% hambre oto", "% hambre inv",
         // exposición vs evitación (también solo miran)
-        "% expuesta", "heridas/1k exp", "recorrido", "% pred<=2", "mordidas/1k pred<=2"];
+        "% expuesta", "heridas/1k exp", "recorrido", "% pred<=2", "mordidas/1k pred<=2", "% duerme refugio armado"];
     // las de diagnóstico ("dg ...") también solo miran
     let partes: Vec<String> = metricas(semilla, ticks, c).iter().filter(|(k, _)| !PASO0.contains(&k.as_str()) && !k.starts_with("dg ")).map(|(k, v)| format!("\"{}\": {}", k, v)).collect();
     format!("{{{}}}", partes.join(", "))

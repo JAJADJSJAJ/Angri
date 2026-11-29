@@ -132,6 +132,10 @@ pub struct Propia {
     /// (COSTO_VENTANA) cambio del cuerpo acumulado mientras repite la misma acción sin cambiar de lugar, y esa acción
     ventana_acc: [f64; NPRED],
     ventana_a: usize,
+    /// (MOVIL_PROPIA) lo que vio al elegir en el paso anterior (x, y, celda en coordenadas del mundo), en qué paso, y lo de este paso
+    pub visto: Vec<i64>,
+    pub visto_t: i64,
+    pub visto_nuevo: Vec<i64>,
 }
 
 #[inline]
@@ -200,6 +204,20 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
             s.mover[dir_de(dx, dy)].push((m + 7 + cod * 4 + dist) as u16);
         }
     }
+    if fina {
+        // (MOVIL_PROPIA) lo que se movió: "me acerco a algo que se movió a distancia d" / "me alejo"
+        // (casilleros 7..14, libres con la distancia fina)
+        for &(dx, dy) in &vista.movil {
+            let d = dx.abs() + dy.abs();
+            if d == 0 {
+                continue;
+            }
+            for (a, &(mx, my)) in MOVIMIENTOS[..4].iter().enumerate() {
+                let d2 = (dx - mx).abs() + (dy - my).abs();
+                s.mover[a].push((m + if d2 < d { 7 + (d as usize - 1).min(5) } else { 13 }) as u16);
+            }
+        }
+    }
     for a in 0..5 {
         if let Some(t) = tacto {
             s.mover[a].push((m + 35 + t.h_dest[a].clamp(0, 3) as usize) as u16);
@@ -220,6 +238,41 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
 }
 
 impl Propia {
+    /// (MOVIL_PROPIA) marca en la vista lo que se movió desde lo visto al elegir el paso anterior: una celda
+    /// que ahora tiene algo que antes estaba en una vecina (y ya no está ahí). Con `nuevo`, guarda lo de ahora.
+    pub fn ver_movil(&mut self, vista: &Vista, pos: (i64, i64), noche: bool, nuevo: bool, c: &Config) -> Vista {
+        let r = if noche { c.vista_noche } else { c.vista_dia };
+        // solo lo que está a la vista (lo olido o sentido de lejos es un "hacia allá" que salta al caminar)
+        let ahora: Vec<i64> = vista.v.iter().filter(|e| e.1 != VACIO && e.0 .0.abs() <= r && e.0 .1.abs() <= r)
+            .flat_map(|&((dx, dy), k)| [pos.0 + dx, pos.1 + dy, k as i64]).collect();
+        let tiene = |l: &[i64], x: i64, y: i64, k: i64| l.chunks(3).any(|e| e[0] == x && e[1] == y && e[2] == k);
+        let mut v = vista.clone();
+        v.movil.clear();
+        if self.visto_t == self.t - 1 {
+            for e in ahora.chunks(3) {
+                let (x, y, k) = (e[0], e[1], e[2]);
+                if tiene(&self.visto, x, y, k) {
+                    continue;
+                }
+                let vino = [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)].iter()
+                    .any(|&(ox, oy)| tiene(&self.visto, x + ox, y + oy, k) && !tiene(&ahora, x + ox, y + oy, k));
+                if vino {
+                    v.movil.push((x - pos.0, y - pos.1));
+                }
+            }
+        }
+        if nuevo {
+            self.visto_nuevo = ahora;
+        }
+        v
+    }
+
+    /// (MOVIL_PROPIA) después de aprender: lo visto al elegir pasa a ser "lo de antes"
+    pub fn fijar_visto(&mut self) {
+        self.visto = std::mem::take(&mut self.visto_nuevo);
+        self.visto_t = self.t;
+    }
+
     pub fn new(semilla: u64, c: &Config) -> Propia {
         let mut unidades = Vec::with_capacity(N_ATOMOS + c.propios as usize);
         for a in 0..N_ATOMOS {
@@ -236,7 +289,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC,
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![],
         }
     }
 
@@ -401,7 +454,8 @@ impl Propia {
             if vista.get((mx, my)) != Some(PELIGRO) {
                 continue;
             }
-            let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect() };
+            let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect(),
+                             movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect() };
             let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, None, clima, c.distancia_fina);
             // el estado es el de ahora (sigue con hambre); de los movimientos, solo el que sigue derecho
             s2.estado = self.ahora.estado.clone();
@@ -1061,6 +1115,10 @@ impl crate::guardar::Pieza for Propia {
         crate::guardar::Pieza::guardar(&p.ventana_acc, e);
         e.campo("ventana_a");
         crate::guardar::Pieza::guardar(&p.ventana_a, e);
+        e.campo("visto");
+        crate::guardar::Pieza::guardar(&p.visto, e);
+        e.campo("visto_t");
+        crate::guardar::Pieza::guardar(&p.visto_t, e);
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let g = Guardada::cargar(l);
@@ -1068,12 +1126,14 @@ impl crate::guardar::Pieza for Propia {
         let probada = if l.campo_opcional("probada") { crate::guardar::Pieza::cargar(l) } else { vec![g.t; n] };
         let ventana_acc = if l.campo_opcional("ventana_acc") { crate::guardar::Pieza::cargar(l) } else { [0.0; NPRED] };
         let ventana_a = if l.campo_opcional("ventana_a") { crate::guardar::Pieza::cargar(l) } else { NACC };
+        let visto = if l.campo_opcional("visto") { crate::guardar::Pieza::cargar(l) } else { vec![] };
+        let visto_t = if l.campo_opcional("visto_t") { crate::guardar::Pieza::cargar(l) } else { -2 };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a,
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![],
         }
     }
 }
