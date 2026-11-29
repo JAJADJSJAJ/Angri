@@ -793,6 +793,7 @@ impl Ganglios {
             let a = if c.choque_es_quedarse && choco { 4 } else { self.a };
             p.choco = c.choque_comparte && choco;
             p.choco_ev = c.choque_evento && choco;
+            p.sin_mover = choco || self.a == 4;
             p.aprender(delta, &self.probs, a, self.rasgos.na as usize, cuerpo, c);
         }
     }

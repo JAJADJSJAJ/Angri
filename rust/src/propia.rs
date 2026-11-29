@@ -127,6 +127,11 @@ pub struct Propia {
     pub costo: [f64; 5],
     pub choco: bool,
     pub choco_ev: bool,
+    /// (COSTO_VENTANA) si este paso no cambió de lugar (quedarse o chocar); lo pone la mente antes de aprender
+    pub sin_mover: bool,
+    /// (COSTO_VENTANA) cambio del cuerpo acumulado mientras repite la misma acción sin cambiar de lugar, y esa acción
+    ventana_acc: [f64; NPRED],
+    ventana_a: usize,
 }
 
 #[inline]
@@ -231,7 +236,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false,
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC,
         }
     }
 
@@ -644,6 +649,19 @@ impl Propia {
         if c.predice_actor > 0.0 && self.elegida < 5 {
             // (PREDICE_ACTOR) las de movimiento del elegido aprenden lo que ese movimiento agrega
             let a = self.elegida;
+            // (COSTO_VENTANA) mientras repite la misma acción sin cambiar de lugar, lo que el cuerpo cambió en
+            // toda esa racha (con memoria de ~W pasos) se le atribuye a la acción, no solo el cambio de este paso:
+            // el estado no cambia y absorbe el goteo por paso, así que solo la racha distingue a la acción
+            let cum = if c.costo_ventana > 0.0 {
+                let f = 1.0 - 1.0 / c.costo_ventana;
+                if self.sin_mover && self.ventana_a == a {
+                    for i in 0..np { self.ventana_acc[i] = self.ventana_acc[i] * f + cum[i]; }
+                } else {
+                    self.ventana_acc = cum;
+                }
+                self.ventana_a = if self.sin_mover { a } else { NACC };
+                self.ventana_acc
+            } else { cum };
             let mut qa = q1;
             let mut na = 0.0;
             for &(u, m) in &self.activas {
@@ -993,6 +1011,7 @@ impl Propia {
         self.previa = None;
         self.activas2.clear();
         self.cuerpo_antes = [f64::NAN; 7];
+        self.ventana_a = NACC;
     }
 
     /// cuántas unidades del banco viven y cuántas mezclan estado y movimiento
@@ -1038,17 +1057,23 @@ impl crate::guardar::Pieza for Propia {
            nacidas, reiniciadas, molde, molde_a, molde_d, activas2, cuerpo_antes);
         e.campo("probada");
         crate::guardar::Pieza::guardar(&p.probada, e);
+        e.campo("ventana_acc");
+        crate::guardar::Pieza::guardar(&p.ventana_acc, e);
+        e.campo("ventana_a");
+        crate::guardar::Pieza::guardar(&p.ventana_a, e);
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let g = Guardada::cargar(l);
         let n = g.unidades.len();
         let probada = if l.campo_opcional("probada") { crate::guardar::Pieza::cargar(l) } else { vec![g.t; n] };
+        let ventana_acc = if l.campo_opcional("ventana_acc") { crate::guardar::Pieza::cargar(l) } else { [0.0; NPRED] };
+        let ventana_a = if l.campo_opcional("ventana_a") { crate::guardar::Pieza::cargar(l) } else { NACC };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false,
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a,
         }
     }
 }
