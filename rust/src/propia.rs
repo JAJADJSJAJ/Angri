@@ -136,6 +136,12 @@ pub struct Propia {
     pub visto: Vec<i64>,
     pub visto_t: i64,
     pub visto_nuevo: Vec<i64>,
+    /// (SUENO_CUENTA) el último paso despierto (candidato), el de cuando se durmió, y lo que le va pasando dormida
+    pub sueno_cand: Option<(crate::mente::Momento, Sentir, Sentir)>,
+    pub sueno: Option<(crate::mente::Momento, Sentir, Sentir)>,
+    pub sueno_r: f64,
+    pub sueno_n: i64,
+    pub sueno_dolor: f64,
 }
 
 #[inline]
@@ -289,7 +295,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![],
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0,
         }
     }
 
@@ -1119,6 +1125,8 @@ impl crate::guardar::Pieza for Propia {
         crate::guardar::Pieza::guardar(&p.visto, e);
         e.campo("visto_t");
         crate::guardar::Pieza::guardar(&p.visto_t, e);
+        e.campo("sueno");
+        crate::guardar::Pieza::guardar(&((p.sueno_cand.clone(), p.sueno.clone()), (p.sueno_r, p.sueno_n, p.sueno_dolor)), e);
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let g = Guardada::cargar(l);
@@ -1128,12 +1136,13 @@ impl crate::guardar::Pieza for Propia {
         let ventana_a = if l.campo_opcional("ventana_a") { crate::guardar::Pieza::cargar(l) } else { NACC };
         let visto = if l.campo_opcional("visto") { crate::guardar::Pieza::cargar(l) } else { vec![] };
         let visto_t = if l.campo_opcional("visto_t") { crate::guardar::Pieza::cargar(l) } else { -2 };
+        let ((sueno_cand, sueno), (sueno_r, sueno_n, sueno_dolor)) = if l.campo_opcional("sueno") { crate::guardar::Pieza::cargar(l) } else { ((None, None), (0.0, 0, 0.0)) };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![],
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor,
         }
     }
 }

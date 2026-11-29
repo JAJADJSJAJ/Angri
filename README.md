@@ -2284,3 +2284,17 @@ Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las do
 **PREDADOR_DESPUES** (el predador se mueve después del paso de Angri, para que la mordida se aprenda en el paso que la causó). 256 pares × 200 k: mordidas 11,3 → 22,6 (z 17,4), malestar +0,004 (z 2,1), desmayos +2,3; las mordidas por tick cerca no cambian (67,9 → 66,6). El mundo se vuelve más difícil (puede morder justo después de que se acerca): **apagada**. Además la sospecha era falsa: con λγ = 0,76 la huella ya le pasa el 76 % del dolor al paso que la dejó al lado del predador.
 
 **ACOSTARSE=m** (con sueño, a m o menos del umbral, quedarse quieta la duerme ahí; si no, el sueño la vence a m por encima): elegir dónde dormir sin acción nueva. 256 pares × 200 k, m = 0,1 / 0,25: malestar +0,005 (z 2,5) / +0,008 (z 3,9), sueños 373 → 404 / 918 (sueño cortado), comidas −10 / −23, refugio armado 0,09 → 0,11 / 0,12 %, mordidas −0,5 / −0,4 (z −1,6 / −1,2). Se acuesta donde la agarre quieta, no donde conviene: **apagada**. Para que elegir el lugar sirva tendría que llegarle lo que pasa mientras duerme (frío, mordidas), y el sueño corta la huella (olvidar_paso).
+### SUENO_CUENTA: lo vivido durmiendo le llega al lugar donde se durmió (2026-11-29)
+
+El sueño corta la huella (olvidar_paso): ni el frío ni las mordidas de la noche le llegan al paso con que se durmió, así que el lugar donde duerme no se aprende. Llave: al dormirse guarda el último paso despierto (el momento y sus sentires); mientras duerme suma −RECOMPENSA_ESTADO·malestar por tick y cuenta las mordidas; al despertar (por adenosina o por una mordida) repasa ese paso una vez, con recompensa SUENO_CUENTA × (promedio de la noche) − DOLOR × mordidas. Se guarda y retoma (campo opcional sueno de la propia; etomar IDÉNTICO). 256 pares × 200 k:
+
+| | SUENO_CUENTA = 10 | SUENO_CUENTA = 50 |
+|---|---|---|
+| malestar | 0,293 → 0,294 (z 0,5) | 0,293 → 0,301 (z 3,3) |
+| % duerme refugio armado | 0,094 → 0,146 (z 3,2) | 0,094 → 0,140 (z 2,8) |
+| % duerme refugio propio | 0,336 → 0,397 (z 1,6) | 0,336 → 0,389 (z 1,6) |
+| mordidas | 11,3 → 11,6 (z 0,9) | 11,3 → 11,1 (z −0,5) |
+| heridas | +0,9 (z 1,2) | +4,6 (z 4,8) |
+| comidas | −17 (z −2,2) | −2 |
+
+Con 10 duerme más en refugio armado (+55 %, la primera vez que se mueve claro), pero es 1 noche de cada 700 y el malestar no mejora: **apagada** por la regla. Con 50, peor. Candidata para vidas largas (el refugio se arma con los años).
