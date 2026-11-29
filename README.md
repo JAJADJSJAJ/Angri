@@ -2237,3 +2237,7 @@ Con `ESTADO_SIN_RUMBO` prendida quedan 3 trabadas en 256 vidas, todas encerradas
 
 Libera 60035 y 90082, no traba ninguna; 60057 sigue. En conjunto neutra: **apagada**. Lo que falta atacar es la miopía: que quedarse vea el costo que se acumula en una ventana.
 
+### `COSTO_VENTANA` (2026-11-28)
+
+Contra la miopía de las 3 trabadas: mientras repite la misma acción sin cambiar de lugar (quedarse o chocar), las unidades de movimiento de esa acción aprenden el cambio del cuerpo acumulado en la racha (memoria ~W pasos), no solo el del paso. Se guarda y retoma. W=20, 128 pares × 2 tandas, 5 M ticks (runs 46212184778, 46212190631): malestar 0,232 → 0,232 (z −0,3) / 0,227 → 0,229 (z 1,0), trabadas 1,6 → 1,6 / 0,8 → 0,8 %, heridas y hambre iguales. No libera ni traba ninguna: 60035, 60057 y 90082 siguen. **Apagada.** No se diagnosticó por qué no alcanza; una sospecha es que la q de movimiento se aprende como ventaja sobre lo que ya predicen las unidades del estado, que también ven el goteo.
+
