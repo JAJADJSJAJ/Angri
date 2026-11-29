@@ -2299,3 +2299,16 @@ El sueño corta la huella (olvidar_paso): ni el frío ni las mordidas de la noch
 
 Con 10 duerme más en refugio armado (+55 %, la primera vez que se mueve claro), pero es 1 noche de cada 700 y el malestar no mejora: **apagada** por la regla. Con 50, peor. Candidata para vidas largas (el refugio se arma con los años).
 **En vidas largas (2026-11-29):** SUENO_CUENTA=10, 128 pares × 2 tandas, 5 M ticks (runs 46297131382, 46297134368). Malestar 0,229 → 0,228 (z −0,7) / 0,227 → 0,228 (z 0,5); refugio armado 0,045 → 0,122 % (z 2,1) / 0,182 → 0,093 % (z −1,0): las tandas se contradicen; mordidas, heridas y hambre iguales. **Neutra: sigue apagada.** Que el lugar de dormir se aprenda no alcanza mientras casi nunca haya un refugio armado a mano cuando le agarra sueño.
+
+### Diagnóstico de las mordidas (dg mord, dg lado) y QUEDO_CERCA (2026-11-29)
+
+Métricas nuevas que solo miran (fuera de la referencia). Cada mordida se mira desde el paso anterior: dónde estaba al elegir, dónde estaba el predador que vio. 24 vidas × 1 M ticks, bosque con objetos:
+
+- 60 mordidas por vida; 63 % de noche; **26 % dormida**.
+- Despierta: **lo vio en el 82 % (mediana 95 %)**, lo olió en otro 5 %, nunca le llegó sin sentirlo; a distancia 1,2 en promedio. **Tenía escape en el 87 % (mediana 100 %).** No es el mundo.
+- Qué hizo: **se quedó en el 52 % (mediana 58 %)**, se movió en el 31 % (casi todo acercándose o de costado), se alejó en el 0,5 %.
+- Con el predador al lado (dg lado): unos **230 ticks por vida de 1 M**; p(quedarse) 0,39, p(alejarse) 0,45, igual en la primera y la segunda mitad de la vida. No aprende con los años.
+
+Por qué: quedarse no tenía ningún átomo del vecindario, y los de los movimientos ven al predador con el mismo código que las espinas. QUEDO_CERCA (a quedarse, "me quedo a distancia 1–2 de X", cualquier tipo) **empeora**: p(quedarse) 0,39 → 0,49–0,52, porque "me quedo al lado de PELIGRO" lo aprende de las espinas, que no muerden. A MOVIL_PROPIA le sumé "me quedo a 1–2 de algo que se movió" (casilleros 29–30): p(quedarse) 0,37, igual. Las dos quedan **apagadas**.
+
+**El límite es la experiencia:** unos 200 ticks al lado del predador y 55 mordidas por millón de ticks no alcanzan para aprender nada, se vea lo que se vea. Lo que queda: que la poca experiencia rinda más (repasar más las mordidas al dormir) o que el mundo dé más encuentros.

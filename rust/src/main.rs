@@ -131,6 +131,16 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     // el error TD: el más grande en valor absoluto, cuándo pasó 100 por primera vez, y ticks despierta con una
     // acción a p >= 0,999 (congelada)
     let (mut td_max, mut td_100, mut p1) = (0f64, -1i64, 0i64);
+    // (dg mord) cada mordida mirada desde el paso anterior: dónde estaba al elegir, dónde estaba el predador
+    // que vio al elegir, si el predador estaba sin hartar, si era de noche y si estaba despierta
+    let mut mord_prev: Option<((i64, i64), (i64, i64), bool, bool, bool)> = None;
+    let (mut mord_n, mut mord_dorm, mut mord_noche, mut mord_desp) = (0i64, 0i64, 0i64, 0i64);
+    let (mut mord_visto, mut mord_olido, mut mord_escape, mut mord_visto_escape, mut mord_d) = (0i64, 0i64, 0i64, 0i64, 0i64);
+    let (mut mord_acerca, mut mord_igual, mut mord_aleja) = (0i64, 0i64, 0i64);
+    let mut mord_acc = [0i64; 12]; // 0-3 moverse (11 = chocó), 4 quedarse, 5.. manos
+    let mut acc_prev = 4usize;
+    // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
+    let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
     for t in 0..ticks {
         a.evento = Evento::Nada;
         let cambios = match &a.mundo { Mundo::G(g) => g.cambios, _ => 0 };
@@ -146,6 +156,52 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             x >= 0 && y >= 0 && x < mw && y < mh && a.mundo.en(x, y) == PELIGRO
         });
         a.tick(c);
+        if let Mundo::B(b) = &a.mundo {
+            if a.evento == Evento::Muerde {
+                mord_n += 1;
+                mord_noche += b.noche(c) as i64;
+                if let Some((p0, pr, libre, _noche, desp)) = mord_prev {
+                    if !desp {
+                        mord_dorm += 1;
+                    } else {
+                        mord_desp += 1;
+                        let dm = (pr.0 - p0.0).abs() + (pr.1 - p0.1).abs();
+                        let dc = (pr.0 - p0.0).abs().max((pr.1 - p0.1).abs());
+                        let radio = if _noche { c.vista_noche } else { c.vista_dia };
+                        let visto = libre && dc <= radio;
+                        let olido = libre && (dm <= c.olor_predador || (_noche && dm <= c.oido_predador));
+                        mord_visto += visto as i64;
+                        mord_olido += (olido && !visto) as i64;
+                        mord_d += dm;
+                        // ¿había un paso (o quedarse) que la dejara a 2 o más del predador, o en refugio?
+                        let escape = MOVIMIENTOS.iter().any(|&(dx, dy)| {
+                            let (nx, ny) = (p0.0 + dx, p0.1 + dy);
+                            let (nx, ny) = if b.transitable(nx, ny) { (nx, ny) } else { p0 };
+                            (nx - pr.0).abs() + (ny - pr.1).abs() >= 2 || b.refugio(nx, ny)
+                        });
+                        mord_escape += escape as i64;
+                        // qué hizo: x0, y0 es donde quedó después de su paso
+                        let da = (pr.0 - x0).abs() + (pr.1 - y0).abs();
+                        if da < dm { mord_acerca += 1 } else if da == dm { mord_igual += 1 } else { mord_aleja += 1 }
+                        mord_acc[if acc_prev < 4 && (x0, y0) == p0 { 11 } else { acc_prev.min(10) }] += 1;
+                        mord_visto_escape += (escape && (visto || olido)) as i64;
+                    }
+                }
+            }
+            mord_prev = Some(((x0, y0), b.predador, b.harto == 0, b.noche(c), a.despierto));
+            acc_prev = a.mente.a;
+            let (px, py) = b.predador;
+            if b.harto == 0 && a.despierto && (px - x0).abs() + (py - y0).abs() == 1 {
+                let pr = a.mente.probs_ahora();
+                let k = (2 * t / ticks.max(1)).min(1) as usize;
+                lado_n[k] += 1;
+                lado_q[k] += pr[4];
+                for (i, &(dx, dy)) in MOVIMIENTOS[..4].iter().enumerate() {
+                    let (nx, ny) = (x0 + dx, y0 + dy);
+                    if b.transitable(nx, ny) && (nx - px).abs() + (ny - py).abs() >= 2 { lado_h[k] += pr[i]; }
+                }
+            }
+        }
         {
             let d = a.mente.dopamina.abs();
             if d.is_finite() { td_max = td_max.max(d); }
@@ -441,7 +497,31 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             }
         }
         if bosque {
-            f("dg % bolsillo", num((100 * bol_t) as f64 / tk));
+            let pm = |x: i64, n: i64| num(100.0 * x as f64 / n.max(1) as f64);
+        f("dg mord n", mord_n.to_string());
+        f("dg mord % noche", pm(mord_noche, mord_n));
+        f("dg mord % dormida", pm(mord_dorm, mord_n));
+        f("dg mord desp % vio", pm(mord_visto, mord_desp));
+        f("dg mord desp % solo olio", pm(mord_olido, mord_desp));
+        f("dg mord desp % no lo sintio", pm(mord_desp - mord_visto - mord_olido, mord_desp));
+        f("dg mord desp % tenia escape", pm(mord_escape, mord_desp));
+        f("dg mord desp % lo sintio y tenia escape", pm(mord_visto_escape, mord_desp));
+        f("dg mord desp % se acerco", pm(mord_acerca, mord_desp));
+        f("dg mord desp % misma dist", pm(mord_igual, mord_desp));
+        f("dg mord desp % se alejo", pm(mord_aleja, mord_desp));
+        for (i, k) in ["mov", "mov", "mov", "mov", "quedarse", "manos", "manos", "manos", "manos", "manos", "manos", "choca"].iter().enumerate() {
+            if i == 0 || (i >= 4 && i != 6 && i != 7 && i != 8 && i != 9 && i != 10) {
+                let x: i64 = match i { 0 => mord_acc[..4].iter().sum(), 5 => mord_acc[5..11].iter().sum(), _ => mord_acc[i] };
+                f(&format!("dg mord desp % {k}"), pm(x, mord_desp));
+            }
+        }
+        for k in 0..2 {
+            f(&format!("dg lado{} ticks", k + 1), lado_n[k].to_string());
+            f(&format!("dg lado{} p quedarse", k + 1), num(lado_q[k] / lado_n[k].max(1) as f64));
+            f(&format!("dg lado{} p alejarse", k + 1), num(lado_h[k] / lado_n[k].max(1) as f64));
+        }
+        f("dg mord desp dist", num(mord_d as f64 / mord_desp.max(1) as f64));
+        f("dg % bolsillo", num((100 * bol_t) as f64 / tk));
             f("dg % encierro espina", num((100 * enc15_t) as f64 / tk));
             f("dg bols entra", bol_entra.to_string());
             f("dg bols abre", bol_abre.to_string());

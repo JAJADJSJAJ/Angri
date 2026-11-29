@@ -156,7 +156,7 @@ fn dir_de(dx: i64, dy: i64) -> usize {
 
 /// Los átomos de este momento (sin orden de importancia, sin "hacia dónde ir").
 pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: usize, dicha: usize,
-              tacto: Option<&Tacto>, clima: u8, fina: bool) -> Sentir {
+              tacto: Option<&Tacto>, clima: u8, fina: bool, quedo: bool) -> Sentir {
     let mut s = Sentir::default();
     let e = &mut s.estado;
     e.push(0); // siempre (solo para el crítico)
@@ -195,6 +195,10 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
             s.mover[a].push((m + cod) as u16);
         }
         let d = dx.abs() + dy.abs();
+        if quedo && d <= 2 {
+            // (QUEDO_CERCA) a quedarse, "me quedo a distancia d de esto" (casilleros 15..28, libres con la distancia fina)
+            s.mover[4].push((m + 15 + cod * 2 + (d as usize - 1)) as u16);
+        }
         if fina {
             // (paso 4f) a cada movimiento que la acerca, "me acerco a esto a distancia d"; al que la aleja, "me alejo"
             for (a, &(mx, my)) in MOVIMIENTOS[..4].iter().enumerate() {
@@ -217,6 +221,10 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
             let d = dx.abs() + dy.abs();
             if d == 0 {
                 continue;
+            }
+            if d <= 2 {
+                // a quedarse: "me quedo a distancia d de algo que se movió" (casilleros 29, 30)
+                s.mover[4].push((m + 29 + (d as usize - 1)) as u16);
             }
             for (a, &(mx, my)) in MOVIMIENTOS[..4].iter().enumerate() {
                 let d2 = (dx - mx).abs() + (dy - my).abs();
@@ -462,7 +470,7 @@ impl Propia {
             }
             let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect(),
                              movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect() };
-            let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, None, clima, c.distancia_fina);
+            let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             // el estado es el de ahora (sigue con hambre); de los movimientos, solo el que sigue derecho
             s2.estado = self.ahora.estado.clone();
             for b in 0..5 {

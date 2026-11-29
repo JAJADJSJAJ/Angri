@@ -575,7 +575,7 @@ impl Ganglios {
         if let Some(p) = &mut self.propia {
             let vm;
             let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, true, c); &vm } else { vista };
-            let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dicha, tacto, clima, c.distancia_fina);
+            let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dicha, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             p.preferencias(at, &mut h, na, cuerpo, c);
             if c.vale_la_pena > 0.0 {
                 p.mirar_detras(vista, cuerpo, ncuerpo, n, clima, &mut h, c);
@@ -687,7 +687,7 @@ impl Ganglios {
             Some(p) => {
                 let vm;
                 let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, false, c); p.fijar_visto(); &vm } else { vista };
-                let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, 4, tacto, clima, c.distancia_fina);
+                let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, 4, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
                 let vp2 = p.valor_de(&at, cuerpo, c);
                 Some((at, vp2))
             }
