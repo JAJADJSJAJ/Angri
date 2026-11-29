@@ -2257,3 +2257,17 @@ Como el cuello es la temperatura, volví a medir `TEMP_COSTO` (apagada el 2026-1
 
 Vida por vida: libera las 3 (60035, 60057, 90082), traba 1 (60046). La traba de chocar ya no aparece, pero las heridas suben 26 % y el malestar no mejora: **apagada** por la regla. Ablandar el miedo a la espina saca del bolsillo, pero lo paga pisando espinas en todas las vidas.
 
+### `TEMP_COSTO_HAMBRE` (2026-11-29)
+
+`TEMP_COSTO` solo con la energía bajo un umbral: el miedo a la espina se entibia cuando el hambre aprieta, y las sanas (casi nunca con hambre) lo conservan. Umbral 0,2, 128 pares × 2 tandas, 5 M ticks (runs 46231222730, 46231224528):
+
+| métrica | tanda 60000 | tanda 90000 |
+|---|---|---|
+| malestar | 0,232 → 0,229 (z −1,0) | 0,227 → 0,227 (z 0,0) |
+| heridas | 284 → 311 (+9 %, z +4,4) | 279 → 297 (+6 %, z +3,5) |
+| % hambre | 9,1 → 8,2 | 7,5 → 7,6 |
+| % trabadas | 1,6 → 0,0 | 0,8 → 0,0 |
+| dg % encierro espina | 1,76 → 0,59 | 0,87 → 0,38 |
+
+Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las dos tandas. Las heridas bajan de +26 % a +6–9 %. Pero el malestar en conjunto no mejora (3 vidas de 128 no mueven el promedio): **apagada** por la regla, igual que `GUSTO_TOPE`. Es la mejor candidata para cuando se decida si liberar las últimas trabadas vale unas heridas de más.
+
