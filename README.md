@@ -2241,3 +2241,19 @@ Libera 60035 y 90082, no traba ninguna; 60057 sigue. En conjunto neutra: **apaga
 
 Contra la miopía de las 3 trabadas: mientras repite la misma acción sin cambiar de lugar (quedarse o chocar), las unidades de movimiento de esa acción aprenden el cambio del cuerpo acumulado en la racha (memoria ~W pasos), no solo el del paso. Se guarda y retoma. W=20, 128 pares × 2 tandas, 5 M ticks (runs 46212184778, 46212190631): malestar 0,232 → 0,232 (z −0,3) / 0,227 → 0,229 (z 1,0), trabadas 1,6 → 1,6 / 0,8 → 0,8 %, heridas y hambre iguales. No libera ni traba ninguna: 60035, 60057 y 90082 siguen. **Apagada.** No se diagnosticó por qué no alcanza; una sospecha es que la q de movimiento se aprende como ventaja sobre lo que ya predicen las unidades del estado, que también ven el goteo.
 
+**Por qué no alcanza (diagnóstico, 2026-11-29).** (1) La ventana nunca se llena: en el bolsillo alterna quedarse y los 3 choques (p ≈ 0,2–0,29 cada uno), rachas de 1,35 pasos en promedio (máx. 11) en 60035 y 1,5 en 90082; lo acumulado queda ~30 % sobre el goteo de un tick. (2) Las unidades del estado ya predicen ~10× el goteo; a las de movimiento les queda una ventaja de −0,001 a −0,002. (3) La causa principal es la temperatura: un costo que comparten todas las acciones libres se cancela en la softmax, y la espina se elige a 0,3 (logit −25 a −37, p ≈ 6e-12) contra ~5 el resto; nunca la vuelve a pisar, así que su miedo no se corrige. Descartados: recorte de cum, `GAMMA_PRED`, confianza. Además, un control (60035 sin llave) no salió del bolsillo y `% trabadas` marcó 0: leerla junto a `dg % encierro espina`.
+
+### `TEMP_COSTO` re-medida sobre `ESTADO_SIN_RUMBO` (2026-11-29)
+
+Como el cuello es la temperatura, volví a medir `TEMP_COSTO` (apagada el 2026-11-27 porque trababa sanas en la traba de chocar, que armaba la brújula fija ya sacada). 128 pares × 2 tandas, 5 M ticks (runs 46223713613, 46223719927):
+
+| métrica | tanda 60000 | tanda 90000 |
+|---|---|---|
+| malestar | 0,232 → 0,230 (z −0,6) | 0,227 → 0,225 (z −0,9) |
+| heridas | 284 → 358 (z +10,4) | 279 → 356 (z +11,4) |
+| % hambre | 9,1 → 8,3 | 7,5 → 6,9 |
+| % trabadas | 1,6 → 0,8 | 0,8 → 0,0 |
+| dg % encierro espina | 1,76 → 0,94 | 0,87 → 0,26 |
+
+Vida por vida: libera las 3 (60035, 60057, 90082), traba 1 (60046). La traba de chocar ya no aparece, pero las heridas suben 26 % y el malestar no mejora: **apagada** por la regla. Ablandar el miedo a la espina saca del bolsillo, pero lo paga pisando espinas en todas las vidas.
+
