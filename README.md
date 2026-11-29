@@ -2298,3 +2298,4 @@ El sueño corta la huella (olvidar_paso): ni el frío ni las mordidas de la noch
 | comidas | −17 (z −2,2) | −2 |
 
 Con 10 duerme más en refugio armado (+55 %, la primera vez que se mueve claro), pero es 1 noche de cada 700 y el malestar no mejora: **apagada** por la regla. Con 50, peor. Candidata para vidas largas (el refugio se arma con los años).
+**En vidas largas (2026-11-29):** SUENO_CUENTA=10, 128 pares × 2 tandas, 5 M ticks (runs 46297131382, 46297134368). Malestar 0,229 → 0,228 (z −0,7) / 0,227 → 0,228 (z 0,5); refugio armado 0,045 → 0,122 % (z 2,1) / 0,182 → 0,093 % (z −1,0): las tandas se contradicen; mordidas, heridas y hambre iguales. **Neutra: sigue apagada.** Que el lugar de dormir se aprenda no alcanza mientras casi nunca haya un refugio armado a mano cuando le agarra sueño.
