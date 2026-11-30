@@ -454,6 +454,8 @@ pub struct Ganglios {
     pub ultimo_sentir: Option<(crate::propia::Sentir, crate::propia::Sentir)>,
     /// (TECHO_RECUERDO) el último lugar con techo donde estuvo (x = i64::MIN: ninguno)
     pub techo: (i64, i64),
+    /// (TECHO_CERCANO) los techos donde estuvo
+    pub techos: Vec<(i64, i64)>,
 }
 
 impl Ganglios {
@@ -463,7 +465,7 @@ impl Ganglios {
             w: vec![0.0; N_RASGOS], exp_w: vec![0; N_RASGOS], lugares: Default::default(),
             huella_v: vec![], huella_w: vec![0.0; N_RASGOS], activo: vec![false; N_RASGOS],
             activos: vec![], prediccion: None, s: None, a: 0, rasgos: Rasgos::default(),
-            probs: [0.0; NACC], temp: [0.0; NACC], necesidad: 0, dopamina: 0.0, ultimo: None, propia: None, ultimo_sentir: None, techo: (i64::MIN, 0),
+            probs: [0.0; NACC], temp: [0.0; NACC], necesidad: 0, dopamina: 0.0, ultimo: None, propia: None, ultimo_sentir: None, techo: (i64::MIN, 0), techos: vec![],
         }
     }
 
@@ -528,6 +530,22 @@ impl Ganglios {
 
     /// (TECHO_RECUERDO) anota el lugar si está bajo techo y da la dirección al último techo (99 = ninguno o apagada)
     fn hacia_techo(&mut self, pos: (i64, i64), tacto: Option<&Tacto>, c: &Config) -> usize {
+        if c.techo_cercano {
+            // (TECHO_CERCANO) recuerda todos los techos donde estuvo (hasta 32); si vuelve a uno y ya no
+            // la tapa, lo olvida; el rumbo va al más cercano de los recordados
+            let tapada = tacto.map_or(false, |t| t.cubierto);
+            if tapada {
+                if !self.techos.contains(&pos) {
+                    if self.techos.len() >= 32 { self.techos.remove(0); }
+                    self.techos.push(pos);
+                }
+            } else if tacto.is_some() {
+                self.techos.retain(|&p| p != pos);
+            }
+            let cerca = self.techos.iter().filter(|&&p| p != pos)
+                .min_by_key(|&&p| (p.0 - pos.0).abs() + (p.1 - pos.1).abs());
+            return match cerca { Some(&p) if !tapada => direccion(p.0 - pos.0, p.1 - pos.1), _ => 99 };
+        }
         if !c.techo_recuerdo { return 99; }
         if tacto.map_or(false, |t| t.cubierto) { self.techo = pos; }
         if self.techo.0 == i64::MIN || self.techo == pos { return 99; }
@@ -1038,7 +1056,7 @@ crate::pieza!(Quimica { adenosina, cortisol, dopamina, noradrenalina, previo });
 crate::pieza!(Momento { s, rasgos, a, r, s2, pos, necesidad, p, temp });
 crate::pieza!(Lugares { v });
 crate::pieza!(Ganglios { rng, v, exp_v, w, exp_w, lugares, huella_v, huella_w, activo, activos, prediccion,
-                        s, a, rasgos, probs, temp, necesidad, dopamina, ultimo, propia, ultimo_sentir, techo });
+                        s, a, rasgos, probs, temp, necesidad, dopamina, ultimo, propia, ultimo_sentir, techo, techos });
 crate::pieza!(Hipocampo { dia, sentires });
 
 /// Rasgos: solo los índices usados de cada acción (el resto es relleno).
