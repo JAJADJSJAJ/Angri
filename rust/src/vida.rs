@@ -121,6 +121,7 @@ impl Angri {
         let bosque = c.bosque;
         let mut mordido = false;
         let mut dormida_mordida = false;
+        let cuerpo_antes = self.cuerpo.v;
         match &mut self.mundo {
             Mundo::B(b) => {
                 let refugio = b.refugio(self.x, self.y);
@@ -299,6 +300,9 @@ impl Angri {
         if aprende && self.vieja.is_none() {
             // con DESMAYO_FINAL el último paso se aprende con el malestar de cuando cayó
             let m_paso = fin.unwrap_or(malestar);
+            if c.lugar_lento > 0.0 && fin.is_none() {
+                self.mente.anotar_lento(&cuerpo_antes, &self.cuerpo.v, self.cuerpo.n, (self.x, self.y), c);
+            }
             let mut recompensa = c.recompensa_alivio * (antes - m_paso) - c.recompensa_estado * m_paso;
             if (encontrado == PELIGRO && (se_movio || !bosque)) || mordido || quemado {
                 recompensa -= c.dolor;

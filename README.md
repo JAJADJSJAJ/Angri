@@ -2383,3 +2383,21 @@ Diagnóstico (solo mira), 24 vidas × 1 M, mundo de hoy / con VIGA_CORTA:
 ATAJO_LUGARES=True sobre VIGA_CORTA (la memoria "lo que alivia esta necesidad está para allá", sacada en el paso 4d porque no regalaba nada), 256 pares × 200 k: distancia al techo al dormirse 25,7 → 24,8 (z −0,5), bajo techo con lluvia igual, malestar +0,003 (z 1,6). **No vuelve: apagada.** Esa memoria anota donde hubo un alivio grande de golpe (recompensa > UMBRAL_RECUERDO), y el techo alivia de a poco: nunca queda anotado.
 
 **Sigue:** una memoria de lugares que aprenda de alivios lentos (el frío que no pasó bajo el techo), o refugios que se armen donde vive (decisión de diseño del mundo).
+**Corrección (2026-11-30):** la prueba de ATAJO_LUGARES de arriba no podía dar nada: UMBRAL_RECUERDO = 1e9 deja la memoria de lugares sin anotar nunca nada. No muestra que la memoria no sirva.
+
+### LUGAR_LENTO: memoria de lugares para alivios lentos (2026-11-30)
+
+Cada paso, cada necesidad que se acercó a su equilibrio le suma g × lo que mejoró al lugar donde está (con TOPE_LUGAR y el desvanecimiento de siempre; lo que queda bajo 0,05 se borra). No dice qué es un techo: anota dónde le fue mejor. Con ATAJO_LUGARES=True la propia ve "hacia el lugar recordado de mi foco" (átomo 43). Contra VIGA_CORTA sola, 256 pares × 200 k:
+
+| | g = 20 | g = 100 |
+|---|---|---|
+| al dormirse, techo más cercano | 25,7 → 27,8 (z 1,2) | 25,7 → 28,4 (z 1,4) |
+| con lluvia, bajo techo | 0,009 → 0,012 % | 0,009 → 0,009 % |
+| con lluvia, frío | 36,4 → 36,2 % | 36,4 → 36,3 % |
+| % sed | −0,5 (z −1,0) | −1,2 (z −2,3) |
+| heridas | +2,0 (z 2,2) | +2,8 (z 2,9) |
+| malestar | −0,001 (z −0,7) | −0,002 (z −0,9) |
+
+No vuelve al techo. Lo que la memoria aprende es el agua, que alivia mucho más seguido; el techo alivia poco y rara vez frente a todo lo demás. **Apagada.**
+
+**Cierre de esta vuelta del refugio:** la cadena se corta en tres lugares a la vez: dos soportes (VIGA_CORTA lo arregla), volver al techo (ninguna memoria lo logra) y que el techo pese frente al resto de las necesidades. Lo más directo que queda es del mundo: que los objetos (y por tanto el techo) estén donde vive, o que la lluvia pese más. Decisión de diseño.
