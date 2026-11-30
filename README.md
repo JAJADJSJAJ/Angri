@@ -2401,3 +2401,18 @@ Cada paso, cada necesidad que se acercó a su equilibrio le suma g × lo que mej
 No vuelve al techo. Lo que la memoria aprende es el agua, que alivia mucho más seguido; el techo alivia poco y rara vez frente a todo lo demás. **Apagada.**
 
 **Cierre de esta vuelta del refugio:** la cadena se corta en tres lugares a la vez: dos soportes (VIGA_CORTA lo arregla), volver al techo (ninguna memoria lo logra) y que el techo pese frente al resto de las necesidades. Lo más directo que queda es del mundo: que los objetos (y por tanto el techo) estén donde vive, o que la lluvia pese más. Decisión de diseño.
+### El mundo para el refugio: más objetos, lluvia más fría (2026-11-30)
+
+Perillas que ya existían, contra VIGA_CORTA sola, 256 pares × 200 k:
+
+| | objetos ×3 (300 / 500) | FRIO_LLUVIA 0,2 → 0,4 | las dos |
+|---|---|---|---|
+| vigas por vida | 1,1 → 3,6 (z 15) | igual | 1,1 → 3,6 |
+| % duerme refugio armado | 0,11 → 0,68 (z 20) | igual | 0,11 → 0,75 |
+| con lluvia, bajo techo | 0,009 → 0,067 % (z 5,8) | 0,009 → 0,017 % | 0,009 → 0,079 % |
+| al dormirse, techo más cercano | 26 → 32 celdas | 26 → 25 | 26 → 31 |
+| con lluvia, frío | igual | 36 → 58 % | 36 → 58 % |
+| malestar | +0,006 (z 2,9) | +0,009 (z 4,4) | +0,014 (z 6,5) |
+| % hambre | +1,0 (z 2,4) | igual | +0,8 |
+
+Con más objetos arma y usa más refugios (×6), pero por encontrárselos más, no por buscarlos: el techo más cercano al dormirse queda **más lejos** (26 → 32), y sigue siendo menos de 1 noche de cada 100. Una lluvia más fría no la manda a buscar techo: solo pasa más frío. **No se cambia el mundo.** Para que el refugio sea parte de su vida falta que lo busque cuando lo necesita, y eso no lo dio ninguna de las memorias ni de las llaves probadas.
