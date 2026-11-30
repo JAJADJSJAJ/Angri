@@ -2518,3 +2518,27 @@ En el visor: flechas o WASD para moverse, clic en el mapa para ir ahí, **C** (o
 Cómo viaja: el visor recibe `POST /orden` (solo "mover dx dy", "ir x y", "comida", "decir p1 p2") y la agrega a DIR/entrada.txt; `vivir --fran` la lee y la borra cada 10 ticks, y suma `"fran"` a la foto. Sin `--ritmo` la vida corre a toda máquina (cientos de miles de ticks por segundo) y Fran no llega a hacer nada: para estar con ella hace falta el ritmo humano.
 
 Probado a mano (vida nueva en bosque con objetos): se mueve, deja la fruta en la celda y la frase llega al oído (`fran_dichas`, `fran_dadas` en la foto). Angri todavía no ve a Fran: solo ve la fruta y oye las palabras. Que la vea es lo primero de la 15 (imitación).
+
+## Etapa 15, imitación: el mayor (2026-11-30)
+
+Primer paso de la imitación: un **mayor** en el bosque (`MAYOR = True`, apagada por defecto). Es parte del
+mundo, no de la mente: la mitad de los ticks da un paso; si huele comida a ≤ `MAYOR_OLFATO` (8) pasos va
+hacia ella y se queda encima (no la come: la señala); si no, camina al azar. Tiene su propio azar, así que
+el resto del mundo sale igual. Angri lo ve (si está a la vista) con dos átomos de movimiento nuevos de la
+propia: **"me acerco al mayor"** y **"voy para donde fue el mayor en su último paso"**. Nadie le dice que
+seguirlo sirve: si sirve, lo tiene que aprender del malestar.
+
+Medido en Actions, 256 pares × 200.000 ticks, bosque con objetos, dos semillas (runs 46495908953 y
+46495925620):
+
+| métrica | sin mayor | con mayor (tanda 1) | tanda 2 |
+|---|---|---|---|
+| malestar | 0,293 | 0,295 (z 0,6) | 0,295 (z 1,0) |
+| % hambre | 19,3 / 19,2 | 19,5 (z 0,6) | 19,4 (z 0,5) |
+| comidas | 1143,5 | 1139,4 (z −0,5) | — |
+| heridas | 34,3 / 34,1 | 33,5 (z −0,9) | 36,0 (z 2,0) |
+
+**Neutro: apagada.** Por qué, a ojo: el mayor arranca donde Angri pero camina por su cuenta y casi
+nunca está a la vista; cuando está, "hacia el mayor" dice lo mismo que "hacia la comida", que Angri ya
+ve. Para que imitar valga, el mayor tendría que hacer algo que Angri no ve sola (ir a comida que está
+lejos, esquivar al predador, usar un techo) y andar cerca de ella. Cabecera del guardado: 6.
