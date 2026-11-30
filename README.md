@@ -2474,3 +2474,18 @@ Hasta acá el sueño repasa momentos del día al azar (más los de alivio o dolo
 | desmayos | 175 | 208 | 1,4 |
 
 Ayuda un poco al principio (lo que se vio en 200 k) y empeora un poco de grande: en una vida larga el repaso hacia atrás no suma, y las heridas suben igual. **Apagada, confirmado.** Repasar al revés hace viajar el valor, pero el día de hoy no tiene el camino al techo para repasar: el refugio sigue sin aparecer.
+
+### TECHO_CERCANO: rumbo al techo recordado más cercano (2026-11-30)
+
+Como TECHO_RECUERDO, pero recuerda todos los techos donde estuvo (hasta 32); si vuelve a uno y ya no la tapa, lo olvida. El rumbo va al más cercano de los recordados. 256 pares × 200 k (Actions 46477050115, 46477068356):
+
+| | VIGA_CORTA | VIGA_CORTA + objetos ×3 |
+|---|---|---|
+| ticks bajo techo | 16,6 → 28,2 (z 1,9) | 107 → 183 (z 3,3) |
+| con lluvia, bajo techo | 0,007 → 0,014 % (z 1,7) | 0,071 → 0,119 % (z 3,0) |
+| al dormirse, techo a ≤ 3 | 0,47 → 0,58 % (z 3,0) | 1,73 → 2,10 % (z 2,8) |
+| con lluvia, frío | igual | 36,0 → 35,7 % (z −1,5) |
+| malestar | +0,001 (z 1,8) | +0,003 (z 2,4) |
+| % hambre / crudas < 0,15 | +0,1 / +0,3 (z 2,2) | +0,5 (z 2,1) / +0,8 (z 2,7) |
+
+Vuelve al techo más que con TECHO_RECUERDO (con objetos ×3, +70 % de tiempo bajo techo y bajo techo con lluvia), y el frío con lluvia baja apenas, pero el viaje le cuesta comida: el malestar sube. **Apagada.** El techo sigue pesando menos que lo que pierde por ir hasta él: un refugio sirve si está donde vive, no a 30 celdas.
