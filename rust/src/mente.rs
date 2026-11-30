@@ -814,7 +814,7 @@ impl Ganglios {
         let propio = match (&self.propia, activas) {
             (Some(p), Some((act, act2))) => {
                 p.sumar(act, &mut h, na);
-                let (vp, vp2) = (p.valor(act), p.valor(act2));
+                let (vp, vp2) = (p.valor(act, c), p.valor(act2, c));
                 Some((act, vp, vp2))
             }
             _ => None,

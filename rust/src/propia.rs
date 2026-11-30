@@ -142,6 +142,10 @@ pub struct Propia {
     pub sueno_r: f64,
     pub sueno_n: i64,
     pub sueno_dolor: f64,
+    /// (CRITICO_VECINDARIO) pesos y huellas del crítico para lo que hay alrededor, y los rasgos de s
+    pub vec_w: Vec<f64>,
+    pub vec_e: Vec<f64>,
+    pub vec_s: Vec<usize>,
 }
 
 #[inline]
@@ -251,7 +255,37 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
     s
 }
 
+/// (CRITICO_VECINDARIO) rasgos del crítico: hay algo de tipo k a distancia 1 o 2 (14), algo que se movió a 1 o 2 (2)
+pub const N_VEC: usize = 16;
+
+/// salen de las unidades de un átomo activas: "qué hay en el destino" de los 4 pasos (distancia 1), "me acerco
+/// a esto a distancia 2" (distancia fina) y "me acerco a algo que se movió a 1 / 2" (MOVIL_PROPIA)
+pub fn vec_de(act: &[(u32, u8)]) -> Vec<usize> {
+    let mut f = vec![];
+    for &(u, m) in act {
+        let u = u as usize;
+        if u < N_ESTADO || u >= N_ATOMOS || m == DEL_ESTADO {
+            continue;
+        }
+        let k = u - N_ESTADO;
+        if k < 7 && m & 0x0F != 0 {
+            f.push(k * 2);
+        } else if (44..86).contains(&k) && (k - 44) % 6 == 1 {
+            f.push((k - 44) / 6 * 2 + 1);
+        } else if k == 7 || k == 8 {
+            f.push(14 + k - 7);
+        }
+    }
+    f.sort_unstable();
+    f.dedup();
+    f
+}
+
 impl Propia {
+    pub fn valor_vecindario(&self, f: &[usize]) -> f64 {
+        f.iter().map(|&i| self.vec_w[i]).sum()
+    }
+
     /// (MOVIL_PROPIA) marca en la vista lo que se movió desde lo visto al elegir el paso anterior: una celda
     /// que ahora tiene algo que antes estaba en una vecina (y ya no está ahí). Con `nuevo`, guarda lo de ahora.
     pub fn ver_movil(&mut self, vista: &Vista, pos: (i64, i64), noche: bool, nuevo: bool, c: &Config) -> Vista {
@@ -303,7 +337,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0,
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![],
         }
     }
 
@@ -361,8 +395,13 @@ impl Propia {
         act
     }
 
-    pub fn valor(&self, act: &[(u32, u8)]) -> f64 {
-        act.iter().filter(|x| x.1 == DEL_ESTADO).map(|&(u, _)| self.unidades[u as usize].v).sum()
+    pub fn valor(&self, act: &[(u32, u8)], c: &Config) -> f64 {
+        let v: f64 = act.iter().filter(|x| x.1 == DEL_ESTADO).map(|&(u, _)| self.unidades[u as usize].v).sum();
+        if c.critico_vecindario && c.critico_propio != 1 {
+            v + self.valor_vecindario(&vec_de(act))
+        } else {
+            v
+        }
     }
 
     /// al elegir: guarda s y suma a cada acción lo que dicen sus unidades
@@ -443,7 +482,7 @@ impl Propia {
             }
         }
         self.salida = if c.salida_propia > 0 { self.salida_de(&act, cuerpo, c) } else { 0 };
-        self.vs = self.valor(&act);
+        self.vs = self.valor(&act, c);
         self.ahora = s;
         self.activas = act;
     }
@@ -537,6 +576,12 @@ impl Propia {
         }
         let n = act.len() as f64;
         let ac = if c.critico_propio == 1 { 0.0 } else { c.aprende_propio_critico / n * d };
+        if c.critico_vecindario && c.critico_propio != 1 {
+            // (CRITICO_VECINDARIO) el repaso también entrena el término del vecindario, con el mismo V
+            let f = vec_de(act);
+            let k = c.aprende_propio_critico / (n + f.len() as f64) * d;
+            for &i in &f { self.vec_w[i] += k; }
+        }
         let aa = c.aprende_propio_actor / n * d;
         for &(u, m) in act {
             let un = &mut self.unidades[u as usize];
@@ -654,7 +699,7 @@ impl Propia {
 
     pub fn valor_de(&mut self, s: &Sentir, cuerpo: &[f64; 7], c: &Config) -> f64 {
         let act = self.activas_de(s);
-        let v = self.valor(&act);
+        let v = self.valor(&act, c);
         self.salida = if c.salida_propia > 0 { self.salida_de(&act, cuerpo, c) } else { 0 };
         if c.predice_propio > 0.0 || c.predice_actor > 0.0 {
             self.activas2 = act.clone();
@@ -879,6 +924,15 @@ impl Propia {
             n.max(se)
         } else { n };
         let ac = if c.critico_propio == 1 { 0.0 } else { c.aprende_propio_critico / nc * delta };
+        if c.critico_vecindario && c.critico_propio != 1 {
+            // (CRITICO_VECINDARIO) el crítico de lo que hay alrededor aprende con el mismo TD y su propia huella
+            let dv = c.serotonina * c.huella;
+            for x in self.vec_e.iter_mut() { *x *= dv; }
+            self.vec_s = vec_de(&self.activas);
+            for &f in &self.vec_s { self.vec_e[f] = 1.0; }
+            let k = c.aprende_propio_critico / (nc + self.vec_s.len() as f64) * delta;
+            for f in 0..N_VEC { self.vec_w[f] += k * self.vec_e[f]; }
+        }
         let aa = c.aprende_propio_actor / n * delta;
         let t = self.t;
         for &u in &self.huella {
@@ -1080,6 +1134,7 @@ impl Propia {
         self.activas2.clear();
         self.cuerpo_antes = [f64::NAN; 7];
         self.ventana_a = NACC;
+        for x in self.vec_e.iter_mut() { *x = 0.0; }
     }
 
     /// cuántas unidades del banco viven y cuántas mezclan estado y movimiento
@@ -1135,6 +1190,8 @@ impl crate::guardar::Pieza for Propia {
         crate::guardar::Pieza::guardar(&p.visto_t, e);
         e.campo("sueno");
         crate::guardar::Pieza::guardar(&((p.sueno_cand.clone(), p.sueno.clone()), (p.sueno_r, p.sueno_n, p.sueno_dolor)), e);
+        e.campo("vecindario");
+        crate::guardar::Pieza::guardar(&(p.vec_w.clone(), p.vec_e.clone(), p.vec_s.clone()), e);
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let g = Guardada::cargar(l);
@@ -1145,12 +1202,13 @@ impl crate::guardar::Pieza for Propia {
         let visto = if l.campo_opcional("visto") { crate::guardar::Pieza::cargar(l) } else { vec![] };
         let visto_t = if l.campo_opcional("visto_t") { crate::guardar::Pieza::cargar(l) } else { -2 };
         let ((sueno_cand, sueno), (sueno_r, sueno_n, sueno_dolor)) = if l.campo_opcional("sueno") { crate::guardar::Pieza::cargar(l) } else { ((None, None), (0.0, 0, 0.0)) };
+        let (vec_w, vec_e, vec_s) = if l.campo_opcional("vecindario") { crate::guardar::Pieza::cargar(l) } else { (vec![0.0; N_VEC], vec![0.0; N_VEC], vec![]) };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor,
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s,
         }
     }
 }
