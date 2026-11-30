@@ -2322,3 +2322,16 @@ El crítico propio (alor) solo sumaba las unidades del estado, que no tienen na
 24 vidas × 1 M: p(quedarse) con el predador al lado 0,39 → 0,36 / 0,38 (con MOVIL_PROPIA), malestar 0,248 → 0,257 / 0,260, heridas 92 → 99 / 101, mordidas 60 → 54 / 52. **No aprende a huir y empeora el resto: apagada.**
 
 **Conclusión de esta vuelta:** las mordidas no se arreglan desde la mente con lo que vive hoy. Probadas siete llaves (ver que algo se mueve, el orden de la mordida, acostarse, lo vivido durmiendo, quedarse cerca, repasar el dolor, el crítico del vecindario): ninguna baja las mordidas. El límite es la experiencia: ~200 ticks al lado del predador y ~55 mordidas por millón de ticks. Lo que queda es del mundo (más encuentros, o un predador que se anuncie antes), y eso es una decisión de diseño.
+### Más encuentros con el predador (2026-11-29)
+
+¿Aprende a huir si practica más? Perillas del mundo que ya existían, 24 vidas × 1 M cada mundo (dg lado = despierta con el predador al lado; 1 y 2 = primera y segunda mitad de la vida):
+
+| mundo | ticks al lado | mordidas | mord/1k pred≤2 | p(alejarse) 1 → 2 | p(quedarse) 1 → 2 | malestar |
+|---|---|---|---|---|---|---|
+| hoy (PREDADOR_HARTO=1500) | 228 | 60 | 81 | 0,45 → 0,45 | 0,39 → 0,40 | 0,244 |
+| PREDADOR_HARTO=500 | 249 | 71 | 78 | 0,47 → 0,48 | 0,36 → 0,33 | 0,248 |
+| PREDADOR_HARTO=200 | 328 | 87 | 76 | 0,47 → 0,46 | 0,37 → 0,38 | 0,245 |
+| OLOR_PREDADOR=8 | 193 | 56 | 91 | 0,46 → 0,43 | 0,38 → 0,37 | 0,252 |
+| las dos | 286 | 84 | 82 | 0,47 → 0,49 | 0,36 → 0,34 | 0,245 |
+
+Con un 40 % más de práctica, p(alejarse) queda en 0,46–0,49 y no sube con los años. Más encuentros no lo vuelven aprendible y olerlo antes no lo ayuda. **No se cambia el mundo.** (La mano con sus rasgos hechos a mano llegaba a 15–31 mordidas por mil: lo que le falta a la propia no es experiencia sino algo en cómo arma y valora los rasgos del movimiento; queda abierto.)
