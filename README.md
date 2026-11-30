@@ -2432,3 +2432,16 @@ Cada vez que está bajo techo anota ese lugar; la propia siente en cada movimien
 | % sed / crudas < 0,15 | +0,24 / +0,25 | | 2,1 / 2,2 |
 
 **Es la primera llave que la hace volver** (duplica el tiempo bajo techo y lo usa más al dormirse), pero en números absolutos es nada: 1 noche de cada 5.000 y el frío con lluvia igual. Paga un poco de sed. **Apagada.** Lo que muestra: con un rumbo el techo sí se aprende; lo que falta es que haya techo cerca y que pese frente al resto (el agua y la comida mandan).
+
+**Con el techo más pesado (2026-11-30).** Lluvia el doble de fría (`FRIO_LLUVIA` 0,2 → 0,4), con y sin más objetos (300 / 500), TECHO_RECUERDO contra sin ella, 256 pares × 200 k (Actions 46463267118 y 46463289032):
+
+| | lluvia fría | lluvia fría + objetos ×3 |
+|---|---|---|
+| ticks bajo techo | 23,7 → 14,9 (z −0,9) | 167 → 198 (z 1,0) |
+| con lluvia, bajo techo | 0,014 → 0,008 % | 0,099 → 0,121 % (z 1,0) |
+| al dormirse, techo a ≤ 3 | 0,41 → 0,43 % | 1,99 → 2,19 % (z 1,2) |
+| con lluvia, frío | 58,3 → 58,4 % | 57,9 → 57,9 % |
+| malestar | 0,000 (z 0,5) | −0,003 (z −2,1) |
+| desmayos | +0,0 | −1,5 (z −3,0) |
+
+Con la lluvia más fría el rumbo deja de servir (la vuelta al techo de la primera medición desaparece): pasar más frío no le enseña a buscar el techo. Con más objetos baja algo el malestar y los desmayos, pero no por el techo (bajo techo y frío con lluvia no cambian de forma clara) y con z −2 en una sola tanda no se confirma. **Sigue apagada.** El techo no pesa más por enfriar más la lluvia: el frío se reparte en muchos ticks chicos y el alivio de llegar al techo queda lejos en el tiempo y en el espacio.
