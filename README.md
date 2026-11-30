@@ -2505,3 +2505,16 @@ Su zona es un promedio lento de por dónde anda (se corre `HOGAR` × la distanci
 | malestar | +0,004 (z 1,8) | +0,005 (z 2,5) |
 
 No techa donde vive y duerme menos bajo techo; el tirón hacia la zona la aleja del agua (sed +2,5). **Apagada.**
+
+## El mapa de Fran: avatar en el visor (2026-11-30)
+
+Fran entra al mundo como una persona (azul en el visor). No es parte de la vida de Angri: no se guarda con la mente, y sin `--fran` todo sigue igual bit a bit.
+
+    angri vivir --carpeta DIR --fran --ritmo 20     # la vida a 20 ticks por segundo, con Fran adentro
+    angri visor --carpeta DIR                        # http://127.0.0.1:8080
+
+En el visor: flechas o WASD para moverse, clic en el mapa para ir ahí, **C** (o el botón) deja una fruta donde está Fran, y dos botones de palabra arman una frase. Las palabras son 8 sílabas sin significado (ba, ki, mu, to, le, sa, no, pi = las 8 palabras que ya oye del maestro): Angri oye la frase si está despierta y a 6 pasos o menos, por el mismo oído que al maestro. Qué significa cada una lo tiene que aprender ella, de lo que pase después de oírla.
+
+Cómo viaja: el visor recibe `POST /orden` (solo "mover dx dy", "ir x y", "comida", "decir p1 p2") y la agrega a DIR/entrada.txt; `vivir --fran` la lee y la borra cada 10 ticks, y suma `"fran"` a la foto. Sin `--ritmo` la vida corre a toda máquina (cientos de miles de ticks por segundo) y Fran no llega a hacer nada: para estar con ella hace falta el ritmo humano.
+
+Probado a mano (vida nueva en bosque con objetos): se mueve, deja la fruta en la celda y la frase llega al oído (`fran_dichas`, `fran_dadas` en la foto). Angri todavía no ve a Fran: solo ve la fruta y oye las palabras. Que la vea es lo primero de la 15 (imitación).

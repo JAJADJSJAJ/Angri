@@ -12,12 +12,19 @@
  .barra i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
  .barra b{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff8}
  #ev{color:#fc6;min-height:1.2em} .gris{color:#888}
+ #fran{display:none} #fran button{background:#2a2d35;color:#e6e6e6;border:1px solid #444;border-radius:4px;padding:4px 8px;margin:2px;cursor:pointer;font:inherit}
+ #fran button:hover{background:#3a3f4a} #fran button.si{background:#3a6ea8;border-color:#5a8ec8}
 </style></head><body>
 <canvas id="c" width="640" height="640"></canvas>
 <div id="lado"><h1>Angri</h1><div id="reloj" class="gris"></div><div id="ev"></div>
 <h2>Cuerpo <span class="gris">(línea = equilibrio)</span></h2><div id="cuerpo"></div>
 <h2>Química</h2><div id="quimica"></div>
 <h2>Foco</h2><div id="foco"></div>
+<div id="fran"><h2>Vos (Fran)</h2>
+<div class="gris">Flechas o WASD: moverte · clic en el mapa: ir ahí · C o el botón: dejar una fruta donde estás.
+Para hablarle elegí dos palabras (te oye a 6 pasos o menos y despierta). No saben qué significan: eso lo aprende Angri.</div>
+<div><button onclick="orden('comida')">dejar fruta (C)</button></div>
+<div id="franinfo"></div><div id="palabras"></div><div id="franest" class="gris"></div></div>
 <p class="gris" id="nota"></p></div>
 <script>
 const EQ={energia:.8,cansancio:.2,curiosidad:.4,estres:.1,integridad:1,agua:.8,calor:.6};
@@ -40,6 +47,21 @@ function obj(c,x,y,tipo,m){const X=x*T,Y=y*T;
  else if(c==='~'){g.fillStyle='#0d0e12';g.fillRect(X+1,Y+2,8,8);g.fillStyle='#3a3b44';g.fillRect(X+1,Y+1,8,1)}}
 function bicho(x,y,col,ojo,dormido){const X=x*T,Y=y*T;g.fillStyle=col;g.fillRect(X+1,Y+2,8,7);g.fillRect(X+2,Y+1,6,1);
  g.fillStyle=ojo;if(dormido){g.fillRect(X+2,Y+4,2,1);g.fillRect(X+6,Y+4,2,1)}else{g.fillRect(X+2,Y+3,2,2);g.fillRect(X+6,Y+3,2,2)}}
+// (avatar de Fran) persona azul; el círculo es hasta dónde la oye Angri
+function persona(x,y){const X=x*T,Y=y*T;g.fillStyle='#f2d2b0';g.fillRect(X+3,Y,4,3);g.fillStyle='#3a7bd5';g.fillRect(X+2,Y+3,6,4);
+ g.fillStyle='#24406e';g.fillRect(X+2,Y+7,2,3);g.fillRect(X+6,Y+7,2,3)}
+const SILABAS=['ba','ki','mu','to','le','sa','no','pi'];let elegidas=[];
+async function orden(o){try{await fetch('orden',{method:'POST',body:o})}catch(e){}}
+function armarPalabras(){document.getElementById('palabras').innerHTML=SILABAS.map((s,i)=>`<button id="p${i}" onclick="palabra(${i})">${s}</button>`).join('')}
+function palabra(i){elegidas.push(i);document.getElementById('p'+i).classList.add('si');
+ if(elegidas.length===2){orden(`decir ${elegidas[0]} ${elegidas[1]}`);document.getElementById('franest').textContent=`dijiste "${SILABAS[elegidas[0]]} ${SILABAS[elegidas[1]]}"`;
+  for(const j of elegidas)document.getElementById('p'+j).classList.remove('si');elegidas=[]}}
+document.addEventListener('keydown',e=>{if(!conFran)return;const k=e.key.toLowerCase();
+ const d={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];
+ if(d){orden(`mover ${d[0]} ${d[1]}`);e.preventDefault()}else if(k==='c')orden('comida')});
+cv.addEventListener('click',e=>{if(!conFran)return;const r=cv.getBoundingClientRect();
+ orden(`ir ${Math.floor((e.clientX-r.left)*cv.width/r.width/T)} ${Math.floor((e.clientY-r.top)*cv.height/r.height/T)}`)});
+let conFran=false;
 function barra(k,v,eq,col){return `<div class="b"><span>${k}</span><div class="barra"><i style="width:${v*100}%;background:${col}"></i>${eq==null?'':`<b style="left:${eq*100}%"></b>`}</div><span>${v.toFixed(2)}</span></div>`}
 let comidaTipo={};
 function dibujar(f){const m=f.mundo;T=Math.max(4,Math.floor(640/Math.max(m.ancho,m.alto)));cv.width=m.ancho*T;cv.height=m.alto*T;
@@ -54,6 +76,10 @@ function dibujar(f){const m=f.mundo;T=Math.max(4,Math.floor(640/Math.max(m.ancho
  if(m.predador&&!m.harto)bicho(m.predador[0],m.predador[1],'#4a3a30','#ff3020',false);
  else if(m.predador)bicho(m.predador[0],m.predador[1],'#3a302a','#663',true);
  const [ax,ay]=f.pos;bicho(ax,ay,'#f0c8e0','#202020',!f.despierto);
+ if(f.fran){const [fx,fy]=f.fran;persona(fx,fy);g.strokeStyle='rgba(90,150,230,.35)';g.beginPath();g.arc(fx*T+T/2,fy*T+T/2,6*T,0,7);g.stroke();
+  if(!conFran){conFran=true;document.getElementById('fran').style.display='block';armarPalabras()}
+  const dist=Math.abs(fx-ax)+Math.abs(fy-ay);document.getElementById('franest').dataset.d=dist;
+  document.getElementById('franinfo').innerHTML=(`<div class="gris">estás a ${dist} pasos ${dist<=6?'(te oye)':'(no te oye)'} · le dijiste ${f.fran_dichas} frases · le diste ${f.fran_dadas} frutas</div>`)}
  if(!f.despierto){g.fillStyle='#fff';g.font=`${T}px monospace`;g.fillText('z',ax*T+T,ay*T)}
  // luz del día: oscurece de noche; la lluvia, líneas
  const hora=m.hora;let osc=0;if(m.noche)osc=.55;else if(hora<.05)osc=.55*(1-hora/.05);else if(hora>.55)osc=.55*(hora-.55)/.05;
@@ -66,6 +92,6 @@ function dibujar(f){const m=f.mundo;T=Math.max(4,Math.floor(640/Math.max(m.ancho
  document.getElementById('cuerpo').innerHTML=barra('malestar',f.malestar,null,'#e05050')+Object.entries(f.cuerpo).map(([k,v])=>barra(k,v,EQ[k],'#5aa0e0')).join('');
  document.getElementById('quimica').innerHTML=Object.entries(f.quimica).map(([k,v])=>barra(k,Math.abs(v),null,k==='dopamina'&&v<0?'#c06060':'#c0a040')).join('')+barra('error TD',Math.min(1,Math.abs(f.dopamina_td)/5),null,f.dopamina_td<0?'#c06060':'#60c080');
  document.getElementById('foco').innerHTML=`<b>${f.foco}</b> <span class="gris">· lugares recordados: ${Object.entries(f.lugares).filter(e=>e[1]).map(e=>e[0]+' '+e[1]).join(', ')||'ninguno'}</span>`}
-async function bucle(){try{const r=await fetch('foto.json',{cache:'no-store'});if(r.ok){dibujar(await r.json());document.getElementById('nota').textContent=''}else document.getElementById('nota').textContent='Todavía no hay foto (¿angri vivir está corriendo?)'}catch(e){document.getElementById('nota').textContent='Sin conexión con el visor'}setTimeout(bucle,1000)}
+async function bucle(){try{const r=await fetch('foto.json',{cache:'no-store'});if(r.ok){dibujar(await r.json());document.getElementById('nota').textContent=''}else document.getElementById('nota').textContent='Todavía no hay foto (¿angri vivir está corriendo?)'}catch(e){document.getElementById('nota').textContent='Sin conexión con el visor'}setTimeout(bucle,conFran?250:1000)}
 bucle();
 </script></body></html>

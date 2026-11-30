@@ -2,6 +2,7 @@
 //! tanto con respaldos rotativos y termina bien con Ctrl-C o SIGTERM.
 //!
 //!   angri vivir [--carpeta DIR] [--ticks N] [--semilla S] [--ventana W] [--guardar G]
+//!               [--fran] [--ritmo N]
 //!               [--panel] [--foto S] [--estado] [--mundo grilla|bosque]
 //!               [--config ARCHIVO] [CLAVE=VALOR ...]
 //!
@@ -9,6 +10,7 @@
 //! --foto S: cada S segundos (1 por defecto; 0 = nunca) escribe DIR/foto.json, que lee
 //!   `angri visor --carpeta DIR`.
 //! --estado: cómo anda (edad al guardar, respaldos, últimas ventanas) y sale.
+//! --fran: el avatar de Fran (lo maneja `angri visor`, por DIR/entrada.txt). --ritmo N: N ticks por segundo.
 //!
 //! La config: DIR/config.txt. Si no existe (la vida nace), se arma con la de
 //! adentro del binario (o --config) más --mundo y los CLAVE=VALOR, y se guarda
@@ -119,11 +121,18 @@ pub fn vivir(args: &[String]) {
     let mut carpeta = PathBuf::from(std::env::var("ANGRI_DATOS").unwrap_or_else(|_| "datos-rust".into()));
     let (mut ticks, mut semilla, mut ventana, mut guardar_cada) = (None, None, 10_000i64, 50_000i64);
     let (mut panel, mut cada_foto, mut ver_estado) = (false, 1.0f64, false);
+    let (mut con_fran, mut ritmo) = (false, 0.0f64);
     let (mut ajustes, mut archivo_base): (Vec<String>, Option<String>) = (vec![], None);
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
         match args[i].as_str() {
+            "--fran" => {
+                con_fran = true;
+                i += 1;
+                continue;
+            }
+            "--ritmo" => ritmo = v.parse().expect("--ritmo"),
             "--panel" | "--estado" => {
                 if args[i] == "--panel" { panel = true } else { ver_estado = true }
                 i += 1;
@@ -208,18 +217,31 @@ pub fn vivir(args: &[String]) {
     let archivo_foto = carpeta.join("foto.json");
     let mut proxima_foto = std::time::Instant::now();
     let pausa = std::time::Duration::from_secs_f64(1.0 / c.ticks_por_segundo.max(1) as f64);
+    // (avatar de Fran) arranca al lado de Angri; con --ritmo N la vida va a N ticks por segundo
+    let mut fran = if con_fran { Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0 }) } else { None };
+    let entrada = carpeta.join("entrada.txt");
+    let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
+    let escribir_foto = |a: &Angri, fran: &Option<Fran>| match fran {
+        Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&foto::foto(a, &c))),
+        None => foto::escribir(a, &c, &archivo_foto),
+    };
     while ticks.map_or(true, |t| hechos < t) && !PARAR.load(Ordering::SeqCst) {
         a.evento = Evento::Nada;
+        if let Some(f) = &mut fran {
+            if a.edad % 10 == 0 { f.leer_ordenes(&entrada, &mut a, &c); }
+        }
         a.tick(&c);
+        if let Some(p) = ritmo_pausa { std::thread::sleep(p); }
         hechos += 1;
         n += 1;
         malestar += a.malestar(&c);
         hambre += (a.cuerpo.v[ENERGIA] < 0.3) as i64;
         heridas += (a.evento == Evento::Lastima) as i64;
         comidas += (a.evento == Evento::Come) as i64;
-        if cada_foto > 0.0 && a.edad % 50 == 0 && std::time::Instant::now() >= proxima_foto {
+        let cada = if ritmo_pausa.is_some() { 1 } else { 50 };
+        if cada_foto > 0.0 && a.edad % cada == 0 && std::time::Instant::now() >= proxima_foto {
             proxima_foto = std::time::Instant::now() + std::time::Duration::from_secs_f64(cada_foto);
-            if let Err(e) = foto::escribir(&a, &c, &archivo_foto) {
+            if let Err(e) = escribir_foto(&a, &fran) {
                 eprintln!("AVISO: no pude escribir la foto ({e})");
             }
         }
@@ -256,7 +278,7 @@ pub fn vivir(args: &[String]) {
     }
     guardar(&a);
     if cada_foto > 0.0 {
-        let _ = foto::escribir(&a, &c, &archivo_foto); // la última, para el visor
+        let _ = escribir_foto(&a, &fran); // la última, para el visor
     }
     println!("Guardado en {} ({} ticks vividos).", archivo.display(), a.edad);
 }
@@ -349,5 +371,67 @@ fn estado(carpeta: &Path) {
     println!("{}", cols.iter().map(|c| format!("{c:>10}")).collect::<Vec<_>>().join("  "));
     for f in &filas[filas.len().saturating_sub(10)..] {
         println!("{}", cols.iter().map(|c| format!("{:>10}", col(f, c))).collect::<Vec<_>>().join("  "));
+    }
+}
+
+/// (avatar de Fran) dónde está Fran en el mapa. Lo maneja el visor: escribe órdenes en DIR/entrada.txt
+/// ("mover dx dy", "comida", "decir p1 p2") y `vivir` las lee y borra cada 50 ticks. No se guarda con
+/// la mente: es una persona, no parte de la vida de Angri.
+pub struct Fran {
+    pub x: i64,
+    pub y: i64,
+    pub dichas: i64,
+    pub dadas: i64,
+}
+
+/// a qué distancia (pasos) Angri oye a Fran
+pub const OYE_A: i64 = 6;
+
+impl Fran {
+    pub fn leer_ordenes(&mut self, archivo: &Path, a: &mut Angri, c: &Config) {
+        let texto = match std::fs::read_to_string(archivo) {
+            Ok(t) if !t.is_empty() => t,
+            _ => return,
+        };
+        let _ = std::fs::remove_file(archivo);
+        let (w, h) = a.mundo.ancho_alto();
+        for linea in texto.lines() {
+            let p: Vec<&str> = linea.split_whitespace().collect();
+            match p.as_slice() {
+                ["mover", dx, dy] => {
+                    let (dx, dy) = (dx.parse::<i64>().unwrap_or(0).clamp(-1, 1), dy.parse::<i64>().unwrap_or(0).clamp(-1, 1));
+                    self.x = (self.x + dx).clamp(0, w - 1);
+                    self.y = (self.y + dy).clamp(0, h - 1);
+                }
+                ["ir", x, y] => {
+                    self.x = x.parse::<i64>().unwrap_or(self.x).clamp(0, w - 1);
+                    self.y = y.parse::<i64>().unwrap_or(self.y).clamp(0, h - 1);
+                }
+                ["comida"] => {
+                    if let crate::mundo::Mundo::B(b) = &mut a.mundo {
+                        if b.dar_comida(self.x, self.y) { self.dadas += 1; }
+                    }
+                }
+                ["decir", p1, p2] => {
+                    let n = crate::lenguaje::N_PALABRAS;
+                    if let (Ok(p1), Ok(p2)) = (p1.parse::<usize>(), p2.parse::<usize>()) {
+                        let cerca = (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A;
+                        if p1 < n && p2 < n && cerca && a.despierto {
+                            a.oido.oir(Some([p1, p2]), (a.x, a.y), 255, c);
+                            self.dichas += 1;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// agrega "fran" a la foto (sin tocar foto.rs, así las fotos de siempre no cambian)
+    pub fn en_foto(&self, foto: &str) -> String {
+        match foto.rfind('}') {
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{}}}", &foto[..i], self.x, self.y, self.dichas, self.dadas),
+            None => foto.to_string(),
+        }
     }
 }
