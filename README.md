@@ -2565,3 +2565,24 @@ cambia viene de que aprendió a seguirlo.
 
 **Primera vez que aprende de otro: hambre −4,5 puntos.** Costo: heridas +11–16 % (siguiéndolo pisa
 más espinas). Queda **apagada por defecto** hasta decidir si el mayor pasa a ser parte fija del mundo.
+
+### MAYOR_TECHO: el mayor la lleva al techo cuando llueve (2026-11-30)
+
+Con lluvia o de noche, el mayor va al techo o a la cueva más cercano (a ≤ `MAYOR_TECHO` = 15 pasos) y se
+queda; si Angri quedó a más de `MAYOR_CERCA` pasos, la espera. Medido contra el mayor de `MAYOR_CERCA`
+(así se ve solo lo que suma el techo), 256 pares × 200.000 ticks, dos semillas (runs 46511250517 y
+46511267455):
+
+| métrica | sin techo | tanda 1 | tanda 2 |
+|---|---|---|---|
+| malestar | 0,283 / 0,284 | 0,288 (z 3,0) | 0,284 (z 0,2) |
+| % hambre | 14,7 / 14,8 | 16,9 (z 6,1) | 16,1 (z 3,6) |
+| % frío | 23,6 / 23,5 | 23,4 (z −1,6) | 23,4 (z −0,9) |
+| % en la cueva | 0,23 / 0,20 | 0,61 (z 5,3) | 0,47 (z 6,0) |
+| lluvia: % bajo techo | 0,000 | 0,003 | 0,001 |
+
+**Empeora: apagada.** Lo sigue a la cueva (el doble o el triple de tiempo ahí), pero casi no hay techos a
+15 pasos (hay techo cerca en ~20 % de las lluvias y bajo techo queda ~0 %), así que el refugio es la
+cueva, que no abriga más que el bosque. Y mientras el mayor va al refugio no la lleva a la comida: más
+hambre. Lo mismo que con las llaves del refugio: el techo no le conviene en este mundo, aunque alguien
+le muestre el camino.
