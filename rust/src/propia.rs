@@ -159,7 +159,7 @@ fn dir_de(dx: i64, dy: i64) -> usize {
 }
 
 /// Los átomos de este momento (sin orden de importancia, sin "hacia dónde ir").
-pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: usize, dt: usize, dicha: usize,
+pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: usize, dt: usize, dh: usize, dicha: usize,
               tacto: Option<&Tacto>, clima: u8, fina: bool, quedo: bool) -> Sentir {
     let mut s = Sentir::default();
     let e = &mut s.estado;
@@ -247,6 +247,8 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
         if dr == a { s.mover[a].push((m + 43) as u16); }
         // (TECHO_RECUERDO) "hacia el último techo donde estuve" (casillero 31, libre)
         if dt == a { s.mover[a].push((m + 31) as u16); }
+        // (HOGAR) "hacia mi zona" (casillero 32, libre)
+        if dh == a { s.mover[a].push((m + 32) as u16); }
     }
     s.estado.sort_unstable();
     s.estado.dedup();
@@ -511,7 +513,7 @@ impl Propia {
             }
             let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect(),
                              movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect() };
-            let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+            let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             // el estado es el de ahora (sigue con hambre); de los movimientos, solo el que sigue derecho
             s2.estado = self.ahora.estado.clone();
             for b in 0..5 {
