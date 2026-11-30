@@ -640,7 +640,9 @@ impl Bosque {
             v.poner((px - x, py - y), PELIGRO);
         }
         let (mx, my) = self.mayor;
-        if c.mayor && (mx - x).abs() <= radio && (my - y).abs() <= radio {
+        // (MAYOR_CERCA) a N pasos o menos Angri lo oye aunque no lo vea
+        let oye = c.mayor_cerca > 0 && (mx - x).abs() + (my - y).abs() <= c.mayor_cerca;
+        if c.mayor && (oye || ((mx - x).abs() <= radio && (my - y).abs() <= radio)) {
             v.mayor = Some(((mx - x, my - y), self.mayor_dir));
         }
         v
@@ -732,14 +734,15 @@ impl Bosque {
             self.mover_predador(angri, refugiado, c);
         }
         if c.mayor {
-            self.mover_mayor(c);
+            self.mover_mayor(angri, c);
         }
     }
 
     /// (MAYOR, etapa 15) el mayor: la mitad de los ticks da un paso; si huele comida va hacia ella y se queda
     /// encima (no la come: la señala), si no, camina al azar. Es parte del mundo, no de la mente de Angri:
     /// a Angri nadie le dice que seguirlo sirve.
-    fn mover_mayor(&mut self, c: &Config) {
+    /// (MAYOR_CERCA = N) no se aleja de Angri más de N pasos: si está más lejos, vuelve hacia ella.
+    fn mover_mayor(&mut self, angri: (i64, i64), c: &Config) {
         self.mayor_dir = 4;
         if self.mrng.random() >= c.mayor_paso {
             return;
@@ -755,6 +758,9 @@ impl Bosque {
             }
         }
         let dirs = [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)];
+        if c.mayor_cerca > 0 && (angri.0 - x).abs() + (angri.1 - y).abs() > c.mayor_cerca {
+            mejor = Some(angri);
+        }
         let elegida = match mejor {
             Some((cx, cy)) if (cx, cy) == (x, y) => None,
             Some((cx, cy)) => {
