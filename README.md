@@ -2461,3 +2461,16 @@ Hasta acá el sueño repasa momentos del día al azar (más los de alivio o dolo
 | techo (bajo techo, con lluvia) | igual | igual | | |
 
 (Actions 46466755567, 46466774501, 46468049863, 46468071152.) El valor sí viaja (V sube claro en todas), y las cuatro tandas apuntan para el mismo lado: menos malestar, hambre, sed y desmayos, a cambio de ~7–11 % más heridas. Pero con otra semilla la mejora se achica a z −1,2: **no se confirma, queda apagada por ahora.** Al techo no lo cambia: el día que se repasa (3.000 momentos) casi nunca incluye haber llegado a un techo, así que no hay camino que repasar. Lo que conviene ahora es medirla en vidas largas (5 M), donde el repaso tiene años para juntar.
+
+**En vidas largas (2026-11-30):** `REPASO_ATRAS=1` contra sin ella, mundo de hoy, 128 pares × 5 M (Actions 46469590842):
+
+| | sin | con | z |
+|---|---|---|---|
+| malestar | 0,229 | 0,233 | 1,3 |
+| malestar años 1–4 | 0,321 / 0,265 / 0,247 / 0,238 | −0,004 / −0,001 / −0,005 / −0,004 | −1,2 a −1,6 |
+| malestar años 20–50 | ~0,226 | +0,005 a +0,014 | hasta 2,3 |
+| % hambre | 8,2 | 9,1 | 1,2 |
+| heridas | 311 | 333 (+7 %) | 3,5 |
+| desmayos | 175 | 208 | 1,4 |
+
+Ayuda un poco al principio (lo que se vio en 200 k) y empeora un poco de grande: en una vida larga el repaso hacia atrás no suma, y las heridas suben igual. **Apagada, confirmado.** Repasar al revés hace viajar el valor, pero el día de hoy no tiene el camino al techo para repasar: el refugio sigue sin aparecer.
