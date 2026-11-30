@@ -2542,3 +2542,26 @@ Medido en Actions, 256 pares × 200.000 ticks, bosque con objetos, dos semillas 
 nunca está a la vista; cuando está, "hacia el mayor" dice lo mismo que "hacia la comida", que Angri ya
 ve. Para que imitar valga, el mayor tendría que hacer algo que Angri no ve sola (ir a comida que está
 lejos, esquivar al predador, usar un techo) y andar cerca de ella. Cabecera del guardado: 6.
+
+### MAYOR_CERCA: el mayor anda cerca y la lleva a comida que ella no huele (2026-11-30)
+
+El primer mayor casi nunca estaba a la vista (Angri ve a 2 pasos). Ahora, con `MAYOR_CERCA = 6`, el mayor
+no se aleja de Angri más de 6 pasos (si está más lejos vuelve hacia ella) y ella lo **oye** a esa distancia
+aunque no lo vea; con `MAYOR_OLFATO = 12` huele comida al doble que ella (`OLFATO = 6`). Así hace algo que
+Angri no ve sola: ir hacia comida lejana. Los átomos son los mismos ("me acerco al mayor", "voy para donde
+fue"). El mayor no come ni toca nada: sin esos átomos la vida de Angri sería idéntica, así que lo que
+cambia viene de que aprendió a seguirlo.
+
+256 pares × 200.000 ticks, bosque con objetos, dos semillas (runs 46506500385 y 46506519003):
+
+| métrica | sin mayor | tanda 1 | tanda 2 |
+|---|---|---|---|
+| malestar | 0,293 | 0,283 (z −5,2) | 0,284 (z −5,0) |
+| % hambre | 19,3 / 19,2 | 14,7 (z −11,6) | 14,8 (z −11,2) |
+| % cruda < 0,15 | 27,4 / 27,5 | 24,3 (z −6,2) | 24,7 (z −5,8) |
+| comidas | 1143 / 1134 | 1162 (z 2,4) | 1156 (z 2,7) |
+| desmayos | 16,8 | 15,4 (z −2,2) | 15,5 (z −2,0) |
+| heridas | 34,3 / 34,1 | 38,0 (z 4,3) | 39,5 (z 5,6) |
+
+**Primera vez que aprende de otro: hambre −4,5 puntos.** Costo: heridas +11–16 % (siguiéndolo pisa
+más espinas). Queda **apagada por defecto** hasta decidir si el mayor pasa a ser parte fija del mundo.
