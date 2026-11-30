@@ -2586,3 +2586,21 @@ queda; si Angri quedó a más de `MAYOR_CERCA` pasos, la espera. Medido contra e
 cueva, que no abriga más que el bosque. Y mientras el mayor va al refugio no la lleva a la comida: más
 hambre. Lo mismo que con las llaves del refugio: el techo no le conviene en este mundo, aunque alguien
 le muestre el camino.
+
+### MAYOR_HUYE: el mayor se aleja del predador (2026-11-30)
+
+Con el predador despierto a ≤ `MAYOR_HUYE` = 4 pasos, el mayor se aleja de él antes que nada. Si Angri
+aprende "voy para donde fue el mayor", tendría que escapar antes. Medido contra el mayor de `MAYOR_CERCA`,
+256 pares × 200.000 ticks, dos semillas (runs 46518912287 y 46518930171):
+
+| métrica | sin huir | tanda 1 | tanda 2 |
+|---|---|---|---|
+| malestar | 0,283 / 0,284 | 0,283 (z 0,4) | 0,284 (z 0,0) |
+| mordidas | 11,0 / 10,7 | 11,2 (z 0,6) | 10,1 (z −2,0) |
+| mordidas/1k pred ≤ 2 | 69,9 / 66,1 | 70,3 (z 0,2) | 65,3 (z −0,2) |
+| mordida despierta: se alejó | 0,6 / 0,3 % | 0,2 % | 0,2 % |
+
+**Neutra: apagada.** Las tandas se contradicen y por tick cerca del predador no cambia nada; al morderla
+sigue sin alejarse (≤ 0,6 %). Encuentros con el predador hay pocos (~11 mordidas por vida), y el mayor
+huyendo da un paso cada dos ticks: es una señal rara y llega tarde. Mismo límite que las siete llaves de
+las mordidas: poca experiencia.
