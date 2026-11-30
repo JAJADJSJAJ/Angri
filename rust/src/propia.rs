@@ -236,6 +236,20 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
             }
         }
     }
+    if let Some(((dx, dy), dm)) = vista.mayor {
+        // (MAYOR, etapa 15) "me acerco al mayor" (casillero 33; a quedarse si está acá) y "voy para donde
+        // fue el mayor" (casillero 34): imitar sin que nadie le diga que sirve
+        let d = dx.abs() + dy.abs();
+        if d == 0 {
+            s.mover[4].push((m + 33) as u16);
+        }
+        for (a, &(mx, my)) in MOVIMIENTOS[..4].iter().enumerate() {
+            if (dx - mx).abs() + (dy - my).abs() < d {
+                s.mover[a].push((m + 33) as u16);
+            }
+        }
+        s.mover[dm.min(4) as usize].push((m + 34) as u16);
+    }
     for a in 0..5 {
         if let Some(t) = tacto {
             s.mover[a].push((m + 35 + t.h_dest[a].clamp(0, 3) as usize) as u16);
@@ -512,7 +526,8 @@ impl Propia {
                 continue;
             }
             let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect(),
-                             movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect() };
+                             movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect(),
+                             mayor: vista.mayor.map(|((x, y), d)| ((x - mx, y - my), d)) };
             let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             // el estado es el de ahora (sigue con hambre); de los movimientos, solo el que sigue derecho
             s2.estado = self.ahora.estado.clone();
