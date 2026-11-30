@@ -140,6 +140,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let mut mord_acc = [0i64; 12]; // 0-3 moverse (11 = chocó), 4 quedarse, 5.. manos
     let mut acc_prev = 4usize;
     let mut vg = [0i64; 8];
+    let (mut techos, mut tc): (Vec<(i64, i64)>, [i64; 12]) = (vec![], [0; 12]);
     // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
     let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
     for t in 0..ticks {
@@ -223,6 +224,40 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                     }
                     vg[7] += 1;
                 }
+            }
+            // (dg techo) ¿le sirve su techo? celdas con techo (se refrescan cada 50 ticks)
+            if c.objetos {
+                if t % 50 == 0 {
+                    techos.clear();
+                    let (w, h) = a.mundo.ancho_alto();
+                    for y in 0..h {
+                        for x in 0..w {
+                            if b.cubierto(x, y) { techos.push((x, y)); }
+                        }
+                    }
+                }
+                let dist = techos.iter().map(|&(x, y)| (x - a.x).abs() + (y - a.y).abs()).min();
+                let llueve = b.lluvia != 0;
+                if llueve {
+                    tc[0] += 1;
+                    tc[1] += b.cubierto(a.x, a.y) as i64;
+                    tc[2] += dist.map_or(false, |d| d <= 3) as i64;
+                    tc[3] += (a.cuerpo.v[CALOR] < 0.4) as i64;
+                    tc[4] += dist.is_some() as i64;
+                }
+                if a.evento == Evento::Duerme {
+                    tc[5] += 1;
+                    if let Some(d) = dist {
+                        tc[6] += 1;
+                        tc[7] += d;
+                        tc[8] += (d <= 3) as i64;
+                    }
+                }
+                if a.despierto && b.cubierto(a.x, a.y) {
+                    tc[9] += 1;
+                    tc[10] += (a.mente.a == 4) as i64;
+                }
+                tc[11] += (!a.despierto && a.evento == Evento::Muerde) as i64;
             }
             mord_prev = Some(((x0, y0), b.predador, b.harto == 0, b.noche(c), a.despierto));
             acc_prev = a.mente.a;
@@ -563,6 +598,17 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         f("dg viga % apila con largo", pm(vg[3], vg[0]));
         f("dg viga largos tirados", num(vg[5] as f64 / vg[7].max(1) as f64));
         f("dg viga pares de soportes", num(vg[6] as f64 / vg[7].max(1) as f64));
+        f("dg techo % lluvia", pm(tc[0], ticks));
+        f("dg techo lluvia % bajo techo", pm(tc[1], tc[0]));
+        f("dg techo lluvia % hay techo", pm(tc[4], tc[0]));
+        f("dg techo lluvia % techo a <=3", pm(tc[2], tc[0]));
+        f("dg techo lluvia % frio", pm(tc[3], tc[0]));
+        f("dg techo duerme % hay techo", pm(tc[6], tc[5]));
+        f("dg techo duerme dist", num(tc[7] as f64 / tc[6].max(1) as f64));
+        f("dg techo duerme % techo a <=3", pm(tc[8], tc[5]));
+        f("dg techo ticks bajo techo", tc[9].to_string());
+        f("dg techo bajo techo % quedarse", pm(tc[10], tc[9]));
+        f("dg mordidas dormida", tc[11].to_string());
         f("dg mord desp dist", num(mord_d as f64 / mord_desp.max(1) as f64));
         f("dg % bolsillo", num((100 * bol_t) as f64 / tk));
             f("dg % encierro espina", num((100 * enc15_t) as f64 / tk));

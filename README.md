@@ -2365,3 +2365,21 @@ VIGA_CORTA (física del mundo): una pieza de largo 2 apoyada en algo alto (pila 
 | comidas | −1 | −20 (z −2,5) |
 
 Techa más del doble, pero sigue durmiendo bajo techo en 1 de cada 8.000 noches y el malestar no mejora: **apagadas**. Con un soporte la viga deja de ser el cuello; lo que falta ahora es que le sirva: casi nunca está bajo su techo cuando duerme ni cuando llueve.
+### ¿Le sirve su techo? (dg techo, 2026-11-30)
+
+Diagnóstico (solo mira), 24 vidas × 1 M, mundo de hoy / con VIGA_CORTA:
+
+| | hoy | VIGA_CORTA |
+|---|---|---|
+| con lluvia, hay algún techo en el mundo | 55 % | 80 % |
+| con lluvia, techo a ≤ 3 celdas | 0,3 % | 1,3 % |
+| con lluvia, bajo techo | 0,000 % | 0,03 % |
+| al dormirse, techo más cercano | 29 celdas | 33 celdas |
+| ticks bajo techo por vida | 4 | 251 |
+| con lluvia, % del tiempo con frío (en general 25 %) | 37,5 % | 37,7 % |
+
+**Arma el techo donde encuentra objetos y no vuelve**: queda a ~30 celdas de donde anda. La lluvia le cuesta (frío +13 puntos), así que el techo le serviría si estuviera ahí. El problema ahora es volver: la propia no tiene memoria de lugares. (dg mordidas dormida sale 0 porque la mordida la despierta antes de contarse: métrica rota; vale dg mord % dormida, 26 %.)
+
+ATAJO_LUGARES=True sobre VIGA_CORTA (la memoria "lo que alivia esta necesidad está para allá", sacada en el paso 4d porque no regalaba nada), 256 pares × 200 k: distancia al techo al dormirse 25,7 → 24,8 (z −0,5), bajo techo con lluvia igual, malestar +0,003 (z 1,6). **No vuelve: apagada.** Esa memoria anota donde hubo un alivio grande de golpe (recompensa > UMBRAL_RECUERDO), y el techo alivia de a poco: nunca queda anotado.
+
+**Sigue:** una memoria de lugares que aprenda de alivios lentos (el frío que no pasó bajo el techo), o refugios que se armen donde vive (decisión de diseño del mundo).
