@@ -2416,3 +2416,19 @@ Perillas que ya existían, contra VIGA_CORTA sola, 256 pares × 200 k:
 | % hambre | +1,0 (z 2,4) | igual | +0,8 |
 
 Con más objetos arma y usa más refugios (×6), pero por encontrárselos más, no por buscarlos: el techo más cercano al dormirse queda **más lejos** (26 → 32), y sigue siendo menos de 1 noche de cada 100. Una lluvia más fría no la manda a buscar techo: solo pasa más frío. **No se cambia el mundo.** Para que el refugio sea parte de su vida falta que lo busque cuando lo necesita, y eso no lo dio ninguna de las memorias ni de las llaves probadas.
+### TECHO_RECUERDO: "hacia el último techo donde estuve" (2026-11-30)
+
+Cada vez que está bajo techo anota ese lugar; la propia siente en cada movimiento "este va hacia el último techo donde estuve" (átomo de movimiento 31). No le dice que vaya: es un rumbo, igual en todo el mapa, y aprende sola si le sirve. Contra VIGA_CORTA sola, 256 pares × 200 k (Actions 46461950106):
+
+| | A | B | z |
+|---|---|---|---|
+| ticks bajo techo por vida | 16,6 → 32,2 | ×1,9 | 2,8 |
+| al dormirse, techo a ≤ 3 | 0,47 → 0,59 % | | 3,1 |
+| al dormirse, techo más cercano | 26,8 → 26,3 | | −2,3 |
+| % duerme techo | 0,008 → 0,021 | | 2,9 |
+| con lluvia, bajo techo | 0,007 → 0,017 % | | 2,1 |
+| con lluvia, frío | 35,9 → 35,8 % | | −0,6 |
+| malestar | +0,001 | | 1,7 |
+| % sed / crudas < 0,15 | +0,24 / +0,25 | | 2,1 / 2,2 |
+
+**Es la primera llave que la hace volver** (duplica el tiempo bajo techo y lo usa más al dormirse), pero en números absolutos es nada: 1 noche de cada 5.000 y el frío con lluvia igual. Paga un poco de sed. **Apagada.** Lo que muestra: con un rumbo el techo sí se aprende; lo que falta es que haya techo cerca y que pese frente al resto (el agua y la comida mandan).
