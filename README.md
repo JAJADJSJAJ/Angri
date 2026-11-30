@@ -2335,3 +2335,17 @@ El crítico propio (alor) solo sumaba las unidades del estado, que no tienen na
 | las dos | 286 | 84 | 82 | 0,47 → 0,49 | 0,36 → 0,34 | 0,245 |
 
 Con un 40 % más de práctica, p(alejarse) queda en 0,46–0,49 y no sube con los años. Más encuentros no lo vuelven aprendible y olerlo antes no lo ayuda. **No se cambia el mundo.** (La mano con sus rasgos hechos a mano llegaba a 15–31 mordidas por mil: lo que le falta a la propia no es experiencia sino algo en cómo arma y valora los rasgos del movimiento; queda abierto.)
+### La mano no esquiva mejor: era la métrica (2026-11-29)
+
+El mismo diagnóstico sobre la mano, 24 vidas × 1 M:
+
+| | propia | mano con atajos | mano sin atajos |
+|---|---|---|---|
+| mordidas por vida | 60 | 68 | 63 |
+| % del tiempo con el predador a ≤ 2 | 0,07 | 0,17 | 0,29 |
+| mordidas/1k pred≤2 | 81 | 38 | 23 |
+| ticks al lado (1.ª / 2.ª mitad) | 134 / 94 | 373 / 220 | 429 / 498 |
+| p(alejarse) al lado (1.ª → 2.ª mitad) | 0,45 → 0,45 | 0,37 → 0,43 | 0,39 → 0,40 |
+| se quedó en la mordida (despierta) | 52 % | 39 % | 35 % |
+
+La mano recibe tantas mordidas como la propia, y con el predador al lado se aleja **menos**. Su mordidas/1k pred<=2 más bajo viene de que pasa 2,5–4 veces más tiempo cerca del predador: el divisor crece, no la esquiva. La propia mantiene más distancia y se lo cruza menos. **"La mano esquiva mejor" (65 contra 20 por mil, etapa 14) era un artefacto de la métrica**; para comparar mentes hay que mirar mordidas por vida. No hay rasgo de la mano que copiar. Ninguna de las dos aprende a alejarse cuando ya lo tiene al lado.
