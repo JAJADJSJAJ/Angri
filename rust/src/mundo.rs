@@ -748,6 +748,35 @@ impl Bosque {
             return;
         }
         let (x, y) = self.mayor;
+        let lejos_de_angri = c.mayor_cerca > 0 && (angri.0 - x).abs() + (angri.1 - y).abs() > c.mayor_cerca;
+        // (MAYOR_TECHO = R) con lluvia o de noche va al techo o la cueva más cercano a R pasos o menos y se
+        // queda ahí; si Angri quedó lejos, la espera (la lleva, no se va solo)
+        if c.mayor_techo > 0 && (self.lluvia != 0 || self.noche(c)) {
+            let r = c.mayor_techo;
+            let mut techo = None;
+            let mut dt = r + 1;
+            for ty in (y - r).max(0)..=(y + r).min(self.h - 1) {
+                for tx in (x - r).max(0)..=(x + r).min(self.w - 1) {
+                    let d = (tx - x).abs() + (ty - y).abs();
+                    if d < dt && (self.cubierto(tx, ty) || self.zona_en(tx, ty) == Z_CUEVA) && self.transitable(tx, ty) {
+                        dt = d;
+                        techo = Some((tx, ty));
+                    }
+                }
+            }
+            if let Some((cx, cy)) = techo {
+                if (cx, cy) == (x, y) || lejos_de_angri {
+                    return;
+                }
+                let (dx, dy) = (cx - x, cy - y);
+                let ejes = if dx.abs() >= dy.abs() { [(dx.signum(), 0), (0, dy.signum())] } else { [(0, dy.signum()), (dx.signum(), 0)] };
+                if let Some(p) = ejes.iter().copied().filter(|&p| p != (0, 0)).find(|p| self.transitable(x + p.0, y + p.1)) {
+                    self.mayor = (x + p.0, y + p.1);
+                    self.mayor_dir = [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)].iter().position(|&q| q == p).unwrap() as u8;
+                }
+                return;
+            }
+        }
         let mut mejor = None;
         let mut d0 = c.mayor_olfato + 1;
         for e in &self.comida {
@@ -758,7 +787,7 @@ impl Bosque {
             }
         }
         let dirs = [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)];
-        if c.mayor_cerca > 0 && (angri.0 - x).abs() + (angri.1 - y).abs() > c.mayor_cerca {
+        if lejos_de_angri {
             mejor = Some(angri);
         }
         let elegida = match mejor {
