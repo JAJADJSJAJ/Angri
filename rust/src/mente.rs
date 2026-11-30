@@ -993,6 +993,20 @@ impl Hipocampo {
                 };
                 g.repasar(&dia[i], act, c.aprende_repaso, c);
             }
+            // (REPASO_ATRAS) N pasadas por el día entero del último momento al primero: lo que vale un
+            // momento se actualiza antes que el de antes, y el valor viaja por todo el camino en una pasada
+            for _ in 0..c.repaso_atras {
+                for i in (0..dia.len()).rev() {
+                    let act = match (parejo, &g.propia) {
+                        (true, Some(p)) => {
+                            let (s, s2) = &self.sentires[i];
+                            Some(&*cache[i].get_or_insert_with(|| (p.activas_de(s), p.activas_de(s2))))
+                        }
+                        _ => None,
+                    };
+                    g.repasar(&dia[i], act, c.aprende_repaso, c);
+                }
+            }
             // (REPASO_DOLOR) cada momento de dolor fuerte se repasa N veces más, con los 2 pasos de antes
             if c.repaso_dolor > 0 {
                 for i in 0..dia.len() {
