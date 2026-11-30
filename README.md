@@ -2416,3 +2416,105 @@ Perillas que ya existían, contra VIGA_CORTA sola, 256 pares × 200 k:
 | % hambre | +1,0 (z 2,4) | igual | +0,8 |
 
 Con más objetos arma y usa más refugios (×6), pero por encontrárselos más, no por buscarlos: el techo más cercano al dormirse queda **más lejos** (26 → 32), y sigue siendo menos de 1 noche de cada 100. Una lluvia más fría no la manda a buscar techo: solo pasa más frío. **No se cambia el mundo.** Para que el refugio sea parte de su vida falta que lo busque cuando lo necesita, y eso no lo dio ninguna de las memorias ni de las llaves probadas.
+### TECHO_RECUERDO: "hacia el último techo donde estuve" (2026-11-30)
+
+Cada vez que está bajo techo anota ese lugar; la propia siente en cada movimiento "este va hacia el último techo donde estuve" (átomo de movimiento 31). No le dice que vaya: es un rumbo, igual en todo el mapa, y aprende sola si le sirve. Contra VIGA_CORTA sola, 256 pares × 200 k (Actions 46461950106):
+
+| | A | B | z |
+|---|---|---|---|
+| ticks bajo techo por vida | 16,6 → 32,2 | ×1,9 | 2,8 |
+| al dormirse, techo a ≤ 3 | 0,47 → 0,59 % | | 3,1 |
+| al dormirse, techo más cercano | 26,8 → 26,3 | | −2,3 |
+| % duerme techo | 0,008 → 0,021 | | 2,9 |
+| con lluvia, bajo techo | 0,007 → 0,017 % | | 2,1 |
+| con lluvia, frío | 35,9 → 35,8 % | | −0,6 |
+| malestar | +0,001 | | 1,7 |
+| % sed / crudas < 0,15 | +0,24 / +0,25 | | 2,1 / 2,2 |
+
+**Es la primera llave que la hace volver** (duplica el tiempo bajo techo y lo usa más al dormirse), pero en números absolutos es nada: 1 noche de cada 5.000 y el frío con lluvia igual. Paga un poco de sed. **Apagada.** Lo que muestra: con un rumbo el techo sí se aprende; lo que falta es que haya techo cerca y que pese frente al resto (el agua y la comida mandan).
+
+**Con el techo más pesado (2026-11-30).** Lluvia el doble de fría (`FRIO_LLUVIA` 0,2 → 0,4), con y sin más objetos (300 / 500), TECHO_RECUERDO contra sin ella, 256 pares × 200 k (Actions 46463267118 y 46463289032):
+
+| | lluvia fría | lluvia fría + objetos ×3 |
+|---|---|---|
+| ticks bajo techo | 23,7 → 14,9 (z −0,9) | 167 → 198 (z 1,0) |
+| con lluvia, bajo techo | 0,014 → 0,008 % | 0,099 → 0,121 % (z 1,0) |
+| al dormirse, techo a ≤ 3 | 0,41 → 0,43 % | 1,99 → 2,19 % (z 1,2) |
+| con lluvia, frío | 58,3 → 58,4 % | 57,9 → 57,9 % |
+| malestar | 0,000 (z 0,5) | −0,003 (z −2,1) |
+| desmayos | +0,0 | −1,5 (z −3,0) |
+
+Con la lluvia más fría el rumbo deja de servir (la vuelta al techo de la primera medición desaparece): pasar más frío no le enseña a buscar el techo. Con más objetos baja algo el malestar y los desmayos, pero no por el techo (bajo techo y frío con lluvia no cambian de forma clara) y con z −2 en una sola tanda no se confirma. **Sigue apagada.** El techo no pesa más por enfriar más la lluvia: el frío se reparte en muchos ticks chicos y el alivio de llegar al techo queda lejos en el tiempo y en el espacio.
+
+### REPASO_ATRAS: el sueño repasa el día hacia atrás (2026-11-30)
+
+Hasta acá el sueño repasa momentos del día al azar (más los de alivio o dolor fuerte): el valor de "llegué al techo y se me pasó el frío" retrocede un paso por repaso y una cadena de 30 pasos no se completa nunca. En los animales el hipocampo repasa el camino **al revés**, desde la recompensa hacia atrás: así el valor viaja por todo el trayecto en una pasada. `REPASO_ATRAS = N` agrega, después del repaso de siempre, N pasadas por el día entero del último momento al primero. 256 pares × 200 k cada una:
+
+| | VIGA_CORTA, N=1 | VIGA_CORTA, N=1 + TECHO_RECUERDO | mundo de hoy, N=1 (otra semilla) | mundo de hoy, N=2 |
+|---|---|---|---|---|
+| malestar | −0,006 (z −2,9) | −0,006 (z −3,2) | −0,003 (z −1,2) | −0,005 (z −2,5) |
+| % hambre | −0,9 (z −2,2) | −0,9 (z −2,3) | −0,5 (z −1,2) | −0,9 (z −2,2) |
+| % sed | −0,9 (z −2,1) | −1,0 (z −2,2) | −0,3 (z −0,7) | −0,6 (z −1,3) |
+| desmayos | −1,5 (z −2,3) | −1,7 (z −2,7) | −1,0 (z −1,4) | −0,7 (z −1,1) |
+| heridas | +2,3 (z 2,9) | +2,3 (z 2,8) | +2,7 (z 3,0) | +3,8 (z 4,2) |
+| V | +0,22 (z 11) | +0,21 (z 10) | +0,20 (z 9) | +0,32 (z 15) |
+| techo (bajo techo, con lluvia) | igual | igual | | |
+
+(Actions 46466755567, 46466774501, 46468049863, 46468071152.) El valor sí viaja (V sube claro en todas), y las cuatro tandas apuntan para el mismo lado: menos malestar, hambre, sed y desmayos, a cambio de ~7–11 % más heridas. Pero con otra semilla la mejora se achica a z −1,2: **no se confirma, queda apagada por ahora.** Al techo no lo cambia: el día que se repasa (3.000 momentos) casi nunca incluye haber llegado a un techo, así que no hay camino que repasar. Lo que conviene ahora es medirla en vidas largas (5 M), donde el repaso tiene años para juntar.
+
+**En vidas largas (2026-11-30):** `REPASO_ATRAS=1` contra sin ella, mundo de hoy, 128 pares × 5 M (Actions 46469590842):
+
+| | sin | con | z |
+|---|---|---|---|
+| malestar | 0,229 | 0,233 | 1,3 |
+| malestar años 1–4 | 0,321 / 0,265 / 0,247 / 0,238 | −0,004 / −0,001 / −0,005 / −0,004 | −1,2 a −1,6 |
+| malestar años 20–50 | ~0,226 | +0,005 a +0,014 | hasta 2,3 |
+| % hambre | 8,2 | 9,1 | 1,2 |
+| heridas | 311 | 333 (+7 %) | 3,5 |
+| desmayos | 175 | 208 | 1,4 |
+
+Ayuda un poco al principio (lo que se vio en 200 k) y empeora un poco de grande: en una vida larga el repaso hacia atrás no suma, y las heridas suben igual. **Apagada, confirmado.** Repasar al revés hace viajar el valor, pero el día de hoy no tiene el camino al techo para repasar: el refugio sigue sin aparecer.
+
+### TECHO_CERCANO: rumbo al techo recordado más cercano (2026-11-30)
+
+Como TECHO_RECUERDO, pero recuerda todos los techos donde estuvo (hasta 32); si vuelve a uno y ya no la tapa, lo olvida. El rumbo va al más cercano de los recordados. 256 pares × 200 k (Actions 46477050115, 46477068356):
+
+| | VIGA_CORTA | VIGA_CORTA + objetos ×3 |
+|---|---|---|
+| ticks bajo techo | 16,6 → 28,2 (z 1,9) | 107 → 183 (z 3,3) |
+| con lluvia, bajo techo | 0,007 → 0,014 % (z 1,7) | 0,071 → 0,119 % (z 3,0) |
+| al dormirse, techo a ≤ 3 | 0,47 → 0,58 % (z 3,0) | 1,73 → 2,10 % (z 2,8) |
+| con lluvia, frío | igual | 36,0 → 35,7 % (z −1,5) |
+| malestar | +0,001 (z 1,8) | +0,003 (z 2,4) |
+| % hambre / crudas < 0,15 | +0,1 / +0,3 (z 2,2) | +0,5 (z 2,1) / +0,8 (z 2,7) |
+
+Vuelve al techo más que con TECHO_RECUERDO (con objetos ×3, +70 % de tiempo bajo techo y bajo techo con lluvia), y el frío con lluvia baja apenas, pero el viaje le cuesta comida: el malestar sube. **Apagada.** El techo sigue pesando menos que lo que pierde por ir hasta él: un refugio sirve si está donde vive, no a 30 celdas.
+
+### HOGAR: rumbo a su zona (2026-11-30)
+
+Su zona es un promedio lento de por dónde anda (se corre `HOGAR` × la distancia cada tick); a más de 3 celdas la propia siente en cada movimiento "este va hacia mi zona" (átomo de movimiento 32). La idea: con "llevo algo" y "voy hacia mi zona" podría aprender sola a techar donde vive. Con objetos ×3 y VIGA_CORTA, 256 pares × 200 k (Actions 46478524245, 46478544875):
+
+| | HOGAR = 0,001 | HOGAR = 0,0001 |
+|---|---|---|
+| vigas / techo final | +0,2 / +0,4 (z 1) | igual |
+| % duerme techo | 0,080 → 0,052 (z −1,6) | 0,080 → 0,042 (z −2,2) |
+| % duerme refugio armado | igual | 0,74 → 0,65 (z −2,2) |
+| al dormirse, techo más cercano | 31 → 33 | igual |
+| % sed | +2,5 (z 4,9) | +1,1 (z 2,1) |
+| crudas < 0,15 | +1,3 (z 2,5) | +1,3 (z 2,6) |
+| malestar | +0,004 (z 1,8) | +0,005 (z 2,5) |
+
+No techa donde vive y duerme menos bajo techo; el tirón hacia la zona la aleja del agua (sed +2,5). **Apagada.**
+
+## El mapa de Fran: avatar en el visor (2026-11-30)
+
+Fran entra al mundo como una persona (azul en el visor). No es parte de la vida de Angri: no se guarda con la mente, y sin `--fran` todo sigue igual bit a bit.
+
+    angri vivir --carpeta DIR --fran --ritmo 20     # la vida a 20 ticks por segundo, con Fran adentro
+    angri visor --carpeta DIR                        # http://127.0.0.1:8080
+
+En el visor: flechas o WASD para moverse, clic en el mapa para ir ahí, **C** (o el botón) deja una fruta donde está Fran, y dos botones de palabra arman una frase. Las palabras son 8 sílabas sin significado (ba, ki, mu, to, le, sa, no, pi = las 8 palabras que ya oye del maestro): Angri oye la frase si está despierta y a 6 pasos o menos, por el mismo oído que al maestro. Qué significa cada una lo tiene que aprender ella, de lo que pase después de oírla.
+
+Cómo viaja: el visor recibe `POST /orden` (solo "mover dx dy", "ir x y", "comida", "decir p1 p2") y la agrega a DIR/entrada.txt; `vivir --fran` la lee y la borra cada 10 ticks, y suma `"fran"` a la foto. Sin `--ritmo` la vida corre a toda máquina (cientos de miles de ticks por segundo) y Fran no llega a hacer nada: para estar con ella hace falta el ritmo humano.
+
+Probado a mano (vida nueva en bosque con objetos): se mueve, deja la fruta en la celda y la frase llega al oído (`fran_dichas`, `fran_dadas` en la foto). Angri todavía no ve a Fran: solo ve la fruta y oye las palabras. Que la vea es lo primero de la 15 (imitación).

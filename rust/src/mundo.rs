@@ -510,6 +510,17 @@ impl Bosque {
         }
     }
 
+    /// (avatar de Fran) deja una fruta en (x, y) si la celda está vacía; dice si la dejó
+    pub fn dar_comida(&mut self, x: i64, y: i64) -> bool {
+        if 0 <= x && x < self.w && 0 <= y && y < self.h && self.en(x, y) == VACIO {
+            let i = self.i(x, y);
+            self.g[i] = COMIDA;
+            self.comida.push(((x, y), FRUTA, 0));
+            return true;
+        }
+        false
+    }
+
     fn distancias_agua(&mut self) {
         let (w, h) = (self.w, self.h);
         let mut cerca = vec![(-1i64, -1i64); (w * h) as usize];

@@ -452,6 +452,12 @@ pub struct Ganglios {
     pub propia: Option<crate::propia::Propia>, // etapa 14
     /// (con REPASO_PROPIO) lo que sintió en s y en s2 del último paso, para el hipocampo
     pub ultimo_sentir: Option<(crate::propia::Sentir, crate::propia::Sentir)>,
+    /// (TECHO_RECUERDO) el último lugar con techo donde estuvo (x = i64::MIN: ninguno)
+    pub techo: (i64, i64),
+    /// (TECHO_CERCANO) los techos donde estuvo
+    pub techos: Vec<(i64, i64)>,
+    /// (HOGAR) su zona (NaN: todavía no)
+    pub hogar: (f64, f64),
 }
 
 impl Ganglios {
@@ -461,7 +467,7 @@ impl Ganglios {
             w: vec![0.0; N_RASGOS], exp_w: vec![0; N_RASGOS], lugares: Default::default(),
             huella_v: vec![], huella_w: vec![0.0; N_RASGOS], activo: vec![false; N_RASGOS],
             activos: vec![], prediccion: None, s: None, a: 0, rasgos: Rasgos::default(),
-            probs: [0.0; NACC], temp: [0.0; NACC], necesidad: 0, dopamina: 0.0, ultimo: None, propia: None, ultimo_sentir: None,
+            probs: [0.0; NACC], temp: [0.0; NACC], necesidad: 0, dopamina: 0.0, ultimo: None, propia: None, ultimo_sentir: None, techo: (i64::MIN, 0), techos: vec![], hogar: (f64::NAN, f64::NAN),
         }
     }
 
@@ -524,6 +530,45 @@ impl Ganglios {
         }
     }
 
+    /// (HOGAR) su zona: promedio lento de por dónde anda (se mueve con `actualizar`, una vez por tick);
+    /// da la dirección hacia ella si está a más de 3 celdas (99 = cerca o apagada)
+    fn hacia_hogar(&mut self, pos: (i64, i64), actualizar: bool, c: &Config) -> usize {
+        if c.hogar <= 0.0 { return 99; }
+        if self.hogar.0.is_nan() {
+            self.hogar = (pos.0 as f64, pos.1 as f64);
+        } else if actualizar {
+            self.hogar.0 += c.hogar * (pos.0 as f64 - self.hogar.0);
+            self.hogar.1 += c.hogar * (pos.1 as f64 - self.hogar.1);
+        }
+        let (dx, dy) = ((self.hogar.0 - pos.0 as f64).round() as i64, (self.hogar.1 - pos.1 as f64).round() as i64);
+        if dx.abs() + dy.abs() <= 3 { return 99; }
+        direccion(dx, dy)
+    }
+
+    /// (TECHO_RECUERDO) anota el lugar si está bajo techo y da la dirección al último techo (99 = ninguno o apagada)
+    fn hacia_techo(&mut self, pos: (i64, i64), tacto: Option<&Tacto>, c: &Config) -> usize {
+        if c.techo_cercano {
+            // (TECHO_CERCANO) recuerda todos los techos donde estuvo (hasta 32); si vuelve a uno y ya no
+            // la tapa, lo olvida; el rumbo va al más cercano de los recordados
+            let tapada = tacto.map_or(false, |t| t.cubierto);
+            if tapada {
+                if !self.techos.contains(&pos) {
+                    if self.techos.len() >= 32 { self.techos.remove(0); }
+                    self.techos.push(pos);
+                }
+            } else if tacto.is_some() {
+                self.techos.retain(|&p| p != pos);
+            }
+            let cerca = self.techos.iter().filter(|&&p| p != pos)
+                .min_by_key(|&&p| (p.0 - pos.0).abs() + (p.1 - pos.1).abs());
+            return match cerca { Some(&p) if !tapada => direccion(p.0 - pos.0, p.1 - pos.1), _ => 99 };
+        }
+        if !c.techo_recuerdo { return 99; }
+        if tacto.map_or(false, |t| t.cubierto) { self.techo = pos; }
+        if self.techo.0 == i64::MIN || self.techo == pos { return 99; }
+        direccion(self.techo.0 - pos.0, self.techo.1 - pos.1)
+    }
+
     fn recuerdo(&self, n: usize, pos: (i64, i64)) -> usize {
         let (mut mejor, mut valor) = (4, 0.0);
         let (x, y) = pos;
@@ -554,6 +599,8 @@ impl Ganglios {
             (_, o) => hacia(vista, o),
         };
         let dr = if c.atajo_lugares { self.recuerdo(n, pos) } else { 99 };
+        let dt = self.hacia_techo(pos, tacto, c);
+        let dh = self.hacia_hogar(pos, false, c);
         let na = if tacto.is_some() { NACC } else { 5 };
         let mut rasgos = Rasgos { na: na as u8, ..Rasgos::default() };
         if let Some(t) = tacto {
@@ -588,7 +635,7 @@ impl Ganglios {
         if let Some(p) = &mut self.propia {
             let vm;
             let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, true, c); &vm } else { vista };
-            let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dicha, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+            let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, dicha, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             p.preferencias(at, &mut h, na, cuerpo, c);
             if c.vale_la_pena > 0.0 {
                 p.mirar_detras(vista, cuerpo, ncuerpo, n, clima, &mut h, c);
@@ -694,13 +741,15 @@ impl Ganglios {
         let tabla = !(self.propia.is_some() && c.critico_propio == 2);
         let v = if tabla { *self.v.get(&s).unwrap_or(&0.0) } else { 0.0 };
         let dr = if self.propia.is_some() && c.atajo_lugares { self.recuerdo(n, pos) } else if self.propia.is_some() { 99 } else { 0 };
+        let dt = self.hacia_techo(pos, tacto, c);
+        let dh = self.hacia_hogar(pos, true, c);
         // la propia mira s2 antes de armar la clave (SALIDA_PROPIA la usa)
         let at2 = match &mut self.propia {
             None => None,
             Some(p) => {
                 let vm;
                 let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, false, c); p.fijar_visto(); &vm } else { vista };
-                let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, 4, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+                let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, 4, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
                 let vp2 = p.valor_de(&at, cuerpo, c);
                 Some((at, vp2))
             }
@@ -981,6 +1030,20 @@ impl Hipocampo {
                 };
                 g.repasar(&dia[i], act, c.aprende_repaso, c);
             }
+            // (REPASO_ATRAS) N pasadas por el día entero del último momento al primero: lo que vale un
+            // momento se actualiza antes que el de antes, y el valor viaja por todo el camino en una pasada
+            for _ in 0..c.repaso_atras {
+                for i in (0..dia.len()).rev() {
+                    let act = match (parejo, &g.propia) {
+                        (true, Some(p)) => {
+                            let (s, s2) = &self.sentires[i];
+                            Some(&*cache[i].get_or_insert_with(|| (p.activas_de(s), p.activas_de(s2))))
+                        }
+                        _ => None,
+                    };
+                    g.repasar(&dia[i], act, c.aprende_repaso, c);
+                }
+            }
             // (REPASO_DOLOR) cada momento de dolor fuerte se repasa N veces más, con los 2 pasos de antes
             if c.repaso_dolor > 0 {
                 for i in 0..dia.len() {
@@ -1012,7 +1075,7 @@ crate::pieza!(Quimica { adenosina, cortisol, dopamina, noradrenalina, previo });
 crate::pieza!(Momento { s, rasgos, a, r, s2, pos, necesidad, p, temp });
 crate::pieza!(Lugares { v });
 crate::pieza!(Ganglios { rng, v, exp_v, w, exp_w, lugares, huella_v, huella_w, activo, activos, prediccion,
-                        s, a, rasgos, probs, temp, necesidad, dopamina, ultimo, propia, ultimo_sentir });
+                        s, a, rasgos, probs, temp, necesidad, dopamina, ultimo, propia, ultimo_sentir, techo, techos, hogar });
 crate::pieza!(Hipocampo { dia, sentires });
 
 /// Rasgos: solo los índices usados de cada acción (el resto es relleno).
