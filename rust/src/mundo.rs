@@ -23,6 +23,8 @@ const Z_LLANURA: u8 = b'l';
 #[derive(Clone, Default)]
 pub struct Vista {
     pub v: Vec<((i64, i64), u8)>,
+    /// (MOVIL_PROPIA) dónde ve algo que se movió desde el paso anterior (relativo, como `v`)
+    pub movil: Vec<(i64, i64)>,
 }
 
 impl Vista {
@@ -181,7 +183,7 @@ impl Grilla {
     }
 
     pub fn vecindad(&self, x: i64, y: i64, radio: i64) -> Vista {
-        let mut v = Vista { v: Vec::with_capacity(25) };
+        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![] };
         for dy in -radio..=radio {
             for dx in -radio..=radio {
                 let (nx, ny) = (x + dx, y + dy);
@@ -600,7 +602,7 @@ impl Bosque {
 
     pub fn vecindad(&self, x: i64, y: i64, c: &Config) -> Vista {
         let radio = if self.noche(c) { c.vista_noche } else { c.vista_dia };
-        let mut v = Vista { v: Vec::with_capacity(28) };
+        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![] };
         for dy in -radio..=radio {
             let ny = y + dy;
             if 0 <= ny && ny < self.h {
@@ -701,6 +703,14 @@ impl Bosque {
         if self.objetos {
             self.avanzar_objetos(c);
         }
+        if !c.predador_despues {
+            self.mover_predador(angri, refugiado, c);
+        }
+    }
+
+    /// (PREDADOR_DESPUES) el predador se mueve después del paso de Angri
+    pub fn mover_predador_despues(&mut self, angri: (i64, i64), c: &Config) {
+        let refugiado = self.refugio(angri.0, angri.1);
         self.mover_predador(angri, refugiado, c);
     }
 
@@ -846,6 +856,16 @@ impl Bosque {
     /// cierra el paso a algo grande (el predador): afuera, roca o pila de 2
     fn cierra(&self, x: i64, y: i64) -> bool {
         self.altura(x, y) >= 2
+    }
+
+    /// (métrica) refugio que armó con objetos: el predador no llega y hay una pila de 2+ en la celda o a su
+    /// lado, o un fuego cerca (no cuenta un pasillo natural entre rocas o contra el borde)
+    pub fn refugio_armado(&self, x: i64, y: i64) -> bool {
+        if !self.refugio(x, y) || self.zona_en(x, y) == Z_CUEVA {
+            return false;
+        }
+        let pila = |x: i64, y: i64| self.dentro(x, y) && self.pilas[self.i(x, y)].len() >= 2;
+        pila(x, y) || DIRS[..4].iter().any(|&(dx, dy)| pila(x + dx, y + dy)) || self.fuego_cerca(x, y, 1)
     }
 
     /// hueco chico: cerrado de los dos lados opuestos
@@ -1009,6 +1029,11 @@ impl Bosque {
     /// pone `o` arriba de la pila de (x, y). Con `dir` < 4 lo apoya mirando hacia ahí
     /// (si es largo y queda alto, es una viga).
     pub fn poner(&mut self, x: i64, y: i64, o: Objeto, dir: usize) -> Hecho {
+        self.poner_con(x, y, o, dir, 3)
+    }
+
+    /// (VIGA_CORTA) como `poner`, con el largo mínimo de una viga (2: una tabla apoyada en algo alto, un solo soporte)
+    pub fn poner_con(&mut self, x: i64, y: i64, o: Objeto, dir: usize, largo_viga: u8) -> Hecho {
         if !self.dentro(x, y) {
             return self.caer(x - DIRS[dir].0, y - DIRS[dir].1, o);
         }
@@ -1023,7 +1048,7 @@ impl Bosque {
         }
         let mut o = Objeto { eje: 0, ..o };
         let mut hecho = if dir < 4 { Hecho::Apila } else { Hecho::Suelta };
-        if dir < 4 && self.altura(x, y) >= 2 && o.largo >= 3 {
+        if dir < 4 && self.altura(x, y) >= 2 && o.largo >= largo_viga {
             o.eje = dir as u8 + 1;
             let k = self.pilas[i].len() as i64;
             if self.apoyada(x, y, k, &o) {

@@ -1959,3 +1959,409 @@ PELIGRO se afloja igual), semillas 60000: D=200 heridas 451 → 814 (z +14), mal
 temperatura; se toma la mayor): malestar +0,017, trabadas 10,2 %, año 2 peor (z +4,1). **Apagadas.** Runs: 45995071744,
 45995087539, 45995103665, 46015646526. Ninguna de las cinco llaves de esta vuelta destraba de forma que se confirme:
 las trabadas (7–11 %) siguen; lo que sí se sostiene es que `PELIGRO_DESESPERA` baja heridas un tercio.
+
+### Trabadas: ¿la espina de la puerta se corre? y `VALE_LA_PENA` (2026-11-27)
+
+Diagnóstico nuevo en comparar (`dg bols ...`, solo mira, misma vida): un **bolsillo** es donde, sin pisar espinas, llega
+a 3 celdas o menos, pero pisándolas sale. Cuenta entradas, **aperturas** (la espina se corre sola y queda salida
+libre), salidas por esa apertura, cruces pisando la espina, racha, desmayos y comida a la vista. 64 vidas × 5 M,
+semillas 60000 (run 46028117693), separando por vida:
+
+| | sanas (55) | trabadas (9) |
+|---|---|---|
+| % hambre | 10,8 | 94,8 |
+| % del tiempo en bolsillo | 0,0 | 32,3 |
+| entradas a bolsillo | 18,2 | 1,1 |
+| aperturas (la espina se corre) | 1,3 | **0,0** |
+| salidas por apertura | 1,3 | 0,0 |
+| cruces pisando la espina | 14,4 | 0,8 |
+| racha máxima en bolsillo (ticks) | 388 | 1,6 M |
+| desmayos en bolsillo | 0 | 987 |
+
+Lecturas: 1) las sanas entran a bolsillos seguido y salen enseguida, **casi siempre pisando la espina** (14 de 18);
+cuando la espina se corre, salen siempre. 2) en las trabadas la espina de la puerta **nunca se corre** (solo se mueve
+a celdas vacías y una al azar de todas por vez): la pregunta "si se corre, ¿por qué no sale?" no aplica, nunca tuvo la
+salida libre. 3) **las trabadas pasan solo ~1/3 del tiempo en el bolsillo**: el otro ~60 % están con hambre afuera. El
+bolsillo es una parte, no toda la traba.
+
+`VALE_LA_PENA` (propia; al paso hacia PELIGRO se le suma lo que sus unidades ya aprendidas dirían del paso siguiente
+en la misma dirección, mirando desde la espina; si suma, ese paso recupera la temperatura del malestar), 1, 128 pares
+× 5 M, semillas 60000 (run 46028985424): en las trabadas el tiempo en bolsillo **41 → 8 %**, la racha 2,1 M → 0,26 M,
+desmayos en bolsillo 1.274 → 245: **sí las saca del bolsillo**. Pero trabadas 10,9 → 9,4 % (z −0,4), malestar +0,006
+(z 0,4), hambre de las sanas 10,7 → 13,3 %, novedades −126 (z −6,4), quieta +5 puntos (z 2,9), peor 10k hambre
+z +2,8. Salen del bolsillo y quedan con hambre afuera. **Apagada.**
+
+Sigue: entender el ~60 % de la traba que no es bolsillo (dónde está y qué hace la vida trabada con hambre afuera).
+
+### Trabadas fuera del bolsillo: congelada en campo abierto (2026-11-27)
+
+Diagnóstico nuevo (`dg hh ...`: con hambre fuera del bolsillo; `dg hq p ...`: qué prefiere cuando está despierta y
+quieta), 64 vidas × 5 M, semillas 60000 (runs 46042033440, 46044771264). De las 9 trabadas: 3 en bolsillo, 1 en un
+corral de 4–15 celdas, 1 chocando (p choca 0,84) y **4 en campo abierto (60013, 60014, 60025, 60042) sin moverse en
+millones de ticks**: caja recorrida por cada 1.000 ticks de 1,1 celdas (sanas 27), 81 % despierta y quieta, y
+**p(quedarse) = 1,00** (sanas: libre 0,42, choca 0,38, quedarse 0,18).
+
+Causa (una vida, 60013, con prints temporales): no es máscara, ni NaN, ni temperatura baja (4–6), ni el cuerpo, ni
+una medición vieja. **El crítico de la propia se desboca** cerca de la decisión 25.200: el error TD pasa de ±3 a −433,
++2.411, −41.607. La tabla V y las unidades persiguen el mismo delta y juntas corrigen de más. Esos golpes entran al
+actor de las unidades de movimiento (sin freno) y dejan h(moverse) ≈ −460 a −1.060 contra h(quedarse) ≈ −170: con
+p = 1 el gradiente de lo elegido es 0 y lo demás no se sortea nunca más. Punto fijo sin salida. Falta confirmar en
+las otras tres.
+
+`TOPE_DELTA_PROPIO` (tope al error TD cuando la mente es la propia; 17 ≈ MALESTAR_MAXIMO/(1−γ)). Diagnóstico nuevo:
+`dg td max`, `dg td >100 tick`, `dg % p>=0.999`. Semillas 60000, 128 pares × 5 M (run 46057470365): sin tope, 8 de
+128 vidas tienen |delta| > 100 (hasta 1,6 M), **todas las congeladas** (60013, 60014, 60025, 60042, más 60075 y
+60120); en las sanas nunca pasa de ~25. Con tope: 60013 hambre 94 → 8 %, 60014 95 → 6, 60120 95 → 13, 60075 72 → 7,
+60025 95 → 33, 60042 95 → 80 (se descongela pero cae en un bolsillo); congelada (p ≥ 0,999) 81 % → 0–3 %.
+
+| | semillas 60000 | semillas 90000 (run 46061266930) |
+|---|---|---|
+| malestar | 0,268 → 0,253 (z −2,2) | 0,253 → 0,243 (z −1,8) |
+| % hambre | 19,7 → 16,3 (z −2,2) | 15,7 → 13,5 (z −1,7) |
+| % trabadas | 10,9 → 7,8 (z −1,6) | 7,0 → 3,9 (z −2,0) |
+| desmayos | 531 → 393 (z −2,3) | 392 → 310 (z −1,7) |
+| heridas | 451 → 471 (z 1,6) | 467 → 488 (z 1,5) |
+| vidas con \|delta\| > 100 | 8 → 0 | 5 → 0 |
+
+Las dos corridas van para el mismo lado (256 pares juntos: malestar z ≈ −2,8, trabadas z ≈ −2,6); heridas +4 %.
+**Prendido** (`TOPE_DELTA_PROPIO = 17`). La referencia no cambia (en las vidas cortas de prueba el delta nunca pasa
+de 17). Las trabadas que quedan son casi todas de bolsillo (la espina por puerta).
+
+### Trabadas de bolsillo: por qué no vuelve a cruzar, y `TOPE_ACTOR` (2026-11-27)
+
+Vidas sueltas instrumentadas (60035, 60116 y sanas): **entra al bolsillo pisando la espina desde afuera** (la
+espina no se mueve atrás suyo, no hay desmayo). Adentro, el paso a la espina es el único evaluado sin la temperatura
+del malestar (0,3 contra 4–5,4, por `PELIGRO_SIN_MALESTAR`) y `PREDICE_ACTOR` le pone −3 a −9: entra pinchada, la
+integridad no vuelve mientras pasa hambre, y con `gusto = peso × (equilibrio − cuerpo)` la pérdida de integridad
+predicha pesa más cuanto menos le queda. p(espina) ≈ 1e−7 a 1e−13, y empeora con el tiempo. Las sanas que cruzan
+llegan enteras (el −9 casi no está) y ya aprendieron un término positivo para esa dirección (+3 a +6,5).
+
+`TOPE_ACTOR` (tope ±T a lo que `PREDICE_ACTOR` suma o resta a cada movimiento), T=2, 128 pares × 5 M:
+
+| | semillas 60000 (run 46072513643) | semillas 90000 (run 46072517084) |
+|---|---|---|
+| malestar | 0,253 → 0,257 (z 0,5) | 0,243 → 0,246 (z 0,3) |
+| % trabadas | 7,8 → 7,8 | 3,9 → 5,5 (z 0,6) |
+| % en bolsillo | 5,7 → 3,0 (z −2,0) | 2,7 → 1,7 |
+| cruces de espina | 14,7 → 24,1 (z 5,0) | 14,0 → 18,6 (z 2,5) |
+| heridas | 471 → 590 (z 5,3) | 488 → 598 (z 2,5) |
+
+Vida por vida: **libera muchas de bolsillo** (60035 hambre 95 → 13 %, 60105 93 → 11, 60116 96 → 17, 60117 79 → 7,
+90064 87 → 25), **pero traba otras nuevas en campo abierto** (60013 8 → 95, 60070 3 → 88, 90046 10 → 95, 90061
+5 → 95; quietas 50–70 %, sin congelarse). El tope achica también el alivio predicho que la lleva a comer. Neto: nada,
+y +24 % de heridas. **Apagada.** Lección: el tope tiene que tocar solo el costo predicho (el lado negativo), no el
+alivio.
+
+`TOPE_COSTO` (tope solo al costo: lo que `PREDICE_ACTOR` resta no pasa de −T; el alivio entra entero), T=2,
+128 pares × 5 M:
+
+| | semillas 60000 (run 46082966813) | semillas 90000 (run 46082969953) |
+|---|---|---|
+| malestar | 0,253 → 0,253 (z 0) | 0,243 → 0,249 (z 0,6) |
+| % trabadas | 7,8 → 7,0 (z −0,4) | 3,9 → 4,7 (z 0,3) |
+| cruces de espina | 14,7 → 18,3 (z 2,0) | 14,0 → 17,5 (z 2,1) |
+| racha más larga en bolsillo | 285 k → 166 k (z −2,1) | 121 k → 47 k (z −1,1) |
+| heridas | 471 → 573 (z 4,0) | 488 → 676 (z 1,4) |
+
+Vida por vida (corrige una primera lectura del promedio): **libera 8 trabadas** (60017 95 → 12 %, 60035 95 → 9,
+60116 96 → 40, 60117 79 → 7, 90036 96 → 17, 90064 87 → 26, 90069 92 → 11, 90082 91 → 39) **pero traba 8 sanas**
+(60010, 60054, 60063, 90000, 90005, 90013, 90115, 90123: de 5–20 % a 62–95 %). Las nuevas quedan en campo abierto,
+quietas 50–77 % con hambre y eligiendo **chocar** contra algo (p 0,6–0,95), con 2.000–4.500 desmayos. Lectura: con
+hambre casi todos los movimientos predicen costo; con el tope todos quedan iguales en −2 y se borra la diferencia
+entre "malo" y "menos malo" que la guiaba (lo mismo que pasó con `TOPE_ACTOR`). Neto cero en trabadas y malestar,
++22 a +38 % de heridas. **Apagada.** Lección: un tope fijo al costo aplana justo cuando tiene hambre; si se toca el
+costo, tiene que ser sin borrar las diferencias entre movimientos.
+
+Además, revisando las 15 trabadas de la base: 11 viven 77–99,6 % del tiempo en un bolsillo de ≤3 celdas (racha
+3–5 M ticks), 2 (60057, 90074) en un encierro de 4–15 celdas con espina en la puerta que `dg bols` no ve (solo mira
+≤3 celdas), y solo 2 (60017, 90036) tienen hambre en campo abierto de verdad. "Sale del bolsillo y sigue con hambre
+afuera" era falso. Lo refutado: que la red se desinfle (|w| bajo y V≈0 llegan **después** de trabarse; se traba de
+golpe en ~10 k ticks con la red sana) y que el bucle de desmayos deje sin dopamina (|δ| no se apaga).
+
+### `TEMP_COSTO`: el costo predicho de la espina con la temperatura del malestar (2026-11-27)
+
+`TEMP_COSTO=True`: hacia un PELIGRO visible, el costo que `PREDICE_ACTOR` predice se divide por la temperatura
+del malestar y el miedo del actor sigue con la base (no aplana diferencias como `TOPE_COSTO`). Nueva métrica
+`dg % encierro espina` (encierros de hasta 15 celdas con espina por salida). 128 pares × 5 M:
+
+| | semillas 60000 (run 46091636445) | semillas 90000 (run 46091639013) |
+|---|---|---|
+| malestar | 0,253 → 0,263 (z 1,1) | 0,243 → 0,241 (z −0,4) |
+| % trabadas | 7,8 → 9,4 (z 0,6) | 3,9 → 3,1 (z −0,4) |
+| % encierro espina | 6,5 → 3,9 (z −2,2) | 3,2 → 0,8 (z −2,2) |
+| cruces de espina | 14,7 → 27,1 (z 4,7) | 14,0 → 26,3 (z 3,8) |
+| heridas | 471 → 635 (z 7,9) | 488 → 724 (z 3,0) |
+
+Vida por vida: libera 9 trabadas, pero traba 10 sanas en campo abierto, casi todas en el mismo patrón que con
+`TOPE_COSTO`: quietas con hambre y eligiendo chocar (p 0,66–0,90). Neto cero y +35–48 % de heridas. **Apagada.**
+Lección (tres llaves seguidas, `TOPE_ACTOR`, `TOPE_COSTO`, `TEMP_COSTO`): sacarlas del encierro se logra, pero
+cualquier cambio que la haga cruzar más espinas reparte de nuevo qué vidas caen en la **traba de chocar** en campo
+abierto (que ya existe en la base: 60017). El encierro y la traba de chocar compiten por las mismas vidas; la que
+hay que entender ahora es la de chocar.
+
+### La traba de chocar (2026-11-27, diagnóstico sin llave)
+
+Investigación con 9 hipótesis, cada una con verificación adversarial, y vidas sueltas instrumentadas (60017 A,
+60063 A/B, 60002 B y 60010 B). "Chocar" es elegir un movimiento hacia una celda no transitable (roca, borde o pila)
+y quedarse en el lugar.
+
+- **Lo que la arma son los pesos `w` de las unidades de movimiento de la propia.** No es `PREDICE_ACTOR`, ni el
+  crítico, ni el desmayo. En 60017 A la ventaja de chocar sobre moverse a una celda libre es 10,97: `w` pone +10,88 y
+  `PREDICE_ACTOR` +0,10.
+- **Para el cuerpo, chocar y quedarse son lo mismo** (no se mueve, no gasta). Aun así el actor aprende chocar +2,92 y
+  quedarse −2,16: le acredita al movimiento intentado lo que en realidad fue quedarse.
+- **El 93–99,7 % de esas muestras cae en el borde del mapa.**
+- **Lo refutado:**
+  - El crítico apagado: `dg V` es solo la parte de las unidades, y la V total ≈ r/(1−γ) es correcta.
+  - El |δ| chico: llega después de trabarse.
+  - Que haya dos subtipos (pinchadas y silenciosas): es un continuo, y la mitad no entra en ninguno.
+  - Un evento previo común: no hay ninguno. El hambre, los desmayos y el recorrido corto son consecuencias.
+- **Bug aparte:** con `TOPE_COSTO` la predicción `q` de energía se desborda (−1e12 a −1e300 en 60054, 60063, 90115 y
+  90123), porque el tope no frena lo que se aprende. En la base, `dg q energía` da NaN en 90036 (la congelada) y en
+  90126.
+
+Sigue: la llave `CHOQUE_ES_QUEDARSE`. Cuando elige moverse y no cambia de celda, el crédito va a quedarse, que es lo
+que pasó. Se mide en pares, y `hq p queda` no tiene que reemplazar a `choca`.
+
+### `CHOQUE_ES_QUEDARSE` (2026-11-28)
+
+Si eligió moverse y no se movió, la propia aprende "quedarse" en lugar del movimiento intentado. 128 pares × 5 M:
+
+| | semillas 60000 (run 46100568460) | semillas 90000 (run 46100570979) |
+|---|---|---|
+| malestar | 0,253 → 0,509 (z 30) | 0,243 → 0,506 (z 36) |
+| % trabadas | 7,8 → 85,9 | 3,9 → 87,5 |
+| p chocar (quieta con hambre) | 0,37 → 0,94 | 0,36 → 0,96 |
+| desmayos | 393 → 2.182 | 310 → 2.146 |
+
+Desastre: casi todas las vidas caen en la traba de chocar. Por qué: el actor aprende con
+`w_b += α·δ·(1[b=a] − p_b)`. Si chocar nunca es "la elegida", su peso solo recibe `−α·δ·p_b`, y con δ negativo
+(le fue mal) eso lo **sube**. Chocar se refuerza cada vez que le va mal y nunca se castiga. **Apagada.** Confirma
+que la traba vive en el crédito del actor a los movimientos bloqueados: tocar ese crédito la mueve de 8 a 87 %.
+Lección: cualquier arreglo tiene que seguir acreditando la acción elegida.
+
+### `CHOQUE_COMPARTE` (2026-11-28)
+
+Si chocó, la propia acredita la elegida como siempre y además quedarse (dos términos de gradiente). 128 pares × 5 M:
+
+| | semillas 60000 (run 46106265797) | semillas 90000 (run 46106268585) |
+|---|---|---|
+| malestar | 0,253 → 0,558 | 0,243 → 0,555 |
+| % trabadas | 7,8 → 99,2 | 3,9 → 100 |
+| p chocar (quieta con hambre) | 0,37 → 0,96 | 0,36 → 0,97 |
+
+Peor que `CHOQUE_ES_QUEDARSE`. Por qué: sumando los dos términos, chocar recibe `α·δ·(1 − 2·p_chocar)`.
+Cuando p_chocar pasa de 0,5, con δ negativo (le fue mal) el peso **sube** igual: es el mismo pozo, corrido a 0,5.
+(La prueba de humo de 2 vidas × 200 k daba bien: con pocas vidas cortas no se ve.) **Apagada.** La forma
+estable de "aprender lo que pasó" sería el gradiente del evento "no se movió", `∇log(p_chocar + p_quedarse)`:
+a cada una le toca `p_b/(p_chocar+p_quedarse) − p_b`, que nunca cambia de signo.
+
+### `CHOQUE_EVENTO` (2026-11-28)
+
+Si chocó, la propia aprende el evento "no se movió": el gradiente de `log(p_elegida + p_quedarse)`, que a cada una
+le da `p/(suma) − p` y no cambia de signo. 128 pares × 5 M:
+
+| | semillas 60000 (run 46114696250) | semillas 90000 (run 46114698557) |
+|---|---|---|
+| malestar | 0,253 → 0,253 (z −0,1) | 0,243 → 0,244 (z 0,1) |
+| % trabadas | 7,8 → 6,3 (z −1,0) | 3,9 → 5,5 (z 1,0) |
+| p chocar / p quedarse | 0,37 → 0,42 / 0,20 → 0,16 | 0,36 → 0,44 / 0,20 → 0,15 |
+| heridas | 471 → 503 (z 2,4) | 488 → 493 (z 0,3) |
+
+Estable, sin pozo, pero neutra. Vida por vida libera 4 (60017 95 → 45, 60047 95 → 9, 60078 92 → 54, 90036 96 → 59)
+y traba 4 (60045, 90000, 90004, 90086): es ruido. Chocar y quedarse pasan a aprender lo mismo, pero eso no saca a
+las trabadas: la ventaja de chocar no venía solo del crédito del choque. **Apagada.**
+
+### `PRED_POR_HUELLA` (2026-11-28)
+
+Bug: la q de energía daba NaN en dos vidas base. En 90126 era solo la métrica (`mm` de una lista vacía da NaN cuando en el último tick no hay unidades de movimiento activas); la mente estaba sana (|q| ≤ 0,6, 23.177 comidas). En 90036 era real: `Propia::predecir` divide el error de predicción por `n` = activas de este tick, pero lo aplica a toda la huella con `ev` (γλ = 0,76). Yendo y viniendo entre un estado denso (n ≈ 477) y uno ralo, el paso efectivo vale 0,5·Σev/n > 1 (medido 1,25, 2,05 y 3,23): el error alterna de signo y crece ×1,2 por tick hasta inf y NaN, entra a `h` por `PREDICE_ACTOR` y clava al actor (entropía 0,005, 38 comidas). Lo de TOPE_COSTO (q a −1e12…−1e300) es el mismo crecimiento sin llegar a inf.
+
+Llave: dividir por `max(n, Σev de la huella)`. Dos tandas de 128 pares, 5 M ticks (runs 46147203551, 46147205758):
+
+| | A base | B llave | z |
+|---|---|---|---|
+| malestar (60000) | 0,253 | 0,258 | 0,8 |
+| % trabadas (60000) | 7,8 | 8,6 | 0,6 |
+| malestar (90000) | 0,243 | 0,242 | −0,3 |
+| % trabadas (90000) | 3,9 | 3,9 | 0,0 |
+
+Vida por vida: libera 60017 y 90036 (38 → 19.931 comidas), traba 60018, 60045 y 90000. Ningún NaN de la mente con la llave. Neutra en conjunto: **apagada** por la regla, aunque es un arreglo numérico real. Falta: la métrica con lista vacía y la misma división en el crítico propio (`ac = …/n·δ` aplicado con `ev`).
+
+### Métrica `dg q energía` y `CRITICO_POR_HUELLA` (2026-11-28)
+
+La métrica ya no da NaN cuando en el último tick no hay unidades de movimiento activas: promedia todas las de movimiento vivas (no cambia la vida). `CRITICO_POR_HUELLA`: el crítico propio divide su paso (`ac`) por `max(n, Σev de la huella)`, igual que `PRED_POR_HUELLA`. 128 pares × 2 tandas, 5 M ticks:
+
+| B | malestar 60000 | trabadas 60000 | malestar 90000 | trabadas 90000 | libera / traba |
+|---|---|---|---|---|---|
+| CRITICO_POR_HUELLA (runs 46160844971, 46160851689) | 0,253 → 0,261 (z 1,2) | 7,8 → 9,4 % | 0,243 → 0,245 | 3,9 → 4,7 % | 4 / 7 |
+| las dos llaves (runs 46160858064, 46160864745) | 0,253 → 0,252 | 7,8 → 6,3 % | 0,243 → 0,242 | 3,9 → 4,7 % | 6 / 5 |
+
+Las dos neutras: **apagadas**. Las dos liberan a 90036 (el crítico solo también: con el paso acotado el TD no la clava); el resto de las trabadas no viene de esta división. `TOPE_DELTA_PROPIO` sigue haciendo falta.
+
+
+**Prendidas las dos** (2026-11-28, decisión del usuario): neutras en conjunto, pero arreglan la explosión numérica de 90036. La referencia no cambia (sus configs no las usan).
+
+### `ESTADO_SIN_RUMBO`: de dónde sale la ventaja de chocar (2026-11-28)
+
+Investigación (tres hipótesis en paralelo, con instrumentación en vidas trabadas):
+
+- **Freno por uso / ritmo raro: falso.** Con `RASGOS='propios'` el `DECAE_ACTOR` frena el vector `w` de la mano, que esta mente no usa: con 0, 1e-4 o 0,01 la vida da igual bit a bit. `DECAE_PROPIO` vale 0 y `RITMO_RARO` 1.
+- **Predicción del cuerpo (`PREDICE_ACTOR`): falso.** Su parte de h[chocar] − h[quedarse] es ~0,005, unas 300 veces menos que los pesos w.
+- **Aliasing de las unidades de movimiento del borde: falso**, pesan −0,3 a +0,4. La ventaja (+1,9 en el borde de 90000) viene de las **unidades del estado**, que tienen un peso propio por dirección absoluta. Como varias están prendidas casi siempre, son una brújula fija que no sabe dónde está ni si hay paso. Un rumbo fijo en mapa cerrado termina en el borde; ahí chocar no cambia el estado, V se ajusta, δ ≈ 0 (medido −0,0013) y nadie corrige el sesgo. Quedarse es otra acción y se castiga con el hambre: por eso chocar le gana.
+
+Llave: en las unidades del estado, el gradiente de los cuatro movimientos se reemplaza por su promedio (pueden decir moverse o no, no hacia dónde; el rumbo queda a las unidades de movimiento, que ven cada dirección). No es receta: no dice qué es chocar. 128 pares × 2 tandas, 5 M ticks (runs 46188479296, 46188499417):
+
+| | 60000 A | 60000 B | z | 90000 A | 90000 B | z |
+|---|---|---|---|---|---|---|
+| malestar | 0,252 | 0,232 | −2,6 | 0,242 | 0,227 | −2,3 |
+| % trabadas | 6,3 | 1,6 | −2,5 | 4,7 | 0,8 | −2,3 |
+| % hambre | 15,7 | 9,1 | −3,8 | 13,2 | 7,5 | −3,8 |
+| heridas | 476 | 284 | −16,0 | 484 | 279 | −14,6 |
+| mordidas | 232 | 202 | −2,6 | 228 | 203 | −2,6 |
+| comidas | 22.237 | 22.891 | 1,3 | 22.721 | 23.600 | 2,1 |
+
+Vida por vida: libera 11 (60042, 60046, 60047, 60048, 60071, 60078, 90000, 90034, 90064, 90074, 90096), **no traba ninguna**. Siguen trabadas 60035, 60057 y 90082. Mejora en todo: **prendida** por defecto. Las heridas bajan 40 %: la brújula también lo empujaba contra los peligros.
+
+### Las 3 trabadas que quedan y `GUSTO_TOPE` (2026-11-28)
+
+Con `ESTADO_SIN_RUMBO` prendida quedan 3 trabadas en 256 vidas, todas encerradas con una espina como única salida: 60035 (bolsillo de 1 celda), 60057 (encierro de 6 en el borde, dos espinas) y 90082 (bolsillo de 3 en el borde). Ven comida afuera 61–74 % del tiempo. Mecanismo común: el costo predicho de pisar la espina (`PREDICE_ACTOR`, −4 a −13) a temperatura 0,3 (`PELIGRO_SIN_MALESTAR`) deja p ≈ 1e−4 a 1e−11; quedarse y chocar no predicen costo porque la predicción mira un solo paso y el hambre que se junta tick a tick no entra; y el gusto de la integridad, 2·(1−I), crece con el hambre y los desmayos: cuanto más necesita salir, más miedo. Nunca vuelve a pisar la espina, así que su q no se corrige, y δ ≈ 0.
+
+`GUSTO_TOPE=0,3` (tope ±G a la distancia al equilibrio en el gusto). 128 pares × 2 tandas, 5 M ticks (runs 46199798171, 46199804269):
+
+| | 60000 A | 60000 B | z | 90000 A | 90000 B | z |
+|---|---|---|---|---|---|---|
+| malestar | 0,232 | 0,233 | 0,1 | 0,227 | 0,230 | 1,0 |
+| % trabadas | 1,6 | 0,8 | −1,0 | 0,8 | 0,0 | −1,0 |
+| % hambre | 9,1 | 8,9 | −0,2 | 7,5 | 8,3 | 1,1 |
+| heridas | 284 | 290 | 0,9 | 279 | 277 | −0,4 |
+
+Libera 60035 y 90082, no traba ninguna; 60057 sigue. En conjunto neutra: **apagada**. Lo que falta atacar es la miopía: que quedarse vea el costo que se acumula en una ventana.
+
+### `COSTO_VENTANA` (2026-11-28)
+
+Contra la miopía de las 3 trabadas: mientras repite la misma acción sin cambiar de lugar (quedarse o chocar), las unidades de movimiento de esa acción aprenden el cambio del cuerpo acumulado en la racha (memoria ~W pasos), no solo el del paso. Se guarda y retoma. W=20, 128 pares × 2 tandas, 5 M ticks (runs 46212184778, 46212190631): malestar 0,232 → 0,232 (z −0,3) / 0,227 → 0,229 (z 1,0), trabadas 1,6 → 1,6 / 0,8 → 0,8 %, heridas y hambre iguales. No libera ni traba ninguna: 60035, 60057 y 90082 siguen. **Apagada.** No se diagnosticó por qué no alcanza; una sospecha es que la q de movimiento se aprende como ventaja sobre lo que ya predicen las unidades del estado, que también ven el goteo.
+
+**Por qué no alcanza (diagnóstico, 2026-11-29).** (1) La ventana nunca se llena: en el bolsillo alterna quedarse y los 3 choques (p ≈ 0,2–0,29 cada uno), rachas de 1,35 pasos en promedio (máx. 11) en 60035 y 1,5 en 90082; lo acumulado queda ~30 % sobre el goteo de un tick. (2) Las unidades del estado ya predicen ~10× el goteo; a las de movimiento les queda una ventaja de −0,001 a −0,002. (3) La causa principal es la temperatura: un costo que comparten todas las acciones libres se cancela en la softmax, y la espina se elige a 0,3 (logit −25 a −37, p ≈ 6e-12) contra ~5 el resto; nunca la vuelve a pisar, así que su miedo no se corrige. Descartados: recorte de cum, `GAMMA_PRED`, confianza. Además, un control (60035 sin llave) no salió del bolsillo y `% trabadas` marcó 0: leerla junto a `dg % encierro espina`.
+
+### `TEMP_COSTO` re-medida sobre `ESTADO_SIN_RUMBO` (2026-11-29)
+
+Como el cuello es la temperatura, volví a medir `TEMP_COSTO` (apagada el 2026-11-27 porque trababa sanas en la traba de chocar, que armaba la brújula fija ya sacada). 128 pares × 2 tandas, 5 M ticks (runs 46223713613, 46223719927):
+
+| métrica | tanda 60000 | tanda 90000 |
+|---|---|---|
+| malestar | 0,232 → 0,230 (z −0,6) | 0,227 → 0,225 (z −0,9) |
+| heridas | 284 → 358 (z +10,4) | 279 → 356 (z +11,4) |
+| % hambre | 9,1 → 8,3 | 7,5 → 6,9 |
+| % trabadas | 1,6 → 0,8 | 0,8 → 0,0 |
+| dg % encierro espina | 1,76 → 0,94 | 0,87 → 0,26 |
+
+Vida por vida: libera las 3 (60035, 60057, 90082), traba 1 (60046). La traba de chocar ya no aparece, pero las heridas suben 26 % y el malestar no mejora: **apagada** por la regla. Ablandar el miedo a la espina saca del bolsillo, pero lo paga pisando espinas en todas las vidas.
+
+### `TEMP_COSTO_HAMBRE` (2026-11-29)
+
+`TEMP_COSTO` solo con la energía bajo un umbral: el miedo a la espina se entibia cuando el hambre aprieta, y las sanas (casi nunca con hambre) lo conservan. Umbral 0,2, 128 pares × 2 tandas, 5 M ticks (runs 46231222730, 46231224528):
+
+| métrica | tanda 60000 | tanda 90000 |
+|---|---|---|
+| malestar | 0,232 → 0,229 (z −1,0) | 0,227 → 0,227 (z 0,0) |
+| heridas | 284 → 311 (+9 %, z +4,4) | 279 → 297 (+6 %, z +3,5) |
+| % hambre | 9,1 → 8,2 | 7,5 → 7,6 |
+| % trabadas | 1,6 → 0,0 | 0,8 → 0,0 |
+| dg % encierro espina | 1,76 → 0,59 | 0,87 → 0,38 |
+
+Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las dos tandas. Las heridas bajan de +26 % a +6–9 %. Pero el malestar en conjunto no mejora (3 vidas de 128 no mueven el promedio): **apagada** por la regla, igual que `GUSTO_TOPE`; **prendida** igual (2026-11-29) a pedido, con `TEMP_COSTO=True`: deja 0 trabadas y no empeora el malestar. Es la mejor candidata para cuando se decida si liberar las últimas trabadas vale unas heridas de más.
+
+
+### Mordidas: MOVIL_PROPIA, y el refugio que no era (2026-11-29)
+
+**Mordidas.** La propia ve al predador con el mismo código que una espina (PELIGRO): lo que aprende de "me alejo de PELIGRO" lo aprende casi siempre de espinas quietas, donde alejarse no importa. Por eso no aprende a huir: 68 mordidas por mil ticks con el predador a ≤ 2, contra 15–31 de la mano. MOVIL_PROPIA le da átomos de movimiento: "me acerco a algo que se movió a distancia d" (6) y "me alejo" (1). Algo se movió si una celda a la vista tiene ahora algo que en el paso anterior estaba en una vecina y ya no está ahí. No dice qué es ni si es malo. Usa los casilleros 7–14 de los átomos de movimiento, libres con la distancia fina: apagada, la vida es la misma bit a bit. Lo olido y lo sentido de lejos no cuenta, porque es un "hacia allá" que salta al caminar. Se guarda y retoma (isto, isto_t). 256 pares × 200 k: malestar 0,293 → 0,293 (z 0,1), mordidas/1k pred<=2 67,9 → 66,8 (z −0,4), % huye −1,6 (z −1,5), heridas iguales. **Neutra: apagada.** Las mordidas son raras (~11 por vida de 200 k): puede hacer falta medirla en vidas de 5 M.
+
+**Refugio.** El "duerme en refugio propio 35 %" de la etapa 14 era sobre todo un espejismo. efugio() cuenta cualquier hueco entre dos cierres, y el borde del mapa y la roca cierran. La brújula fija la llevaba al borde, y ahí dormía en "refugio" sin haber armado nada (CHOQUE_ES_QUEDARSE, 87 % trabadas: 6 → 25 %; ESTADO_SIN_RUMBO: 5,5 → 0,9 %). Bajo techo duerme 0,01 % de las noches, y arma unas 2 vigas por vida de 5 M. Métrica nueva % duerme refugio armado: refugio fuera de la cueva con una pila de 2+ en la celda o al lado, o un fuego cerca. Solo mira, fuera de la referencia. El refugio armado de verdad sigue sin aparecer. Además dormir no lo elige: el sueño la agarra donde esté, así que aunque armara un techo tendría que aprender a estar ahí cuando se cansa.
+**En vidas largas (2026-11-29):** 128 pares × 2 tandas, 5 M ticks (runs 46267874333, 46267899591). Mordidas/1k pred<=2 73,4 → 74,1 (z 0,6) / 68,8 → 68,2 (z −0,3); malestar 0,229 → 0,225 (z −1,8) / 0,227 → 0,227; heridas +3 / +2 % (z 2,0 / 1,0); % huye igual. Tampoco con años aprende a huir: **sigue apagada**. Ver que algo se mueve no alcanza; falta saber que lo que se mueve fue lo que mordió (la mordida llega cuando el predador ya está encima y el crédito va a lo que había en ese momento). Refugio armado: 0,05–0,18 % de las noches.
+
+### PREDADOR_DESPUES y ACOSTARSE (2026-11-29)
+
+**PREDADOR_DESPUES** (el predador se mueve después del paso de Angri, para que la mordida se aprenda en el paso que la causó). 256 pares × 200 k: mordidas 11,3 → 22,6 (z 17,4), malestar +0,004 (z 2,1), desmayos +2,3; las mordidas por tick cerca no cambian (67,9 → 66,6). El mundo se vuelve más difícil (puede morder justo después de que se acerca): **apagada**. Además la sospecha era falsa: con λγ = 0,76 la huella ya le pasa el 76 % del dolor al paso que la dejó al lado del predador.
+
+**ACOSTARSE=m** (con sueño, a m o menos del umbral, quedarse quieta la duerme ahí; si no, el sueño la vence a m por encima): elegir dónde dormir sin acción nueva. 256 pares × 200 k, m = 0,1 / 0,25: malestar +0,005 (z 2,5) / +0,008 (z 3,9), sueños 373 → 404 / 918 (sueño cortado), comidas −10 / −23, refugio armado 0,09 → 0,11 / 0,12 %, mordidas −0,5 / −0,4 (z −1,6 / −1,2). Se acuesta donde la agarre quieta, no donde conviene: **apagada**. Para que elegir el lugar sirva tendría que llegarle lo que pasa mientras duerme (frío, mordidas), y el sueño corta la huella (olvidar_paso).
+### SUENO_CUENTA: lo vivido durmiendo le llega al lugar donde se durmió (2026-11-29)
+
+El sueño corta la huella (olvidar_paso): ni el frío ni las mordidas de la noche le llegan al paso con que se durmió, así que el lugar donde duerme no se aprende. Llave: al dormirse guarda el último paso despierto (el momento y sus sentires); mientras duerme suma −RECOMPENSA_ESTADO·malestar por tick y cuenta las mordidas; al despertar (por adenosina o por una mordida) repasa ese paso una vez, con recompensa SUENO_CUENTA × (promedio de la noche) − DOLOR × mordidas. Se guarda y retoma (campo opcional sueno de la propia; etomar IDÉNTICO). 256 pares × 200 k:
+
+| | SUENO_CUENTA = 10 | SUENO_CUENTA = 50 |
+|---|---|---|
+| malestar | 0,293 → 0,294 (z 0,5) | 0,293 → 0,301 (z 3,3) |
+| % duerme refugio armado | 0,094 → 0,146 (z 3,2) | 0,094 → 0,140 (z 2,8) |
+| % duerme refugio propio | 0,336 → 0,397 (z 1,6) | 0,336 → 0,389 (z 1,6) |
+| mordidas | 11,3 → 11,6 (z 0,9) | 11,3 → 11,1 (z −0,5) |
+| heridas | +0,9 (z 1,2) | +4,6 (z 4,8) |
+| comidas | −17 (z −2,2) | −2 |
+
+Con 10 duerme más en refugio armado (+55 %, la primera vez que se mueve claro), pero es 1 noche de cada 700 y el malestar no mejora: **apagada** por la regla. Con 50, peor. Candidata para vidas largas (el refugio se arma con los años).
+**En vidas largas (2026-11-29):** SUENO_CUENTA=10, 128 pares × 2 tandas, 5 M ticks (runs 46297131382, 46297134368). Malestar 0,229 → 0,228 (z −0,7) / 0,227 → 0,228 (z 0,5); refugio armado 0,045 → 0,122 % (z 2,1) / 0,182 → 0,093 % (z −1,0): las tandas se contradicen; mordidas, heridas y hambre iguales. **Neutra: sigue apagada.** Que el lugar de dormir se aprenda no alcanza mientras casi nunca haya un refugio armado a mano cuando le agarra sueño.
+
+### Diagnóstico de las mordidas (dg mord, dg lado) y QUEDO_CERCA (2026-11-29)
+
+Métricas nuevas que solo miran (fuera de la referencia). Cada mordida se mira desde el paso anterior: dónde estaba al elegir, dónde estaba el predador que vio. 24 vidas × 1 M ticks, bosque con objetos:
+
+- 60 mordidas por vida; 63 % de noche; **26 % dormida**.
+- Despierta: **lo vio en el 82 % (mediana 95 %)**, lo olió en otro 5 %, nunca le llegó sin sentirlo; a distancia 1,2 en promedio. **Tenía escape en el 87 % (mediana 100 %).** No es el mundo.
+- Qué hizo: **se quedó en el 52 % (mediana 58 %)**, se movió en el 31 % (casi todo acercándose o de costado), se alejó en el 0,5 %.
+- Con el predador al lado (dg lado): unos **230 ticks por vida de 1 M**; p(quedarse) 0,39, p(alejarse) 0,45, igual en la primera y la segunda mitad de la vida. No aprende con los años.
+
+Por qué: quedarse no tenía ningún átomo del vecindario, y los de los movimientos ven al predador con el mismo código que las espinas. QUEDO_CERCA (a quedarse, "me quedo a distancia 1–2 de X", cualquier tipo) **empeora**: p(quedarse) 0,39 → 0,49–0,52, porque "me quedo al lado de PELIGRO" lo aprende de las espinas, que no muerden. A MOVIL_PROPIA le sumé "me quedo a 1–2 de algo que se movió" (casilleros 29–30): p(quedarse) 0,37, igual. Las dos quedan **apagadas**.
+
+**El límite es la experiencia:** unos 200 ticks al lado del predador y 55 mordidas por millón de ticks no alcanzan para aprender nada, se vea lo que se vea. Lo que queda: que la poca experiencia rinda más (repasar más las mordidas al dormir) o que el mundo dé más encuentros.
+### REPASO_DOLOR (2026-11-29)
+
+Al dormir, cada momento con dolor fuerte (r ≤ −DOLOR/2) se repasa N veces más, junto con los 2 pasos de antes. 24 vidas × 1 M: con N = 5 / 20, p(quedarse) con el predador al lado 0,39 → 0,38–0,41, mordidas 60 → 61 / 56, malestar 0,248 igual. **No cambia nada: apagada.** Por qué: el repaso trabaja recuerdo por recuerdo, sin huella. El paso de quedarse al lado se repasa con su propia recompensa, que no tiene dolor (la mordida llega en el paso siguiente). El dolor solo podría llegarle por V del estado siguiente, y el crítico propio no ve al predador (sus unidades del estado no tienen nada del vecindario). Lo que falta es que el crítico pueda anticipar el peligro, no repasar más.
+### CRITICO_VECINDARIO: el crítico propio ve lo que hay alrededor (2026-11-29)
+
+El crítico propio (alor) solo sumaba las unidades del estado, que no tienen nada del vecindario: no podía anticipar que tener al predador al lado anuncia dolor, y por eso el dolor no le llega al paso de quedarse. Llave: un término aparte del crítico, 16 rasgos genéricos (hay algo de tipo k a distancia 1 / 2, para cualquier tipo; algo que se movió a 1 / 2), sacados de las unidades de un átomo activas ("qué hay en el destino" y "me acerco a esto a distancia 2"). Entra en alor(), así que lo usan el TD despierto y el repaso del sueño por igual; aprende con el mismo δ y su propia huella, con el paso dividido por unidades + rasgos; con CRITICO_PROPIO='tabla' no hace nada. Guardado opcional (ecindario); etomar IDÉNTICO. Revisada por tres revisores adversariales (identidad, TD, reglas): la primera versión tenía el repaso ciego al término, el paso sin normalizar y deriva con 'tabla'; corregidas antes de medir.
+
+24 vidas × 1 M: p(quedarse) con el predador al lado 0,39 → 0,36 / 0,38 (con MOVIL_PROPIA), malestar 0,248 → 0,257 / 0,260, heridas 92 → 99 / 101, mordidas 60 → 54 / 52. **No aprende a huir y empeora el resto: apagada.**
+
+**Conclusión de esta vuelta:** las mordidas no se arreglan desde la mente con lo que vive hoy. Probadas siete llaves (ver que algo se mueve, el orden de la mordida, acostarse, lo vivido durmiendo, quedarse cerca, repasar el dolor, el crítico del vecindario): ninguna baja las mordidas. El límite es la experiencia: ~200 ticks al lado del predador y ~55 mordidas por millón de ticks. Lo que queda es del mundo (más encuentros, o un predador que se anuncie antes), y eso es una decisión de diseño.
+### Más encuentros con el predador (2026-11-29)
+
+¿Aprende a huir si practica más? Perillas del mundo que ya existían, 24 vidas × 1 M cada mundo (dg lado = despierta con el predador al lado; 1 y 2 = primera y segunda mitad de la vida):
+
+| mundo | ticks al lado | mordidas | mord/1k pred≤2 | p(alejarse) 1 → 2 | p(quedarse) 1 → 2 | malestar |
+|---|---|---|---|---|---|---|
+| hoy (PREDADOR_HARTO=1500) | 228 | 60 | 81 | 0,45 → 0,45 | 0,39 → 0,40 | 0,244 |
+| PREDADOR_HARTO=500 | 249 | 71 | 78 | 0,47 → 0,48 | 0,36 → 0,33 | 0,248 |
+| PREDADOR_HARTO=200 | 328 | 87 | 76 | 0,47 → 0,46 | 0,37 → 0,38 | 0,245 |
+| OLOR_PREDADOR=8 | 193 | 56 | 91 | 0,46 → 0,43 | 0,38 → 0,37 | 0,252 |
+| las dos | 286 | 84 | 82 | 0,47 → 0,49 | 0,36 → 0,34 | 0,245 |
+
+Con un 40 % más de práctica, p(alejarse) queda en 0,46–0,49 y no sube con los años. Más encuentros no lo vuelven aprendible y olerlo antes no lo ayuda. **No se cambia el mundo.** (La mano con sus rasgos hechos a mano llegaba a 15–31 mordidas por mil: lo que le falta a la propia no es experiencia sino algo en cómo arma y valora los rasgos del movimiento; queda abierto.)
+### La mano no esquiva mejor: era la métrica (2026-11-29)
+
+El mismo diagnóstico sobre la mano, 24 vidas × 1 M:
+
+| | propia | mano con atajos | mano sin atajos |
+|---|---|---|---|
+| mordidas por vida | 60 | 68 | 63 |
+| % del tiempo con el predador a ≤ 2 | 0,07 | 0,17 | 0,29 |
+| mordidas/1k pred≤2 | 81 | 38 | 23 |
+| ticks al lado (1.ª / 2.ª mitad) | 134 / 94 | 373 / 220 | 429 / 498 |
+| p(alejarse) al lado (1.ª → 2.ª mitad) | 0,45 → 0,45 | 0,37 → 0,43 | 0,39 → 0,40 |
+| se quedó en la mordida (despierta) | 52 % | 39 % | 35 % |
+
+La mano recibe tantas mordidas como la propia, y con el predador al lado se aleja **menos**. Su mordidas/1k pred<=2 más bajo viene de que pasa 2,5–4 veces más tiempo cerca del predador: el divisor crece, no la esquiva. La propia mantiene más distancia y se lo cruza menos. **"La mano esquiva mejor" (65 contra 20 por mil, etapa 14) era un artefacto de la métrica**; para comparar mentes hay que mirar mordidas por vida. No hay rasgo de la mano que copiar. Ninguna de las dos aprende a alejarse cuando ya lo tiene al lado.
+### Dónde se corta la cadena del techo (dg viga) y VIGA_CORTA (2026-11-30)
+
+Diagnóstico (solo mira), 24 vidas × 1 M: lleva algo largo (largo ≥ 3) unos 3.300 ticks por vida, pero solo en el 0,27 % de esos ticks está mirando a algo alto con la punta también apoyada (0,5 % si cuenta girar): ~9 ticks por vida. En el mundo hay en promedio **0,28 pares** de soportes altos a 2 celdas en línea; apila ~1.500 veces por vida, pero arma pilas sueltas de 1. **El cuello son los dos soportes**, no la pieza ni la acción. (dg viga % apila con largo sale 0 porque se mide después del tick, cuando ya la soltó: métrica rota, no usar.)
+
+VIGA_CORTA (física del mundo): una pieza de largo 2 apoyada en algo alto (pila de 2 o roca) queda como techo de 2 celdas, con un solo soporte; hoy la viga pide largo ≥ 3 y por eso siempre dos soportes. 256 pares × 200 k:
+
+| | VIGA_CORTA | VIGA_CORTA + SUENO_CUENTA=10 |
+|---|---|---|
+| vigas por vida | 0,44 → 1,06 (z 10,2) | 0,44 → 1,05 (z 7,6) |
+| techo final | 1,5 → 2,6 (z 7,7) | 1,5 → 2,6 (z 4,9) |
+| % duerme techo | 0,001 → 0,012 (z 2,2) | 0,001 → 0,013 (z 2,7) |
+| % duerme refugio armado | 0,094 → 0,110 (z 2,0) | 0,094 → 0,150 (z 3,5) |
+| malestar | +0,001 (z 2,0) | +0,002 (z 0,9) |
+| comidas | −1 | −20 (z −2,5) |
+
+Techa más del doble, pero sigue durmiendo bajo techo en 1 de cada 8.000 noches y el malestar no mejora: **apagadas**. Con un soporte la viga deja de ser el cuello; lo que falta ahora es que le sirva: casi nunca está bajo su techo cuando duerme ni cuando llueve.

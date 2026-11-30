@@ -47,6 +47,36 @@ fn media_int(xs: &[i64]) -> f64 {
     xs.iter().sum::<i64>() as f64 / xs.len() as f64
 }
 
+/// Celdas a las que llega desde (x, y) sin pisar PELIGRO (con `pasa_peligro`, pisándolo), hasta `tope`.
+fn region(b: &Bosque, x: i64, y: i64, pasa_peligro: bool, tope: usize) -> Vec<(i64, i64)> {
+    let mut r = vec![(x, y)];
+    let mut i = 0;
+    while i < r.len() && r.len() <= tope {
+        let (cx, cy) = r[i];
+        i += 1;
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let (nx, ny) = (cx + dx, cy + dy);
+            if b.transitable(nx, ny) && (pasa_peligro || b.en(nx, ny) != PELIGRO) && !r.contains(&(nx, ny)) {
+                r.push((nx, ny));
+            }
+        }
+    }
+    r
+}
+
+/// Bolsillo: sin pisar espinas llega a 3 celdas o menos, pero pisándolas sale (la espina es la puerta).
+/// Devuelve las celdas del bolsillo.
+fn bolsillo(b: &Bosque, x: i64, y: i64) -> Option<Vec<(i64, i64)>> {
+    if b.en(x, y) == PELIGRO {
+        return None;
+    }
+    let r = region(b, x, y, false, 3);
+    if r.len() > 3 || region(b, x, y, true, 3).len() <= 3 {
+        return None;
+    }
+    Some(r)
+}
+
 /// Las métricas de una vida (las de medir.py), como (nombre, número en texto).
 fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let mut a = Angri::new(semilla, c);
@@ -56,7 +86,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let bosque = c.bosque;
     let (mut sed, mut frio, mut mordidas, mut enfermo, mut bebidas, mut dormido, mut refugio) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
     let (mut racha, mut racha_max) = (0i64, 0i64);
-    let (mut techo_dormido, mut lleva, mut pila_max, mut refugio_propio) = (0i64, 0i64, 0i64, 0i64);
+    let (mut techo_dormido, mut lleva, mut pila_max, mut refugio_propio, mut refugio_armado) = (0i64, 0i64, 0i64, 0i64, 0i64);
     let mut plantada = 0i64;
     // Paso 0 (métricas que no mienten): ventana de hambre, racha, despierta/dormida, crudas, estación, tope
     const VENT: usize = 10_000;
@@ -80,6 +110,38 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut dg_quieta, mut dg_desp) = ([0i64; 2], [0i64; 2]);
     let (mut dg_v, mut dg_v_n) = ([0.0f64; 2], [0i64; 2]);
     let (mut dg_dist, mut dg_dist_n) = ([0.0f64; 2], [0i64; 2]);
+    // Bolsillo con espina por puerta: ticks adentro, entradas, aperturas (la espina se corre sola y queda salida
+    // sin espina), salidas por esa apertura, cruces pisando la espina, comida a la vista adentro, racha máxima
+    let mut bol_prev: Option<Vec<(i64, i64)>> = None;
+    let mut abierto: Option<(Vec<(i64, i64)>, i64)> = None; // (celdas del bolsillo que se abrió, tick)
+    let (mut bol_t, mut bol_entra, mut bol_abre, mut bol_sale_abre, mut bol_cruza) = (0i64, 0i64, 0i64, 0i64, 0i64);
+    let mut enc15_t = 0i64;
+    let (mut bol_racha, mut bol_racha_max, mut bol_comida_vista, mut bol_hambre) = (0i64, 0i64, 0i64, 0i64);
+    let (mut bol_espera_abre, mut bol_desm) = (0i64, 0i64);
+    // Con hambre fuera del bolsillo (cada 10 ticks): tamaño del encierro sin pisar espinas (≤3 / 4–15 / 16–60 /
+    // >60 celdas) y si las espinas son la puerta; dormida, quieta despierta, comida pegada, en cueva; y cada
+    // 1.000 ticks mayormente con hambre, el lado de la caja que recorrió
+    let (mut hh_n, mut hh_enc, mut hh_puerta) = (0i64, [0i64; 4], 0i64);
+    let (mut hh_dorm, mut hh_quieta, mut hh_pegada, mut hh_cueva, mut hh_come) = (0i64, 0i64, 0i64, 0i64, 0i64);
+    let (mut caja, mut caja_h) = ((i64::MAX, i64::MAX, i64::MIN, i64::MIN), 0i64);
+    let (mut hh_lado, mut hh_lado_n) = (0f64, 0i64);
+    // quieta despierta con hambre afuera: probabilidad media de moverse a celda libre, de chocar (a roca, borde o
+    // pila), de pisar espina, de quedarse y de hacer algo (agarrar, golpear...); y la entropía
+    let (mut hq_n, mut hq_p) = (0i64, [0f64; 5]);
+    // el error TD: el más grande en valor absoluto, cuándo pasó 100 por primera vez, y ticks despierta con una
+    // acción a p >= 0,999 (congelada)
+    let (mut td_max, mut td_100, mut p1) = (0f64, -1i64, 0i64);
+    // (dg mord) cada mordida mirada desde el paso anterior: dónde estaba al elegir, dónde estaba el predador
+    // que vio al elegir, si el predador estaba sin hartar, si era de noche y si estaba despierta
+    let mut mord_prev: Option<((i64, i64), (i64, i64), bool, bool, bool)> = None;
+    let (mut mord_n, mut mord_dorm, mut mord_noche, mut mord_desp) = (0i64, 0i64, 0i64, 0i64);
+    let (mut mord_visto, mut mord_olido, mut mord_escape, mut mord_visto_escape, mut mord_d) = (0i64, 0i64, 0i64, 0i64, 0i64);
+    let (mut mord_acerca, mut mord_igual, mut mord_aleja) = (0i64, 0i64, 0i64);
+    let mut mord_acc = [0i64; 12]; // 0-3 moverse (11 = chocó), 4 quedarse, 5.. manos
+    let mut acc_prev = 4usize;
+    let mut vg = [0i64; 8];
+    // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
+    let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
     for t in 0..ticks {
         a.evento = Evento::Nada;
         let cambios = match &a.mundo { Mundo::G(g) => g.cambios, _ => 0 };
@@ -95,6 +157,93 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             x >= 0 && y >= 0 && x < mw && y < mh && a.mundo.en(x, y) == PELIGRO
         });
         a.tick(c);
+        if let Mundo::B(b) = &a.mundo {
+            if a.evento == Evento::Muerde {
+                mord_n += 1;
+                mord_noche += b.noche(c) as i64;
+                if let Some((p0, pr, libre, _noche, desp)) = mord_prev {
+                    if !desp {
+                        mord_dorm += 1;
+                    } else {
+                        mord_desp += 1;
+                        let dm = (pr.0 - p0.0).abs() + (pr.1 - p0.1).abs();
+                        let dc = (pr.0 - p0.0).abs().max((pr.1 - p0.1).abs());
+                        let radio = if _noche { c.vista_noche } else { c.vista_dia };
+                        let visto = libre && dc <= radio;
+                        let olido = libre && (dm <= c.olor_predador || (_noche && dm <= c.oido_predador));
+                        mord_visto += visto as i64;
+                        mord_olido += (olido && !visto) as i64;
+                        mord_d += dm;
+                        // ¿había un paso (o quedarse) que la dejara a 2 o más del predador, o en refugio?
+                        let escape = MOVIMIENTOS.iter().any(|&(dx, dy)| {
+                            let (nx, ny) = (p0.0 + dx, p0.1 + dy);
+                            let (nx, ny) = if b.transitable(nx, ny) { (nx, ny) } else { p0 };
+                            (nx - pr.0).abs() + (ny - pr.1).abs() >= 2 || b.refugio(nx, ny)
+                        });
+                        mord_escape += escape as i64;
+                        // qué hizo: x0, y0 es donde quedó después de su paso
+                        let da = (pr.0 - x0).abs() + (pr.1 - y0).abs();
+                        if da < dm { mord_acerca += 1 } else if da == dm { mord_igual += 1 } else { mord_aleja += 1 }
+                        mord_acc[if acc_prev < 4 && (x0, y0) == p0 { 11 } else { acc_prev.min(10) }] += 1;
+                        mord_visto_escape += (escape && (visto || olido)) as i64;
+                    }
+                }
+            }
+            // (dg viga) la cadena del techo: lleva algo largo, mira a algo alto, la punta también apoya, intenta
+            if c.objetos && a.despierto {
+                if let Some(o) = a.lleva.filter(|o| o.largo >= 3) {
+                    vg[0] += 1;
+                    let (dx, dy) = MOVIMIENTOS[a.mira];
+                    let (fx, fy) = (a.x + dx, a.y + dy);
+                    let l = o.largo as i64;
+                    let frente = b.altura(fx, fy) >= 2 && b.altura(fx, fy) < 9;
+                    let punta = b.altura(fx + dx * (l - 1), fy + dy * (l - 1)) >= 2;
+                    vg[1] += frente as i64;
+                    vg[2] += (frente && punta) as i64;
+                    vg[3] += (a.mente.a == crate::mente::APILAR) as i64;
+                    // ¿en alguna de las 4 direcciones se podría (girando)?
+                    vg[4] += MOVIMIENTOS[..4].iter().any(|&(dx, dy)| {
+                        let (fx, fy) = (a.x + dx, a.y + dy);
+                        let h = b.altura(fx, fy);
+                        h >= 2 && h < 9 && b.altura(fx + dx * (l - 1), fy + dy * (l - 1)) >= 2
+                    }) as i64;
+                }
+                if t % 1000 == 0 {
+                    // en el mundo: objetos largos tirados, y pilas de 2+ con otro soporte alto a 2 celdas en línea
+                    let (w, h) = a.mundo.ancho_alto();
+                    for y in 0..h {
+                        for x in 0..w {
+                            let i = (y * w + x) as usize;
+                            vg[5] += b.pilas[i].iter().filter(|o| o.largo >= 3 && o.eje == 0).count() as i64;
+                            if b.pilas[i].len() >= 2 {
+                                vg[6] += [(2i64, 0i64), (0, 2)].iter()
+                                    .any(|&(dx, dy)| { let hh = b.altura(x + dx, y + dy); hh >= 2 && hh < 9 }) as i64;
+                            }
+                        }
+                    }
+                    vg[7] += 1;
+                }
+            }
+            mord_prev = Some(((x0, y0), b.predador, b.harto == 0, b.noche(c), a.despierto));
+            acc_prev = a.mente.a;
+            let (px, py) = b.predador;
+            if b.harto == 0 && a.despierto && (px - x0).abs() + (py - y0).abs() == 1 {
+                let pr = a.mente.probs_ahora();
+                let k = (2 * t / ticks.max(1)).min(1) as usize;
+                lado_n[k] += 1;
+                lado_q[k] += pr[4];
+                for (i, &(dx, dy)) in MOVIMIENTOS[..4].iter().enumerate() {
+                    let (nx, ny) = (x0 + dx, y0 + dy);
+                    if b.transitable(nx, ny) && (nx - px).abs() + (ny - py).abs() >= 2 { lado_h[k] += pr[i]; }
+                }
+            }
+        }
+        {
+            let d = a.mente.dopamina.abs();
+            if d.is_finite() { td_max = td_max.max(d); }
+            if td_100 < 0 && d > 100.0 { td_100 = t; }
+            if a.despierto && a.mente.probs_ahora().iter().any(|&p| p >= 0.999) { p1 += 1; }
+        }
         recorrido += (a.x - x0).abs() + (a.y - y0).abs();
         {
             let tramos: &[usize] = if t >= corte { &[0, 1] } else { &[0] };
@@ -123,6 +272,89 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                     }
                 }
             }
+        }
+        if let Mundo::B(b) = &a.mundo {
+            let ahora = bolsillo(b, a.x, a.y);
+            // encierro de hasta 15 celdas cuya salida es pisar una espina (bolsillo grande incluido)
+            if b.en(a.x, a.y) != PELIGRO && region(b, a.x, a.y, false, 15).len() <= 15 && region(b, a.x, a.y, true, 15).len() > 15 {
+                enc15_t += 1;
+            }
+            match (&bol_prev, &ahora) {
+                (None, Some(_)) => bol_entra += 1,
+                (Some(p), None) => {
+                    if b.en(a.x, a.y) == PELIGRO {
+                        bol_cruza += 1;
+                    } else if p.contains(&(a.x, a.y)) {
+                        // sigue donde estaba pero ya no es bolsillo: la espina se corrió (o se fue la pila)
+                        bol_abre += 1;
+                        abierto = Some((p.clone(), t));
+                    }
+                }
+                _ => {}
+            }
+            if let Some(cel) = &ahora {
+                bol_t += 1;
+                bol_racha += 1;
+                bol_racha_max = bol_racha_max.max(bol_racha);
+                bol_hambre += (a.cuerpo.v[ENERGIA] < 0.3) as i64;
+                bol_desm += (a.evento == Evento::Desmaya) as i64;
+                if t % 10 == 0 {
+                    let vista = (a.x - 3..=a.x + 3).any(|x| (a.y - 3..=a.y + 3).any(|y| {
+                        x >= 0 && y >= 0 && x < mw && y < mh && b.en(x, y) == COMIDA && !cel.contains(&(x, y))
+                    }));
+                    bol_comida_vista += vista as i64;
+                }
+                abierto = None; // se volvió a cerrar (o entró a otro) antes de salir
+            } else {
+                bol_racha = 0;
+                if let Some((cel, t0)) = &abierto {
+                    if cel.iter().all(|&(x, y)| (x - a.x).abs() + (y - a.y).abs() > 3) {
+                        bol_sale_abre += 1;
+                        bol_espera_abre += t - t0;
+                        abierto = None;
+                    }
+                }
+            }
+            let hambrienta = a.cuerpo.v[ENERGIA] < 0.3;
+            caja = (caja.0.min(a.x), caja.1.min(a.y), caja.2.max(a.x), caja.3.max(a.y));
+            caja_h += hambrienta as i64;
+            if (t + 1) % 1000 == 0 {
+                if caja_h > 500 {
+                    hh_lado += ((caja.2 - caja.0).max(caja.3 - caja.1) + 1) as f64;
+                    hh_lado_n += 1;
+                }
+                caja = (i64::MAX, i64::MAX, i64::MIN, i64::MIN);
+                caja_h = 0;
+            }
+            if hambrienta && ahora.is_none() {
+                hh_come += (a.evento == Evento::Come) as i64;
+                if t % 10 == 0 {
+                    hh_n += 1;
+                    let sin = region(b, a.x, a.y, false, 60).len();
+                    hh_enc[if sin <= 3 { 0 } else if sin <= 15 { 1 } else if sin <= 60 { 2 } else { 3 }] += 1;
+                    if sin <= 60 && region(b, a.x, a.y, true, 60).len() > 60 {
+                        hh_puerta += 1;
+                    }
+                    hh_dorm += (!a.despierto) as i64;
+                    hh_quieta += (a.despierto && a.x == x0 && a.y == y0) as i64;
+                    if a.despierto && a.x == x0 && a.y == y0 {
+                        let pr = a.mente.probs_ahora();
+                        hq_n += 1;
+                        for (k, &p) in pr.iter().enumerate() {
+                            let j = if k < 4 {
+                                let (dx, dy) = MOVIMIENTOS[k];
+                                let (nx, ny) = (a.x + dx, a.y + dy);
+                                if !b.transitable(nx, ny) { 1 } else if b.en(nx, ny) == PELIGRO { 2 } else { 0 }
+                            } else if k == 4 { 3 } else { 4 };
+                            hq_p[j] += p;
+                        }
+                    }
+                    hh_pegada += [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)].iter()
+                        .any(|&(dx, dy)| { let (x, y) = (a.x + dx, a.y + dy); x >= 0 && y >= 0 && x < mw && y < mh && b.en(x, y) == COMIDA }) as i64;
+                    hh_cueva += (b.zona_en(a.x, a.y) == Z_CUEVA) as i64;
+                }
+            }
+            bol_prev = ahora;
         }
         if junto {
             expuesta += 1;
@@ -219,6 +451,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                 if !a.despierto {
                     techo_dormido += b.cubierto(a.x, a.y) as i64;
                     refugio_propio += (b.refugio(a.x, a.y) && b.zona_en(a.x, a.y) != Z_CUEVA) as i64;
+                    refugio_armado += b.refugio_armado(a.x, a.y) as i64;
                 }
                 lleva += a.lleva.is_some() as i64;
                 if t % 100 == 0 {
@@ -281,6 +514,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             f("techo final", b.techo.iter().filter(|&&t| t > 0).count().to_string());
             f("% duerme techo", num((100 * techo_dormido) as f64 / dormido.max(1) as f64));
             f("% duerme refugio propio", num((100 * refugio_propio) as f64 / dormido.max(1) as f64));
+            f("% duerme refugio armado", num((100 * refugio_armado) as f64 / dormido.max(1) as f64));
         }
     } else {
         f("encuentra", num(if tardanzas.is_empty() { 0.0 } else { media_int(&tardanzas) }));
@@ -298,6 +532,68 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                 f(&format!("dg dist comida{suf}"), num(m(dg_dist[j], dg_dist_n[j])));
             }
         }
+        if bosque {
+            let pm = |x: i64, n: i64| num(100.0 * x as f64 / n.max(1) as f64);
+        f("dg mord n", mord_n.to_string());
+        f("dg mord % noche", pm(mord_noche, mord_n));
+        f("dg mord % dormida", pm(mord_dorm, mord_n));
+        f("dg mord desp % vio", pm(mord_visto, mord_desp));
+        f("dg mord desp % solo olio", pm(mord_olido, mord_desp));
+        f("dg mord desp % no lo sintio", pm(mord_desp - mord_visto - mord_olido, mord_desp));
+        f("dg mord desp % tenia escape", pm(mord_escape, mord_desp));
+        f("dg mord desp % lo sintio y tenia escape", pm(mord_visto_escape, mord_desp));
+        f("dg mord desp % se acerco", pm(mord_acerca, mord_desp));
+        f("dg mord desp % misma dist", pm(mord_igual, mord_desp));
+        f("dg mord desp % se alejo", pm(mord_aleja, mord_desp));
+        for (i, k) in ["mov", "mov", "mov", "mov", "quedarse", "manos", "manos", "manos", "manos", "manos", "manos", "choca"].iter().enumerate() {
+            if i == 0 || (i >= 4 && i != 6 && i != 7 && i != 8 && i != 9 && i != 10) {
+                let x: i64 = match i { 0 => mord_acc[..4].iter().sum(), 5 => mord_acc[5..11].iter().sum(), _ => mord_acc[i] };
+                f(&format!("dg mord desp % {k}"), pm(x, mord_desp));
+            }
+        }
+        for k in 0..2 {
+            f(&format!("dg lado{} ticks", k + 1), lado_n[k].to_string());
+            f(&format!("dg lado{} p quedarse", k + 1), num(lado_q[k] / lado_n[k].max(1) as f64));
+            f(&format!("dg lado{} p alejarse", k + 1), num(lado_h[k] / lado_n[k].max(1) as f64));
+        }
+        f("dg viga ticks lleva largo", vg[0].to_string());
+        f("dg viga % mira alto", pm(vg[1], vg[0]));
+        f("dg viga % se podia", pm(vg[2], vg[0]));
+        f("dg viga % se podia girando", pm(vg[4], vg[0]));
+        f("dg viga % apila con largo", pm(vg[3], vg[0]));
+        f("dg viga largos tirados", num(vg[5] as f64 / vg[7].max(1) as f64));
+        f("dg viga pares de soportes", num(vg[6] as f64 / vg[7].max(1) as f64));
+        f("dg mord desp dist", num(mord_d as f64 / mord_desp.max(1) as f64));
+        f("dg % bolsillo", num((100 * bol_t) as f64 / tk));
+            f("dg % encierro espina", num((100 * enc15_t) as f64 / tk));
+            f("dg bols entra", bol_entra.to_string());
+            f("dg bols abre", bol_abre.to_string());
+            f("dg bols sale abre", bol_sale_abre.to_string());
+            f("dg bols espera sale", num(m(bol_espera_abre as f64, bol_sale_abre)));
+            f("dg bols cruza", bol_cruza.to_string());
+            f("dg bols racha", bol_racha_max.to_string());
+            f("dg bols % hambre", num(100.0 * m(bol_hambre as f64, bol_t)));
+            f("dg bols % comida vista", num(100.0 * m(bol_comida_vista as f64, (bol_t + 9) / 10)));
+            f("dg bols desmayos", bol_desm.to_string());
+            f("dg td max", num(td_max));
+            f("dg td >100 tick", td_100.to_string());
+            f("dg % p>=0.999", num((100 * p1) as f64 / tk));
+            let p = |x: i64| num(100.0 * m(x as f64, hh_n));
+            f("dg hh ticks", (10 * hh_n).to_string());
+            for (i, k) in ["<=3", "4-15", "16-60", ">60"].iter().enumerate() {
+                f(&format!("dg hh % encierro {k}"), p(hh_enc[i]));
+            }
+            f("dg hh % puerta espina", p(hh_puerta));
+            f("dg hh % dormida", p(hh_dorm));
+            f("dg hh % quieta", p(hh_quieta));
+            f("dg hh % comida pegada", p(hh_pegada));
+            f("dg hh % cueva", p(hh_cueva));
+            f("dg hh come/1k", num(1000.0 * m(hh_come as f64, 10 * hh_n)));
+            f("dg hh lado 1k", num(m(hh_lado, hh_lado_n)));
+            for (j, k) in ["libre", "choca", "espina", "queda", "hace"].iter().enumerate() {
+                f(&format!("dg hq p {k}"), num(m(hq_p[j], hq_n)));
+            }
+        }
     }
     if let Some(p) = &a.mente.propia {
         // al final de la vida: el banco (no-átomos) y los átomos solos
@@ -312,6 +608,10 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         // q[0] = suba de energía predicha, q[1] = baja (PREDICE[0] = ENERGIA): neto = q[0] - q[1]
         let qe: Vec<f64> = p.activas_ahora().iter().filter(|&&(_, mk)| !propia::Propia::es_del_estado(mk))
             .map(|&(u, _)| { let q = &p.unidades[u as usize].q; q[0] - q[1] }).collect();
+        // si en el último tick no hay unidades de movimiento activas, se promedian todas las de movimiento vivas
+        let qe = if qe.is_empty() {
+            p.unidades.iter().filter(|u| u.mover && u.k > 0).map(|u| u.q[0] - u.q[1]).collect()
+        } else { qe };
         f("dg q energía", num(mm(qe)));
         let (vivas, mezclan) = p.resumen();
         f("unidades", vivas.to_string());
@@ -361,10 +661,10 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
 fn una_vida(semilla: u64, ticks: i64, c: &Config) -> String {
     // Las métricas del paso 0 (revisión del diseño) solo miran la vida: quedan fuera de la referencia
     // para que la huella de la vida siga siendo la misma.
-    const PASO0: [&str; 15] = ["peor 10k hambre", "racha hambre", "% hambre desp", "% hambre dorm", "% cruda<0.15",
+    const PASO0: [&str; 16] = ["peor 10k hambre", "racha hambre", "% hambre desp", "% hambre dorm", "% cruda<0.15",
         "% mal tope", "% hambre prim", "% hambre ver", "% hambre oto", "% hambre inv",
         // exposición vs evitación (también solo miran)
-        "% expuesta", "heridas/1k exp", "recorrido", "% pred<=2", "mordidas/1k pred<=2"];
+        "% expuesta", "heridas/1k exp", "recorrido", "% pred<=2", "mordidas/1k pred<=2", "% duerme refugio armado"];
     // las de diagnóstico ("dg ...") también solo miran
     let partes: Vec<String> = metricas(semilla, ticks, c).iter().filter(|(k, _)| !PASO0.contains(&k.as_str()) && !k.starts_with("dg ")).map(|(k, v)| format!("\"{}\": {}", k, v)).collect();
     format!("{{{}}}", partes.join(", "))

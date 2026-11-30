@@ -120,6 +120,7 @@ impl Angri {
     pub fn tick(&mut self, c: &Config) {
         let bosque = c.bosque;
         let mut mordido = false;
+        let mut dormida_mordida = false;
         match &mut self.mundo {
             Mundo::B(b) => {
                 let refugio = b.refugio(self.x, self.y);
@@ -127,13 +128,22 @@ impl Angri {
                 if b.atacando {
                     self.cuerpo.lastimarse_mucho();
                     self.evento = Evento::Muerde;
+                    dormida_mordida = !self.despierto;
                     self.despierto = true;
                     mordido = true;
                 }
             }
             Mundo::G(g) => g.avanzar(c),
         }
+        if dormida_mordida && c.sueno_cuenta > 0.0 {
+            // (SUENO_CUENTA) la mordió dormida: cuenta para el lugar donde se durmió
+            if let Some(p) = &mut self.mente.propia {
+                p.sueno_dolor += 1.0;
+            }
+            self.cerrar_sueno(c);
+        }
         let mut se_movio = false;
+        let mut choco = false;
         let mut sorpresa = 0.0;
         let mut encontrado = VACIO;
         let mut quemado = false;
@@ -196,6 +206,7 @@ impl Angri {
                            (self.x, self.y), c);
             }
             se_movio = (nx, ny) != (self.x, self.y);
+            choco = accion < 4 && !se_movio;
             if c.lexico && se_movio {
                 let d = match (dx, dy) { (0, -1) => 0, (0, 1) => 1, (-1, 0) => 2, _ => 3 };
                 self.oido.caminar(d);
@@ -249,6 +260,20 @@ impl Angri {
             }
         }
 
+        // (PREDADOR_DESPUES) el predador se mueve después del paso: la mordida es la consecuencia de este paso
+        let eligio = self.despierto;
+        if c.predador_despues {
+            if let Mundo::B(b) = &mut self.mundo {
+                b.mover_predador_despues((self.x, self.y), c);
+                if b.atacando {
+                    self.cuerpo.lastimarse_mucho();
+                    self.evento = Evento::Muerde;
+                    self.despierto = true;
+                    mordido = true;
+                }
+            }
+        }
+
         self.cuerpo.vivir(self.despierto, se_movio, c);
         if c.objetos {
             // llevar cosas pesadas cansa; hacer algo con las manos también
@@ -269,7 +294,9 @@ impl Angri {
         let antes = if fin.is_some() { antes_desmayo } else { self.malestar };
         let malestar = self.cuerpo.malestar(c);
         self.malestar = malestar;
-        if self.despierto && self.vieja.is_none() {
+        // (PREDADOR_DESPUES) si la mordida la despertó recién, no hubo paso elegido que aprender
+        let aprende = self.despierto && (!c.predador_despues || eligio);
+        if aprende && self.vieja.is_none() {
             // con DESMAYO_FINAL el último paso se aprende con el malestar de cuando cayó
             let m_paso = fin.unwrap_or(malestar);
             let mut recompensa = c.recompensa_alivio * (antes - m_paso) - c.recompensa_estado * m_paso;
@@ -288,12 +315,21 @@ impl Angri {
             let tacto = self.tacto(c);
             let clima = self.clima(c);
             self.mente.aprender(recompensa, &sentida, &self.cuerpo.v, foco, (self.x, self.y), tacto.as_ref(),
-                                clima, self.cuerpo.n, fin.is_some(), c);
+                                clima, self.cuerpo.n, fin.is_some(), choco, c);
             if let Some(t) = &mut self.talamo {
                 t.aprender(self.mente.dopamina, c);
             }
             if let Some(h) = &mut self.habla {
                 h.aprender(self.mente.dopamina, c);
+            }
+            if c.sueno_cuenta > 0.0 {
+                let cand = match (self.mente.ultimo, &self.mente.ultimo_sentir) {
+                    (Some(m), Some(s)) => Some((m, s.0.clone(), s.1.clone())),
+                    _ => None,
+                };
+                if let Some(p) = &mut self.mente.propia {
+                    p.sueno_cand = cand;
+                }
             }
             if let Some(h) = &mut self.hipocampo {
                 // (OLVIDAR_ULTIMO) sin esto, tras un desmayo se vuelve a anotar el momento viejo y se desparejan los sentires
@@ -305,6 +341,14 @@ impl Angri {
         }
         if fin.is_some() {
             self.mente.olvidar_paso(); // ya aprendió el final: lo que sigue es otro episodio
+        }
+        if c.sueno_cuenta > 0.0 && !self.despierto {
+            if let Some(p) = &mut self.mente.propia {
+                if p.sueno.is_some() {
+                    p.sueno_r -= c.recompensa_estado * malestar;
+                    p.sueno_n += 1;
+                }
+            }
         }
         self.quimica.actualizar(self.despierto, malestar, self.cuerpo.v[ESTRES], sorpresa, c);
         self.regular_sueno(c);
@@ -352,7 +396,7 @@ impl Angri {
             APILAR => match self.lleva.take() {
                 Some(o) => {
                     let (dx, dy) = MOVIMIENTOS[self.mira];
-                    b.poner(x + dx, y + dy, o, self.mira)
+                    b.poner_con(x + dx, y + dy, o, self.mira, if c.viga_corta { 2 } else { 3 })
                 }
                 None => Hecho::Nada,
             },
@@ -491,7 +535,10 @@ impl Angri {
             }
         }
         let a = self.quimica.adenosina;
-        if self.despierto && a >= dormir {
+        // (ACOSTARSE) con sueño puede elegir dónde: quedarse quieta la duerme ahí; si no, el sueño la vence más tarde
+        let m = c.acostarse;
+        let acuesta = m > 0.0 && self.vieja.is_none() && self.mente.a == 4 && a >= dormir - m;
+        if self.despierto && (a >= dormir + m || acuesta) {
             self.despierto = false;
             self.suenos += 1;
             if self.vieja.is_none() {
@@ -504,9 +551,43 @@ impl Angri {
                 h.dormir(&mut self.mente, c);
             }
             self.evento = Evento::Duerme;
+            if c.sueno_cuenta > 0.0 {
+                if let Some(p) = &mut self.mente.propia {
+                    p.sueno = p.sueno_cand.take();
+                    p.sueno_r = 0.0;
+                    p.sueno_n = 0;
+                    p.sueno_dolor = 0.0;
+                }
+            }
         } else if !self.despierto && a <= despertar {
             self.despierto = true;
             self.evento = Evento::Despierta;
+            self.cerrar_sueno(c);
+        }
+    }
+
+    /// (SUENO_CUENTA) al despertar: el último paso antes de dormirse se repasa una vez con lo que le pasó
+    /// durmiendo (malestar promedio por SUENO_CUENTA, y el dolor de cada mordida)
+    fn cerrar_sueno(&mut self, c: &Config) {
+        if c.sueno_cuenta <= 0.0 {
+            return;
+        }
+        let paso = match &mut self.mente.propia {
+            None => return,
+            Some(p) => {
+                let r = c.sueno_cuenta * p.sueno_r / p.sueno_n.max(1) as f64 - c.dolor * p.sueno_dolor;
+                let paso = p.sueno.take().map(|(mut m, s, s2)| {
+                    m.r = r;
+                    (m, (p.activas_de(&s), p.activas_de(&s2)))
+                });
+                p.sueno_r = 0.0;
+                p.sueno_n = 0;
+                p.sueno_dolor = 0.0;
+                paso
+            }
+        };
+        if let Some((m, act)) = paso {
+            self.mente.repasar(&m, Some(&act), 1.0, c);
         }
     }
 
