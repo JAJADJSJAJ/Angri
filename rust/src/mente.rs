@@ -968,6 +968,26 @@ impl Hipocampo {
                 };
                 g.repasar(&dia[i], act, c.aprende_repaso, c);
             }
+            // (REPASO_DOLOR) cada momento de dolor fuerte se repasa N veces más, con los 2 pasos de antes
+            if c.repaso_dolor > 0 {
+                for i in 0..dia.len() {
+                    if dia[i].r > -c.dolor / 2.0 {
+                        continue;
+                    }
+                    for _ in 0..c.repaso_dolor {
+                        for j in i.saturating_sub(2)..=i {
+                            let act = match (parejo, &g.propia) {
+                                (true, Some(p)) => {
+                                    let (s, s2) = &self.sentires[j];
+                                    Some(&*cache[j].get_or_insert_with(|| (p.activas_de(s), p.activas_de(s2))))
+                                }
+                                _ => None,
+                            };
+                            g.repasar(&dia[j], act, c.aprende_repaso, c);
+                        }
+                    }
+                }
+            }
         }
         self.dia.clear();
         self.sentires.clear();
