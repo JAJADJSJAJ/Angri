@@ -2445,3 +2445,19 @@ Cada vez que está bajo techo anota ese lugar; la propia siente en cada movimien
 | desmayos | +0,0 | −1,5 (z −3,0) |
 
 Con la lluvia más fría el rumbo deja de servir (la vuelta al techo de la primera medición desaparece): pasar más frío no le enseña a buscar el techo. Con más objetos baja algo el malestar y los desmayos, pero no por el techo (bajo techo y frío con lluvia no cambian de forma clara) y con z −2 en una sola tanda no se confirma. **Sigue apagada.** El techo no pesa más por enfriar más la lluvia: el frío se reparte en muchos ticks chicos y el alivio de llegar al techo queda lejos en el tiempo y en el espacio.
+
+### REPASO_ATRAS: el sueño repasa el día hacia atrás (2026-11-30)
+
+Hasta acá el sueño repasa momentos del día al azar (más los de alivio o dolor fuerte): el valor de "llegué al techo y se me pasó el frío" retrocede un paso por repaso y una cadena de 30 pasos no se completa nunca. En los animales el hipocampo repasa el camino **al revés**, desde la recompensa hacia atrás: así el valor viaja por todo el trayecto en una pasada. `REPASO_ATRAS = N` agrega, después del repaso de siempre, N pasadas por el día entero del último momento al primero. 256 pares × 200 k cada una:
+
+| | VIGA_CORTA, N=1 | VIGA_CORTA, N=1 + TECHO_RECUERDO | mundo de hoy, N=1 (otra semilla) | mundo de hoy, N=2 |
+|---|---|---|---|---|
+| malestar | −0,006 (z −2,9) | −0,006 (z −3,2) | −0,003 (z −1,2) | −0,005 (z −2,5) |
+| % hambre | −0,9 (z −2,2) | −0,9 (z −2,3) | −0,5 (z −1,2) | −0,9 (z −2,2) |
+| % sed | −0,9 (z −2,1) | −1,0 (z −2,2) | −0,3 (z −0,7) | −0,6 (z −1,3) |
+| desmayos | −1,5 (z −2,3) | −1,7 (z −2,7) | −1,0 (z −1,4) | −0,7 (z −1,1) |
+| heridas | +2,3 (z 2,9) | +2,3 (z 2,8) | +2,7 (z 3,0) | +3,8 (z 4,2) |
+| V | +0,22 (z 11) | +0,21 (z 10) | +0,20 (z 9) | +0,32 (z 15) |
+| techo (bajo techo, con lluvia) | igual | igual | | |
+
+(Actions 46466755567, 46466774501, 46468049863, 46468071152.) El valor sí viaja (V sube claro en todas), y las cuatro tandas apuntan para el mismo lado: menos malestar, hambre, sed y desmayos, a cambio de ~7–11 % más heridas. Pero con otra semilla la mejora se achica a z −1,2: **no se confirma, queda apagada por ahora.** Al techo no lo cambia: el día que se repasa (3.000 momentos) casi nunca incluye haber llegado a un techo, así que no hay camino que repasar. Lo que conviene ahora es medirla en vidas largas (5 M), donde el repaso tiene años para juntar.
