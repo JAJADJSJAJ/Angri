@@ -25,6 +25,8 @@ pub struct Vista {
     pub v: Vec<((i64, i64), u8)>,
     /// (MOVIL_PROPIA) dónde ve algo que se movió desde el paso anterior (relativo, como `v`)
     pub movil: Vec<(i64, i64)>,
+    /// (MAYOR, etapa 15) dónde ve al mayor (relativo) y para dónde fue en su último paso (4 = no se movió)
+    pub mayor: Option<((i64, i64), u8)>,
 }
 
 impl Vista {
@@ -183,7 +185,7 @@ impl Grilla {
     }
 
     pub fn vecindad(&self, x: i64, y: i64, radio: i64) -> Vista {
-        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![] };
+        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![], mayor: None };
         for dy in -radio..=radio {
             for dx in -radio..=radio {
                 let (nx, ny) = (x + dx, y + dy);
@@ -292,6 +294,10 @@ pub struct Bosque {
     pub pilas: Vec<Vec<Objeto>>,
     pub techo: Vec<u8>,
     pub fuegos: Vec<((i64, i64), i64)>,
+    // --- (MAYOR, etapa 15) otro animal que sabe buscar comida; con su propio azar ---
+    pub mayor: (i64, i64),
+    pub mayor_dir: u8,
+    pub mrng: Azar,
 }
 
 fn round_par(x: f64) -> i64 {
@@ -311,12 +317,16 @@ impl Bosque {
             objetos: c.objetos, orng: Azar::new(semilla ^ 0x0b7e_7051),
             pilas: vec![vec![]; if c.objetos { n } else { 0 }],
             techo: vec![0; if c.objetos { n } else { 0 }], fuegos: vec![],
+            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015),
         };
         b.generar(c);
         if c.objetos {
             for _ in 0..c.objetos_iniciales {
                 b.nuevo_objeto();
             }
+        }
+        if c.mayor {
+            b.mayor = b.inicio;
         }
         b
     }
@@ -613,7 +623,7 @@ impl Bosque {
 
     pub fn vecindad(&self, x: i64, y: i64, c: &Config) -> Vista {
         let radio = if self.noche(c) { c.vista_noche } else { c.vista_dia };
-        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![] };
+        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![], mayor: None };
         for dy in -radio..=radio {
             let ny = y + dy;
             if 0 <= ny && ny < self.h {
@@ -628,6 +638,10 @@ impl Bosque {
         let (px, py) = self.predador;
         if (px - x).abs() <= radio && (py - y).abs() <= radio && self.harto == 0 {
             v.poner((px - x, py - y), PELIGRO);
+        }
+        let (mx, my) = self.mayor;
+        if c.mayor && (mx - x).abs() <= radio && (my - y).abs() <= radio {
+            v.mayor = Some(((mx - x, my - y), self.mayor_dir));
         }
         v
     }
@@ -716,6 +730,46 @@ impl Bosque {
         }
         if !c.predador_despues {
             self.mover_predador(angri, refugiado, c);
+        }
+        if c.mayor {
+            self.mover_mayor(c);
+        }
+    }
+
+    /// (MAYOR, etapa 15) el mayor: la mitad de los ticks da un paso; si huele comida va hacia ella y se queda
+    /// encima (no la come: la señala), si no, camina al azar. Es parte del mundo, no de la mente de Angri:
+    /// a Angri nadie le dice que seguirlo sirve.
+    fn mover_mayor(&mut self, c: &Config) {
+        self.mayor_dir = 4;
+        if self.mrng.random() >= c.mayor_paso {
+            return;
+        }
+        let (x, y) = self.mayor;
+        let mut mejor = None;
+        let mut d0 = c.mayor_olfato + 1;
+        for e in &self.comida {
+            let d = (e.0 .0 - x).abs() + (e.0 .1 - y).abs();
+            if d < d0 {
+                d0 = d;
+                mejor = Some(e.0);
+            }
+        }
+        let dirs = [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)];
+        let elegida = match mejor {
+            Some((cx, cy)) if (cx, cy) == (x, y) => None,
+            Some((cx, cy)) => {
+                let (dx, dy) = (cx - x, cy - y);
+                let ejes = if dx.abs() >= dy.abs() { [(dx.signum(), 0), (0, dy.signum())] } else { [(0, dy.signum()), (dx.signum(), 0)] };
+                ejes.iter().copied().filter(|&p| p != (0, 0)).find(|p| self.transitable(x + p.0, y + p.1))
+            }
+            None => {
+                let ops: Vec<(i64, i64)> = dirs.iter().copied().filter(|p| self.transitable(x + p.0, y + p.1)).collect();
+                if ops.is_empty() { None } else { Some(self.mrng.choice(&ops)) }
+            }
+        };
+        if let Some(p) = elegida {
+            self.mayor = (x + p.0, y + p.1);
+            self.mayor_dir = dirs.iter().position(|&q| q == p).unwrap() as u8;
         }
     }
 
@@ -1209,7 +1263,7 @@ impl Mundo {
 crate::pieza!(Grilla { rng, fuentes, tiempo, cambios, cambio, g, w, h });
 crate::pieza!(Bosque { rng, w, h, tiempo, lluvia, crecida, comida, predador, harto, rastro, atacando,
                       zona, g, rio_x, cuevas, claros, arboles, cueva_predador, inicio, agua_cerca,
-                      objetos, orng, pilas, techo, fuegos });
+                      objetos, orng, pilas, techo, fuegos, mayor, mayor_dir, mrng });
 crate::pieza!(Objeto { largo, peso, dureza, flota, arde, flexible, eje });
 
 impl crate::guardar::Pieza for Mundo {
