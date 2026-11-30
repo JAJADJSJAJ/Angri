@@ -2365,3 +2365,54 @@ VIGA_CORTA (física del mundo): una pieza de largo 2 apoyada en algo alto (pila 
 | comidas | −1 | −20 (z −2,5) |
 
 Techa más del doble, pero sigue durmiendo bajo techo en 1 de cada 8.000 noches y el malestar no mejora: **apagadas**. Con un soporte la viga deja de ser el cuello; lo que falta ahora es que le sirva: casi nunca está bajo su techo cuando duerme ni cuando llueve.
+### ¿Le sirve su techo? (dg techo, 2026-11-30)
+
+Diagnóstico (solo mira), 24 vidas × 1 M, mundo de hoy / con VIGA_CORTA:
+
+| | hoy | VIGA_CORTA |
+|---|---|---|
+| con lluvia, hay algún techo en el mundo | 55 % | 80 % |
+| con lluvia, techo a ≤ 3 celdas | 0,3 % | 1,3 % |
+| con lluvia, bajo techo | 0,000 % | 0,03 % |
+| al dormirse, techo más cercano | 29 celdas | 33 celdas |
+| ticks bajo techo por vida | 4 | 251 |
+| con lluvia, % del tiempo con frío (en general 25 %) | 37,5 % | 37,7 % |
+
+**Arma el techo donde encuentra objetos y no vuelve**: queda a ~30 celdas de donde anda. La lluvia le cuesta (frío +13 puntos), así que el techo le serviría si estuviera ahí. El problema ahora es volver: la propia no tiene memoria de lugares. (dg mordidas dormida sale 0 porque la mordida la despierta antes de contarse: métrica rota; vale dg mord % dormida, 26 %.)
+
+ATAJO_LUGARES=True sobre VIGA_CORTA (la memoria "lo que alivia esta necesidad está para allá", sacada en el paso 4d porque no regalaba nada), 256 pares × 200 k: distancia al techo al dormirse 25,7 → 24,8 (z −0,5), bajo techo con lluvia igual, malestar +0,003 (z 1,6). **No vuelve: apagada.** Esa memoria anota donde hubo un alivio grande de golpe (recompensa > UMBRAL_RECUERDO), y el techo alivia de a poco: nunca queda anotado.
+
+**Sigue:** una memoria de lugares que aprenda de alivios lentos (el frío que no pasó bajo el techo), o refugios que se armen donde vive (decisión de diseño del mundo).
+**Corrección (2026-11-30):** la prueba de ATAJO_LUGARES de arriba no podía dar nada: UMBRAL_RECUERDO = 1e9 deja la memoria de lugares sin anotar nunca nada. No muestra que la memoria no sirva.
+
+### LUGAR_LENTO: memoria de lugares para alivios lentos (2026-11-30)
+
+Cada paso, cada necesidad que se acercó a su equilibrio le suma g × lo que mejoró al lugar donde está (con TOPE_LUGAR y el desvanecimiento de siempre; lo que queda bajo 0,05 se borra). No dice qué es un techo: anota dónde le fue mejor. Con ATAJO_LUGARES=True la propia ve "hacia el lugar recordado de mi foco" (átomo 43). Contra VIGA_CORTA sola, 256 pares × 200 k:
+
+| | g = 20 | g = 100 |
+|---|---|---|
+| al dormirse, techo más cercano | 25,7 → 27,8 (z 1,2) | 25,7 → 28,4 (z 1,4) |
+| con lluvia, bajo techo | 0,009 → 0,012 % | 0,009 → 0,009 % |
+| con lluvia, frío | 36,4 → 36,2 % | 36,4 → 36,3 % |
+| % sed | −0,5 (z −1,0) | −1,2 (z −2,3) |
+| heridas | +2,0 (z 2,2) | +2,8 (z 2,9) |
+| malestar | −0,001 (z −0,7) | −0,002 (z −0,9) |
+
+No vuelve al techo. Lo que la memoria aprende es el agua, que alivia mucho más seguido; el techo alivia poco y rara vez frente a todo lo demás. **Apagada.**
+
+**Cierre de esta vuelta del refugio:** la cadena se corta en tres lugares a la vez: dos soportes (VIGA_CORTA lo arregla), volver al techo (ninguna memoria lo logra) y que el techo pese frente al resto de las necesidades. Lo más directo que queda es del mundo: que los objetos (y por tanto el techo) estén donde vive, o que la lluvia pese más. Decisión de diseño.
+### El mundo para el refugio: más objetos, lluvia más fría (2026-11-30)
+
+Perillas que ya existían, contra VIGA_CORTA sola, 256 pares × 200 k:
+
+| | objetos ×3 (300 / 500) | FRIO_LLUVIA 0,2 → 0,4 | las dos |
+|---|---|---|---|
+| vigas por vida | 1,1 → 3,6 (z 15) | igual | 1,1 → 3,6 |
+| % duerme refugio armado | 0,11 → 0,68 (z 20) | igual | 0,11 → 0,75 |
+| con lluvia, bajo techo | 0,009 → 0,067 % (z 5,8) | 0,009 → 0,017 % | 0,009 → 0,079 % |
+| al dormirse, techo más cercano | 26 → 32 celdas | 26 → 25 | 26 → 31 |
+| con lluvia, frío | igual | 36 → 58 % | 36 → 58 % |
+| malestar | +0,006 (z 2,9) | +0,009 (z 4,4) | +0,014 (z 6,5) |
+| % hambre | +1,0 (z 2,4) | igual | +0,8 |
+
+Con más objetos arma y usa más refugios (×6), pero por encontrárselos más, no por buscarlos: el techo más cercano al dormirse queda **más lejos** (26 → 32), y sigue siendo menos de 1 noche de cada 100. Una lluvia más fría no la manda a buscar techo: solo pasa más frío. **No se cambia el mundo.** Para que el refugio sea parte de su vida falta que lo busque cuando lo necesita, y eso no lo dio ninguna de las memorias ni de las llaves probadas.

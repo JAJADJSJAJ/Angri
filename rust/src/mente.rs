@@ -511,6 +511,19 @@ impl Ganglios {
         (base * c.aprende_minimo).max(base / (1.0 + exp as f64 / c.calma).sqrt())
     }
 
+    /// (LUGAR_LENTO) cada necesidad que se acercó a su equilibrio en este paso le suma g × lo que mejoró al
+    /// lugar donde está: los alivios lentos (el calor que se sostiene bajo un techo) también quedan anotados
+    pub fn anotar_lento(&mut self, antes: &[f64; 7], cuerpo: &[f64; 7], ncuerpo: usize, pos: (i64, i64), c: &Config) {
+        for k in 0..ncuerpo.min(self.lugares.len()) {
+            let d = (antes[k] - c.equilibrio[k]).abs() - (cuerpo[k] - c.equilibrio[k]).abs();
+            if d > 0.0 {
+                let l = &mut self.lugares[k];
+                let f = c.tope_lugar.min(l.get(pos).unwrap_or(0.0) + c.lugar_lento * d);
+                l.poner(pos, f);
+            }
+        }
+    }
+
     fn recuerdo(&self, n: usize, pos: (i64, i64)) -> usize {
         let (mut mejor, mut valor) = (4, 0.0);
         let (x, y) = pos;
