@@ -2489,3 +2489,19 @@ Como TECHO_RECUERDO, pero recuerda todos los techos donde estuvo (hasta 32); si 
 | % hambre / crudas < 0,15 | +0,1 / +0,3 (z 2,2) | +0,5 (z 2,1) / +0,8 (z 2,7) |
 
 Vuelve al techo más que con TECHO_RECUERDO (con objetos ×3, +70 % de tiempo bajo techo y bajo techo con lluvia), y el frío con lluvia baja apenas, pero el viaje le cuesta comida: el malestar sube. **Apagada.** El techo sigue pesando menos que lo que pierde por ir hasta él: un refugio sirve si está donde vive, no a 30 celdas.
+
+### HOGAR: rumbo a su zona (2026-11-30)
+
+Su zona es un promedio lento de por dónde anda (se corre `HOGAR` × la distancia cada tick); a más de 3 celdas la propia siente en cada movimiento "este va hacia mi zona" (átomo de movimiento 32). La idea: con "llevo algo" y "voy hacia mi zona" podría aprender sola a techar donde vive. Con objetos ×3 y VIGA_CORTA, 256 pares × 200 k (Actions 46478524245, 46478544875):
+
+| | HOGAR = 0,001 | HOGAR = 0,0001 |
+|---|---|---|
+| vigas / techo final | +0,2 / +0,4 (z 1) | igual |
+| % duerme techo | 0,080 → 0,052 (z −1,6) | 0,080 → 0,042 (z −2,2) |
+| % duerme refugio armado | igual | 0,74 → 0,65 (z −2,2) |
+| al dormirse, techo más cercano | 31 → 33 | igual |
+| % sed | +2,5 (z 4,9) | +1,1 (z 2,1) |
+| crudas < 0,15 | +1,3 (z 2,5) | +1,3 (z 2,6) |
+| malestar | +0,004 (z 1,8) | +0,005 (z 2,5) |
+
+No techa donde vive y duerme menos bajo techo; el tirón hacia la zona la aleja del agua (sed +2,5). **Apagada.**
