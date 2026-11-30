@@ -396,7 +396,7 @@ impl Angri {
             APILAR => match self.lleva.take() {
                 Some(o) => {
                     let (dx, dy) = MOVIMIENTOS[self.mira];
-                    b.poner(x + dx, y + dy, o, self.mira)
+                    b.poner_con(x + dx, y + dy, o, self.mira, if c.viga_corta { 2 } else { 3 })
                 }
                 None => Hecho::Nada,
             },

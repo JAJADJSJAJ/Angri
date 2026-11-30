@@ -139,6 +139,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut mord_acerca, mut mord_igual, mut mord_aleja) = (0i64, 0i64, 0i64);
     let mut mord_acc = [0i64; 12]; // 0-3 moverse (11 = chocó), 4 quedarse, 5.. manos
     let mut acc_prev = 4usize;
+    let mut vg = [0i64; 8];
     // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
     let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
     for t in 0..ticks {
@@ -186,6 +187,41 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                         mord_acc[if acc_prev < 4 && (x0, y0) == p0 { 11 } else { acc_prev.min(10) }] += 1;
                         mord_visto_escape += (escape && (visto || olido)) as i64;
                     }
+                }
+            }
+            // (dg viga) la cadena del techo: lleva algo largo, mira a algo alto, la punta también apoya, intenta
+            if c.objetos && a.despierto {
+                if let Some(o) = a.lleva.filter(|o| o.largo >= 3) {
+                    vg[0] += 1;
+                    let (dx, dy) = MOVIMIENTOS[a.mira];
+                    let (fx, fy) = (a.x + dx, a.y + dy);
+                    let l = o.largo as i64;
+                    let frente = b.altura(fx, fy) >= 2 && b.altura(fx, fy) < 9;
+                    let punta = b.altura(fx + dx * (l - 1), fy + dy * (l - 1)) >= 2;
+                    vg[1] += frente as i64;
+                    vg[2] += (frente && punta) as i64;
+                    vg[3] += (a.mente.a == crate::mente::APILAR) as i64;
+                    // ¿en alguna de las 4 direcciones se podría (girando)?
+                    vg[4] += MOVIMIENTOS[..4].iter().any(|&(dx, dy)| {
+                        let (fx, fy) = (a.x + dx, a.y + dy);
+                        let h = b.altura(fx, fy);
+                        h >= 2 && h < 9 && b.altura(fx + dx * (l - 1), fy + dy * (l - 1)) >= 2
+                    }) as i64;
+                }
+                if t % 1000 == 0 {
+                    // en el mundo: objetos largos tirados, y pilas de 2+ con otro soporte alto a 2 celdas en línea
+                    let (w, h) = a.mundo.ancho_alto();
+                    for y in 0..h {
+                        for x in 0..w {
+                            let i = (y * w + x) as usize;
+                            vg[5] += b.pilas[i].iter().filter(|o| o.largo >= 3 && o.eje == 0).count() as i64;
+                            if b.pilas[i].len() >= 2 {
+                                vg[6] += [(2i64, 0i64), (0, 2)].iter()
+                                    .any(|&(dx, dy)| { let hh = b.altura(x + dx, y + dy); hh >= 2 && hh < 9 }) as i64;
+                            }
+                        }
+                    }
+                    vg[7] += 1;
                 }
             }
             mord_prev = Some(((x0, y0), b.predador, b.harto == 0, b.noche(c), a.despierto));
@@ -520,6 +556,13 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             f(&format!("dg lado{} p quedarse", k + 1), num(lado_q[k] / lado_n[k].max(1) as f64));
             f(&format!("dg lado{} p alejarse", k + 1), num(lado_h[k] / lado_n[k].max(1) as f64));
         }
+        f("dg viga ticks lleva largo", vg[0].to_string());
+        f("dg viga % mira alto", pm(vg[1], vg[0]));
+        f("dg viga % se podia", pm(vg[2], vg[0]));
+        f("dg viga % se podia girando", pm(vg[4], vg[0]));
+        f("dg viga % apila con largo", pm(vg[3], vg[0]));
+        f("dg viga largos tirados", num(vg[5] as f64 / vg[7].max(1) as f64));
+        f("dg viga pares de soportes", num(vg[6] as f64 / vg[7].max(1) as f64));
         f("dg mord desp dist", num(mord_d as f64 / mord_desp.max(1) as f64));
         f("dg % bolsillo", num((100 * bol_t) as f64 / tk));
             f("dg % encierro espina", num((100 * enc15_t) as f64 / tk));

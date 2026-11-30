@@ -1029,6 +1029,11 @@ impl Bosque {
     /// pone `o` arriba de la pila de (x, y). Con `dir` < 4 lo apoya mirando hacia ahí
     /// (si es largo y queda alto, es una viga).
     pub fn poner(&mut self, x: i64, y: i64, o: Objeto, dir: usize) -> Hecho {
+        self.poner_con(x, y, o, dir, 3)
+    }
+
+    /// (VIGA_CORTA) como `poner`, con el largo mínimo de una viga (2: una tabla apoyada en algo alto, un solo soporte)
+    pub fn poner_con(&mut self, x: i64, y: i64, o: Objeto, dir: usize, largo_viga: u8) -> Hecho {
         if !self.dentro(x, y) {
             return self.caer(x - DIRS[dir].0, y - DIRS[dir].1, o);
         }
@@ -1043,7 +1048,7 @@ impl Bosque {
         }
         let mut o = Objeto { eje: 0, ..o };
         let mut hecho = if dir < 4 { Hecho::Apila } else { Hecho::Suelta };
-        if dir < 4 && self.altura(x, y) >= 2 && o.largo >= 3 {
+        if dir < 4 && self.altura(x, y) >= 2 && o.largo >= largo_viga {
             o.eje = dir as u8 + 1;
             let k = self.pilas[i].len() as i64;
             if self.apoyada(x, y, k, &o) {

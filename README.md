@@ -2349,3 +2349,19 @@ El mismo diagnóstico sobre la mano, 24 vidas × 1 M:
 | se quedó en la mordida (despierta) | 52 % | 39 % | 35 % |
 
 La mano recibe tantas mordidas como la propia, y con el predador al lado se aleja **menos**. Su mordidas/1k pred<=2 más bajo viene de que pasa 2,5–4 veces más tiempo cerca del predador: el divisor crece, no la esquiva. La propia mantiene más distancia y se lo cruza menos. **"La mano esquiva mejor" (65 contra 20 por mil, etapa 14) era un artefacto de la métrica**; para comparar mentes hay que mirar mordidas por vida. No hay rasgo de la mano que copiar. Ninguna de las dos aprende a alejarse cuando ya lo tiene al lado.
+### Dónde se corta la cadena del techo (dg viga) y VIGA_CORTA (2026-11-30)
+
+Diagnóstico (solo mira), 24 vidas × 1 M: lleva algo largo (largo ≥ 3) unos 3.300 ticks por vida, pero solo en el 0,27 % de esos ticks está mirando a algo alto con la punta también apoyada (0,5 % si cuenta girar): ~9 ticks por vida. En el mundo hay en promedio **0,28 pares** de soportes altos a 2 celdas en línea; apila ~1.500 veces por vida, pero arma pilas sueltas de 1. **El cuello son los dos soportes**, no la pieza ni la acción. (dg viga % apila con largo sale 0 porque se mide después del tick, cuando ya la soltó: métrica rota, no usar.)
+
+VIGA_CORTA (física del mundo): una pieza de largo 2 apoyada en algo alto (pila de 2 o roca) queda como techo de 2 celdas, con un solo soporte; hoy la viga pide largo ≥ 3 y por eso siempre dos soportes. 256 pares × 200 k:
+
+| | VIGA_CORTA | VIGA_CORTA + SUENO_CUENTA=10 |
+|---|---|---|
+| vigas por vida | 0,44 → 1,06 (z 10,2) | 0,44 → 1,05 (z 7,6) |
+| techo final | 1,5 → 2,6 (z 7,7) | 1,5 → 2,6 (z 4,9) |
+| % duerme techo | 0,001 → 0,012 (z 2,2) | 0,001 → 0,013 (z 2,7) |
+| % duerme refugio armado | 0,094 → 0,110 (z 2,0) | 0,094 → 0,150 (z 3,5) |
+| malestar | +0,001 (z 2,0) | +0,002 (z 0,9) |
+| comidas | −1 | −20 (z −2,5) |
+
+Techa más del doble, pero sigue durmiendo bajo techo en 1 de cada 8.000 noches y el malestar no mejora: **apagadas**. Con un soporte la viga deja de ser el cuello; lo que falta ahora es que le sirva: casi nunca está bajo su techo cuando duerme ni cuando llueve.
