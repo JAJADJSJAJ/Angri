@@ -2645,3 +2645,26 @@ ayuda que baja también le deja menos práctica. Sospecha (sin medir): la mente 
 (unidades del banco y pesos con "me acerco al mayor" / "voy para donde fue") y cuando él falta esas
 piezas no sirven y tardan en reciclarse. Lo próximo sería que lo vivido al seguirlo quede en sus átomos
 propios de comida y lugar, no en los del mayor.
+
+### Diagnóstico: ¿la mente se arma alrededor del mayor? (2026-12-01)
+
+`dg mayor` (solo con `MAYOR_HASTA`): unidades del banco con "me acerco al mayor" o "voy para donde fue",
+qué % del |w| del banco se llevan y el peso de los dos átomos solos, al irse el mayor (tick 300.000) y al
+final (500.000). 128 pares, misma prueba que `MAYOR_HASTA` (run 46570205418):
+
+| | al irse | al final (sola hace 200.000) |
+|---|---|---|
+| unidades del banco con átomos del mayor | 504 de 4.096 (12 %) | 183 (4,5 %) |
+| % del \|w\| del banco | 16,7 % | 11,9 % |
+| \|w\| "me acerco al mayor" / "voy para donde fue" | 0,22 / 0,17 | igual (congelados) |
+
+**Sí: la mente se arma alrededor de él**, y es una de las piezas que más pesa (los dos átomos solos pesan
+~5 veces el átomo promedio, 0,047). Cuando se va, se recicla despacio: 200.000 ticks después quedan 183
+unidades que ya no se pueden prender, y que siguen llevándose el 12 % del peso del banco.
+
+Pero ojo con la conclusión: una unidad que no se prende **no vota**, así que esas 183 no le tuercen las
+decisiones; solo ocupan lugar (4,5 % del banco). Eso parece poco para explicar +1,1 a +1,8 puntos de
+hambre. Lo más probable es que el daño esté en lo que **no** aprendió: mientras lo seguía, el 12–17 % de
+la mente y el crédito de cada comida se iban a "seguí al mayor" en vez de a sus átomos de comida y lugar.
+Para probarlo: reciclar las unidades del mayor apenas se va (si no cambia nada, el daño no es el lugar
+ocupado) y mirar el peso de los átomos de comida al irse contra la que nunca lo tuvo.
