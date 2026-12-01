@@ -2749,3 +2749,22 @@ porque mientras lo seguía sus átomos de comida aprendieron 17 % menos. Probado
 golpe o de a poco (`MAYOR_RETIRA`), reciclar lo armado alrededor de él (`MAYOR_RECICLA`), crédito por
 unidad (`CREDITO_PROPIO`, heridas +31 %). El mayor que lleva al techo (`MAYOR_TECHO`) o huye del predador
 (`MAYOR_HUYE`) no sirvió. Todo queda apagado por defecto; el mundo no cambia.
+
+## Etapa 16, paso 1: el visor como chat con Fran (2026-12-01)
+
+Con `angri vivir --fran` Fran pasa a ser el maestro:
+
+- **El maestro automático se calla** (`MAESTRO_CALLADO`, lo prende `--fran`; en `comparar` está apagado
+  y la vida no cambia). Lo que Angri oye, lo oye de Fran.
+- **Arreglo:** hasta ahora las frases de Fran no le enseñaban nada. El oído aprende el significado viendo
+  dónde aparece la cosa de la frase, y las de Fran llegaban sin cosa. Ahora si Fran dice "comida norte",
+  la cosa es la comida (como con el maestro automático: el maestro sabe de qué habla; Angri no).
+- **El visor como chat:** los botones son las 8 palabras en español ("comida", "cama", "novedad",
+  "norte", "sur", "este", "oeste", "che"), según el significado de esa vida, y abajo está **lo que
+  entiende**: para cada palabra, la dirección que cree que dice, con qué probabilidad (azar = 25 %) y
+  cuántas veces la verificó, más su confianza en lo que le dicen.
+
+Probado a mano en el visor (bosque con objetos, 20 ticks/s): con 25 frases verdaderas de "comida +
+dirección", en ~2.000 ticks "oeste", "este" y "norte" ya apuntaban a su dirección (0,33 contra 0,25).
+Las palabras de cosa también juntan una dirección (es cómo funciona el oído desde la etapa 6: cada palabra
+de la frase aprende hacia dónde apareció la cosa). No se mide con `comparar`: Fran no está en esas vidas.

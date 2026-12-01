@@ -34,6 +34,23 @@ impl Maestro {
         }
     }
 
+    /// (etapa 16) el nombre en español de cada palabra (por índice), según lo que significa para este maestro
+    pub fn nombres(&self) -> [&'static str; N_PALABRAS] {
+        let mut n = ["che"; N_PALABRAS];
+        for (i, &p) in self.palabra_dir.iter().enumerate() {
+            n[p] = ["norte", "sur", "oeste", "este"][i];
+        }
+        for (i, &p) in self.palabra_cosa.iter().enumerate() {
+            n[p] = ["comida", "cama", "novedad"][i];
+        }
+        n
+    }
+
+    /// (etapa 16) de qué cosa habla una frase de Fran: la de su palabra de cosa (255 = de ninguna)
+    pub fn objetivo_de(&self, frase: &[usize; 2]) -> u8 {
+        frase.iter().find_map(|p| self.palabra_cosa.iter().position(|q| q == p).map(|i| COSAS[i])).unwrap_or(255)
+    }
+
     /// Prueba del ego: las palabras de dirección pasan a significar otra cosa.
     pub fn cambiar_significados(&mut self) {
         let p = self.palabra_dir;

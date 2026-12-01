@@ -157,7 +157,8 @@ impl Angri {
                 None => self.cuerpo.necesidad_urgente(c),
             };
             self.oido.pasar();
-            if let Some(m) = &mut self.maestro {
+            // (MAESTRO_CALLADO, etapa 16: `vivir --fran`) el maestro automático no habla: el maestro es Fran
+            if let (false, Some(m)) = (c.maestro_callado, &mut self.maestro) {
                 if c.cambio_significado != 0 && self.edad == c.cambio_significado {
                     m.cambiar_significados();
                     self.oido.indice_cambio = Some(self.oido.aciertos.len());

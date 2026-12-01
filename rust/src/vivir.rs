@@ -163,7 +163,7 @@ pub fn vivir(args: &[String]) {
     }
     std::fs::create_dir_all(&carpeta).expect("no puedo crear la carpeta");
     let archivo_config = carpeta.join("config.txt");
-    let c = match std::fs::read_to_string(&archivo_config) {
+    let mut c = match std::fs::read_to_string(&archivo_config) {
         Ok(t) => {
             if !ajustes.is_empty() || archivo_base.is_some() {
                 eprintln!("AVISO: ya hay {} (la vida sigue con esa config); ignoro --mundo/--config/ajustes.",
@@ -218,11 +218,15 @@ pub fn vivir(args: &[String]) {
     let mut proxima_foto = std::time::Instant::now();
     let pausa = std::time::Duration::from_secs_f64(1.0 / c.ticks_por_segundo.max(1) as f64);
     // (avatar de Fran) arranca al lado de Angri; con --ritmo N la vida va a N ticks por segundo
+    // (etapa 16) con Fran, el maestro automático se calla: lo que oye, lo oye de Fran
+    if con_fran {
+        c.maestro_callado = true;
+    }
     let mut fran = if con_fran { Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0 }) } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
     let escribir_foto = |a: &Angri, fran: &Option<Fran>| match fran {
-        Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&foto::foto(a, &c))),
+        Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&foto::foto(a, &c), a)),
         None => foto::escribir(a, &c, &archivo_foto),
     };
     while ticks.map_or(true, |t| hechos < t) && !PARAR.load(Ordering::SeqCst) {
@@ -417,7 +421,9 @@ impl Fran {
                     if let (Ok(p1), Ok(p2)) = (p1.parse::<usize>(), p2.parse::<usize>()) {
                         let cerca = (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A;
                         if p1 < n && p2 < n && cerca && a.despierto {
-                            a.oido.oir(Some([p1, p2]), (a.x, a.y), 255, c);
+                            // de qué cosa habla (si dijo "comida", la comida): con eso el oído aprende dónde apareció
+                            let objetivo = a.maestro.as_ref().map_or(255, |m| m.objetivo_de(&[p1, p2]));
+                            a.oido.oir(Some([p1, p2]), (a.x, a.y), objetivo, c);
                             self.dichas += 1;
                         }
                     }
@@ -428,9 +434,21 @@ impl Fran {
     }
 
     /// agrega "fran" a la foto (sin tocar foto.rs, así las fotos de siempre no cambian)
-    pub fn en_foto(&self, foto: &str) -> String {
+    /// (etapa 16) también: el nombre de cada palabra y su "diccionario" (qué dirección cree Angri que dice,
+    /// con qué probabilidad, cuántas veces la verificó)
+    pub fn en_foto(&self, foto: &str, a: &Angri) -> String {
+        let nombres: Vec<String> = match &a.maestro {
+            Some(m) => m.nombres().iter().map(|n| format!("\"{n}\"")).collect(),
+            None => vec![],
+        };
+        let dicc: Vec<String> = (0..crate::lenguaje::N_PALABRAS).map(|p| {
+            let s = &a.oido.sentido[p];
+            let d = crate::lenguaje::argmax4(s);
+            format!("[{},{:.3},{}]", d, s[d], a.oido.veces[p])
+        }).collect();
         match foto.rfind('}') {
-            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{}}}", &foto[..i], self.x, self.y, self.dichas, self.dadas),
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3}}}",
+                               &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza),
             None => foto.to_string(),
         }
     }
