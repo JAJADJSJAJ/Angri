@@ -2626,3 +2626,22 @@ dos semillas (runs 46542016723 y 46542030876):
 dónde está la comida: los 300.000 ticks que la llevó fueron ticks que no practicó buscar sola. Para que la
 imitación enseñe hace falta otra cosa: que lo que hace al seguirlo le quede en los átomos propios (por
 ejemplo, que el mayor la ayude cada vez menos, o que aprenda de lo que encuentra y no de quién la llevó).
+
+### MAYOR_RETIRA: la ayuda se retira de a poco (2026-11-30)
+
+Como un andamio: con `MAYOR_RETIRA = True` el mayor va hacia la comida con probabilidad 1 − t/`MAYOR_HASTA`
+(al nacer siempre, cerca del tick 300.000 casi nunca: camina al azar) y después se va. Misma prueba que
+`MAYOR_HASTA`, 256 pares × 500.000 ticks, dos semillas (runs 46563245566 y 46563258189):
+
+| métrica | nunca lo tuvo | tanda 1 | tanda 2 |
+|---|---|---|---|
+| % hambre (vida entera) | 13,7 / 13,6 | 13,3 (z −1,3) | 13,2 (z −1,1) |
+| **% hambre final (ya sola)** | 9,0 / 8,9 | **10,2 (z 2,4)** | **10,6 (z 2,8)** |
+| mal. final | 0,231 / 0,232 | 0,236 (z 2,3) | 0,238 (z 2,5) |
+
+**No arregla la dependencia: apagada.** Ya sola queda igual de mal que con el mayor que se va de golpe
+(+1,2 / +1,8 puntos), y mientras está ayuda menos. Así que el daño no es solo "no practicó buscar": la
+ayuda que baja también le deja menos práctica. Sospecha (sin medir): la mente se arma alrededor del mayor
+(unidades del banco y pesos con "me acerco al mayor" / "voy para donde fue") y cuando él falta esas
+piezas no sirven y tardan en reciclarse. Lo próximo sería que lo vivido al seguirlo quede en sus átomos
+propios de comida y lugar, no en los del mayor.
