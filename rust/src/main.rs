@@ -144,11 +144,14 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut techos, mut tc): (Vec<(i64, i64)>, [i64; 12]) = (vec![], [0; 12]);
     // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
     let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
-    let mut dg_mayor_antes: Option<[f64; 4]> = None; // (MAYOR_HASTA) foto de las unidades del mayor cuando se va
+    let mut dg_mayor_antes: Option<[f64; 5]> = None; // (MAYOR_HASTA) foto de las unidades del mayor cuando se va
     for t in 0..ticks {
         if c.mayor_hasta > 0 && t == c.mayor_hasta {
-            if let Some(p) = &a.mente.propia {
+            if let Some(p) = &mut a.mente.propia {
                 dg_mayor_antes = Some(dg_mayor(p));
+                if c.mayor_recicla {
+                    p.reciclar_con(&[(propia::N_ESTADO + 33) as u16, (propia::N_ESTADO + 34) as u16], c);
+                }
             }
         }
         a.evento = Evento::Nada;
@@ -674,8 +677,8 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         f("dg q energía", num(mm(qe)));
         if c.mayor_hasta > 0 {
             let ahora = dg_mayor(p);
-            let antes = dg_mayor_antes.unwrap_or([f64::NAN; 4]);
-            for (k, nombre) in ["n", "% |w| banco", "|w| acerco", "|w| fue"].iter().enumerate() {
+            let antes = dg_mayor_antes.unwrap_or([f64::NAN; 5]);
+            for (k, nombre) in ["n", "% |w| banco", "|w| acerco", "|w| fue", "|w| comida"].iter().enumerate() {
                 f(&format!("dg mayor {nombre} al irse"), num(antes[k]));
                 f(&format!("dg mayor {nombre} final"), num(ahora[k]));
             }
@@ -728,7 +731,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
 /// (diagnóstico de la etapa 15) cuánto de la mente propia está armado alrededor del mayor: unidades del banco
 /// con "me acerco al mayor" o "voy para donde fue", qué % del |w| del banco se llevan, y el peso de los dos
 /// átomos solos
-fn dg_mayor(p: &propia::Propia) -> [f64; 4] {
+fn dg_mayor(p: &propia::Propia) -> [f64; 5] {
     let (a1, a2) = ((propia::N_ESTADO + 33) as u16, (propia::N_ESTADO + 34) as u16);
     let banco = &p.unidades[propia::N_ATOMOS..];
     let wabs = |u: &propia::Unidad| if u.mover { u.w[0].abs() } else { u.w.iter().map(|x| x.abs()).sum::<f64>() / NACC as f64 };
@@ -741,7 +744,11 @@ fn dg_mayor(p: &propia::Propia) -> [f64; 4] {
             wm += w;
         }
     }
-    [n, 100.0 * wm / wt.max(1e-12), p.unidades[a1 as usize].w[0].abs(), p.unidades[a2 as usize].w[0].abs()]
+    // |w| de los átomos de comida: "comida en el destino" y "me acerco a comida a distancia d" (d = 1..6)
+    let m = propia::N_ESTADO + COMIDA as usize;
+    let comida: f64 = std::iter::once(m).chain((0..6).map(|d| propia::N_ESTADO + 44 + COMIDA as usize * 6 + d))
+        .map(|u| p.unidades[u].w[0].abs()).sum::<f64>() / 7.0;
+    [n, 100.0 * wm / wt.max(1e-12), p.unidades[a1 as usize].w[0].abs(), p.unidades[a2 as usize].w[0].abs(), comida]
 }
 
 fn una_vida(semilla: u64, ticks: i64, c: &Config) -> String {
