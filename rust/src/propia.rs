@@ -905,10 +905,19 @@ impl Propia {
             } else {
                 // d log π(a) / d w: [a está entre los suyos] − Σ π de los suyos
                 let mut g = if a < 5 && m >> a & 1 == 1 { 1.0 } else { 0.0 };
+                if c.credito_propio {
+                    // (CREDITO_PROPIO, etapa 15) cada unidad aprende como si eligiera sola: resta lo que ELLA
+                    // sola haría (su peso en sus k movimientos, 0 en los demás), no lo que hizo la suma. Así una
+                    // que ya predice bien (el mayor) no deja sin crédito a las otras (la comida): sin bloqueo.
+                    let k = (m & 0x1F).count_ones() as f64;
+                    let ew = self.unidades[u].w[0].exp();
+                    g -= k * ew / (k * ew + (5.0 - k));
+                } else {
                 for b in 0..5 {
                     if m >> b & 1 == 1 {
                         g -= probs[b];
                     }
+                }
                 }
                 if self.choco {
                     if m >> 4 & 1 == 1 {
