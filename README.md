@@ -2694,3 +2694,35 @@ predice la comida, la segunda no aprende.
 Lo que sigue: que seguirlo no le robe el crédito a lo que ve. Ideas (sin medir): que los átomos del mayor
 aprendan con un paso más chico, o que el crédito de cada movimiento se reparta entre los átomos activos
 sin que uno fuerte se lo lleve todo.
+
+### CREDITO_PROPIO: cada unidad aprende como si eligiera sola (2026-12-01)
+
+Para el bloqueo: en el actor de la propia, cada unidad de movimiento aprende con [a está entre los suyos]
+− Σ π de los suyos, donde π es la elección de **todas** juntas. Si una (el mayor) ya casi asegura el
+movimiento, a las demás (la comida) no les queda gradiente. Con `CREDITO_PROPIO` cada unidad de movimiento
+resta lo que **ella sola** haría (su peso en sus k movimientos, 0 en el resto): no hay bloqueo. Es un
+cambio general de la mente, así que se midió primero sin mayor.
+
+Sin mayor, 256 pares × 200.000 ticks, dos semillas (runs 46661774742 y 46661792138):
+
+| métrica | base | tanda 1 | tanda 2 |
+|---|---|---|---|
+| malestar | 0,293 | 0,288 (z −2,5) | 0,288 (z −2,8) |
+| % hambre | 19,3 / 19,2 | 18,1 (z −2,9) | 18,0 (z −2,9) |
+| comidas | 1144 / 1134 | 1101 (z −4,8) | 1108 (z −3,1) |
+| **heridas** | 34,3 / 34,1 | **44,8 (z 9,4)** | **44,9 (z 10,1)** |
+
+Con el mayor que se va (ambos brazos con la llave; run 46661810697, 256 × 500.000):
+
+| métrica | nunca lo tuvo | creció con el mayor |
+|---|---|---|
+| % hambre final (ya sola) | 10,9 | 13,2 (z 3,4) |
+| \|w\| comida al irse | 0,090 | 0,083 (−8 %, z −2,3; antes −17 %) |
+| % hambre (vida entera) | 13,4 | 13,2 (z −0,5; sin la llave el mayor bajaba 1,5–1,8) |
+
+**Apagada.** Sin mayor baja un poco el malestar pero con +31 % de heridas (z ~10): cada unidad aprende sola
+y ninguna "se calla" cuando otra ya decide, así que las que empujan hacia espinas no se corrigen entre
+sí. Con el mayor achica el bloqueo a la mitad (−8 % contra −17 % de peso de la comida), pero no arregla la
+dependencia (ya sola +2,3 puntos de hambre) y se pierde lo que el mayor ayudaba mientras estaba. El
+bloqueo del actor era parte de la historia, no toda: queda mirar el crítico (al predecir la comida por el
+camino del mayor achica el error de cada comida).
