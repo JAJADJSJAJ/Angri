@@ -804,7 +804,11 @@ impl Bosque {
         }
         let mut mejor = None;
         let mut d0 = c.mayor_olfato + 1;
-        for e in &self.comida {
+        // (MAYOR_RETIRA, con MAYOR_HASTA = T) va hacia la comida con probabilidad 1 − t/T: al nacer siempre,
+        // cerca de irse casi nunca (camina al azar). La ayuda se retira de a poco, como un andamio.
+        let ayuda = !(c.mayor_retira && c.mayor_hasta > 0)
+            || self.mrng.random() < 1.0 - self.tiempo as f64 / c.mayor_hasta as f64;
+        for e in self.comida.iter().filter(|_| ayuda) {
             let d = (e.0 .0 - x).abs() + (e.0 .1 - y).abs();
             if d < d0 {
                 d0 = d;
