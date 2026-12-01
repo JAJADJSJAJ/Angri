@@ -1022,6 +1022,19 @@ impl Propia {
         self.crecer(c);
     }
 
+    /// (MAYOR_RECICLA, prueba de la etapa 15) reinicia ya todas las unidades del banco que tienen alguno de
+    /// estos átomos; devuelve cuántas
+    pub fn reciclar_con(&mut self, atomos: &[u16], c: &Config) -> usize {
+        let us: Vec<usize> = (N_ATOMOS..self.unidades.len())
+            .filter(|&u| { let un = &self.unidades[u]; un.atomos[..un.k as usize].iter().any(|x| atomos.contains(x)) })
+            .collect();
+        for &u in &us {
+            self.nacer(u, c);
+            self.reiniciadas += 1;
+        }
+        us.len()
+    }
+
     /// nacen unidades nuevas (mientras haya lugar) y se reinician las que menos sirven
     fn crecer(&mut self, c: &Config) {
         if self.t < 500 {
