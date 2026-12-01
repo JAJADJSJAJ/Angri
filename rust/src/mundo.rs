@@ -749,6 +749,25 @@ impl Bosque {
         }
         let (x, y) = self.mayor;
         let lejos_de_angri = c.mayor_cerca > 0 && (angri.0 - x).abs() + (angri.1 - y).abs() > c.mayor_cerca;
+        // (MAYOR_HUYE = D) con el predador despierto a D pasos o menos, se aleja de él (eso primero: no espera)
+        let (px, py) = self.predador;
+        if c.mayor_huye > 0 && self.harto == 0 && (px - x).abs() + (py - y).abs() <= c.mayor_huye {
+            let d0 = (px - x).abs() + (py - y).abs();
+            let mut mejor_p = None;
+            let mut dm = d0;
+            for (k, p) in [(0i64, -1i64), (0, 1), (-1, 0), (1, 0)].iter().enumerate() {
+                let d = (px - x - p.0).abs() + (py - y - p.1).abs();
+                if d > dm && self.transitable(x + p.0, y + p.1) {
+                    dm = d;
+                    mejor_p = Some((*p, k));
+                }
+            }
+            if let Some((p, k)) = mejor_p {
+                self.mayor = (x + p.0, y + p.1);
+                self.mayor_dir = k as u8;
+            }
+            return;
+        }
         // (MAYOR_TECHO = R) con lluvia o de noche va al techo o la cueva más cercano a R pasos o menos y se
         // queda ahí; si Angri quedó lejos, la espera (la lleva, no se va solo)
         if c.mayor_techo > 0 && (self.lluvia != 0 || self.noche(c)) {
