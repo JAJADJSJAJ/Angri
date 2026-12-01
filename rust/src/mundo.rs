@@ -734,7 +734,13 @@ impl Bosque {
             self.mover_predador(angri, refugiado, c);
         }
         if c.mayor {
-            self.mover_mayor(angri, c);
+            if c.mayor_hasta > 0 && self.tiempo >= c.mayor_hasta {
+                // (MAYOR_HASTA = T) en el tick T el mayor se va para siempre: queda lejísimos, nadie lo oye
+                self.mayor = (-1_000_000, -1_000_000);
+                self.mayor_dir = 4;
+            } else {
+                self.mover_mayor(angri, c);
+            }
         }
     }
 
