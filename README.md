@@ -2668,3 +2668,29 @@ hambre. Lo más probable es que el daño esté en lo que **no** aprendió: mient
 la mente y el crédito de cada comida se iban a "seguí al mayor" en vez de a sus átomos de comida y lugar.
 Para probarlo: reciclar las unidades del mayor apenas se va (si no cambia nada, el daño no es el lugar
 ocupado) y mirar el peso de los átomos de comida al irse contra la que nunca lo tuvo.
+
+### MAYOR_RECICLA y el peso de la comida: dónde está el daño (2026-12-01)
+
+Dos pruebas a la vez, 256 pares × 500.000 ticks, dos semillas (runs 46650529341 y 46650546801), contra la
+que nunca tuvo mayor:
+
+1. **`MAYOR_RECICLA`**: cuando el mayor se va (tick 300.000) se reinician ya todas las unidades del banco
+   con sus átomos (~500). Ya sola: hambre final +1,7 / +1,6 puntos (z 3,7 / 2,7), igual que sin reciclar
+   (+1,1 a +1,8). **El lugar ocupado no es el problema**: apagada.
+2. **`dg mayor |w| comida`**: peso medio de los átomos de comida ("comida en el destino" y "me acerco a
+   comida a distancia d"):
+
+| | nunca lo tuvo | creció con el mayor |
+|---|---|---|
+| al irse el mayor | 0,101 / 0,104 | **0,084 / 0,084 (−17 %, z −7,5 / −7,6)** |
+| al final (sola hace 200.000) | 0,119 / 0,122 | 0,109 / 0,113 (−8 %, z −4,0 / −3,3) |
+
+**Confirmado: el daño está en lo que no aprendió.** Mientras lo seguía, el crédito de cada comida se lo
+llevaban "me acerco al mayor" y "voy para donde fue" (los dos pesan el doble que los de comida), y sus
+átomos de comida crecieron 17 % menos. Cuando él se va los recupera, pero despacio: 200.000 ticks después
+todavía le falta la mitad. Es el clásico efecto de "bloqueo" (Kamin, 1969): si ya hay una señal que
+predice la comida, la segunda no aprende.
+
+Lo que sigue: que seguirlo no le robe el crédito a lo que ve. Ideas (sin medir): que los átomos del mayor
+aprendan con un paso más chico, o que el crédito de cada movimiento se reparta entre los átomos activos
+sin que uno fuerte se lo lleve todo.
