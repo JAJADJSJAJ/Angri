@@ -144,6 +144,9 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut techos, mut tc): (Vec<(i64, i64)>, [i64; 12]) = (vec![], [0; 12]);
     // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
     let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
+    // (diagnóstico del crítico, etapa 15) sorpresa al comer: δ del tick en que come y del siguiente,
+    // [con el mayor (t < MAYOR_HASTA), ya sola (último 20 %)]
+    let (mut sorpresa, mut sorpresa_n, mut comio_antes) = ([0f64; 2], [0i64; 2], false);
     let mut dg_mayor_antes: Option<[f64; 5]> = None; // (MAYOR_HASTA) foto de las unidades del mayor cuando se va
     for t in 0..ticks {
         if c.mayor_hasta > 0 && t == c.mayor_hasta {
@@ -436,6 +439,19 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         }
         let m = a.malestar(c);
         malestar += m;
+        if c.mayor_hasta > 0 {
+            let tramo = if t < c.mayor_hasta { Some(0) } else if t >= corte { Some(1) } else { None };
+            let come = a.evento == Evento::Come;
+            if let Some(j) = tramo {
+                if come || comio_antes {
+                    sorpresa[j] += a.mente.dopamina;
+                }
+                if come {
+                    sorpresa_n[j] += 1;
+                }
+            }
+            comio_antes = come;
+        }
         if t >= corte {
             fin += m;
             fin_hambre += (a.cuerpo.v[ENERGIA] < 0.3) as i64;
@@ -515,6 +531,8 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     if c.mayor_hasta > 0 {
         f("% hambre final", num((100 * fin_hambre) as f64 / (ticks - corte) as f64));
         f("comidas final", fin_comidas.to_string());
+        f("dg sorpresa al comer con mayor", num(sorpresa[0] / sorpresa_n[0].max(1) as f64));
+        f("dg sorpresa al comer final", num(sorpresa[1] / sorpresa_n[1].max(1) as f64));
     }
     f("heridas", heridas.to_string());
     f("comidas", comidas.to_string());
