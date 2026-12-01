@@ -2604,3 +2604,25 @@ aprende "voy para donde fue el mayor", tendría que escapar antes. Medido contra
 sigue sin alejarse (≤ 0,6 %). Encuentros con el predador hay pocos (~11 mordidas por vida), y el mayor
 huyendo da un paso cada dos ticks: es una señal rara y llega tarde. Mismo límite que las siete llaves de
 las mordidas: poca experiencia.
+
+### MAYOR_HASTA: crecer con el mayor y después vivir sola (2026-11-30)
+
+¿Le enseña algo que dura, o solo la hace depender? Con `MAYOR_HASTA = 300000` el mayor (`MAYOR_CERCA=6`,
+`MAYOR_OLFATO=12`) la acompaña los primeros 300.000 ticks y después se va para siempre. Se mide el último
+20 % de una vida de 500.000 (ticks 400.000–500.000, sola hace 100.000) contra una que nunca lo tuvo.
+Métricas nuevas `% hambre final` y `comidas final` (solo salen con la llave). 256 pares × 500.000 ticks,
+dos semillas (runs 46542016723 y 46542030876):
+
+| métrica | nunca lo tuvo | tanda 1 | tanda 2 |
+|---|---|---|---|
+| % hambre (vida entera) | 13,7 / 13,6 | 11,9 (z −6,0) | 12,2 (z −4,5) |
+| **% hambre final (ya sola)** | 9,0 / 8,9 | **10,5 (z 3,0)** | **10,7 (z 3,1)** |
+| mal. final | 0,231 / 0,232 | 0,237 (z 2,7) | 0,238 (z 2,8) |
+| comidas final | 476 / 471 | 469 (z −1,5) | 467 (z −0,7) |
+| heridas | 63,0 / 63,8 | 64,9 (z 1,4) | 66,4 (z 2,1) |
+
+**Depende de él.** Mientras está, come mejor (en la vida entera tiene menos hambre); cuando se va, queda
+**peor** que la que nunca lo tuvo: +1,5 / +1,8 puntos de hambre. Lo que aprendió fue "seguí al mayor", no
+dónde está la comida: los 300.000 ticks que la llevó fueron ticks que no practicó buscar sola. Para que la
+imitación enseñe hace falta otra cosa: que lo que hace al seguirlo le quede en los átomos propios (por
+ejemplo, que el mayor la ayude cada vez menos, o que aprenda de lo que encuentra y no de quién la llevó).

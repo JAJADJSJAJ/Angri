@@ -81,6 +81,7 @@ fn bolsillo(b: &Bosque, x: i64, y: i64) -> Option<Vec<(i64, i64)>> {
 fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let mut a = Angri::new(semilla, c);
     let corte = (ticks as f64 * 0.8) as i64;
+    let (mut fin_hambre, mut fin_comidas) = (0i64, 0i64); // (MAYOR_HASTA) el último 20 %, para ver qué queda
     let (mut malestar, mut fin) = (0.0f64, 0.0f64);
     let (mut heridas, mut comidas, mut novedades, mut hambre, mut alto) = (0i64, 0i64, 0i64, 0i64, 0i64);
     let bosque = c.bosque;
@@ -428,6 +429,8 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         malestar += m;
         if t >= corte {
             fin += m;
+            fin_hambre += (a.cuerpo.v[ENERGIA] < 0.3) as i64;
+            fin_comidas += (a.evento == Evento::Come) as i64;
         }
         heridas += (a.evento == Evento::Lastima) as i64;
         comidas += (a.evento == Evento::Come) as i64;
@@ -500,6 +503,10 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let mut f = |k: &str, v: String| o.push((k.to_string(), v));
     f("malestar", num(malestar / tk));
     f("mal. final", num(fin / (ticks - corte) as f64));
+    if c.mayor_hasta > 0 {
+        f("% hambre final", num((100 * fin_hambre) as f64 / (ticks - corte) as f64));
+        f("comidas final", fin_comidas.to_string());
+    }
     f("heridas", heridas.to_string());
     f("comidas", comidas.to_string());
     f("novedades", novedades.to_string());
