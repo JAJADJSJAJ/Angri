@@ -144,7 +144,13 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut techos, mut tc): (Vec<(i64, i64)>, [i64; 12]) = (vec![], [0; 12]);
     // (dg lado) despierta con el predador al lado al elegir: p(quedarse), p(pasos que alejan), en cada mitad de la vida
     let (mut lado_n, mut lado_q, mut lado_h) = ([0i64; 2], [0f64; 2], [0f64; 2]);
+    let mut dg_mayor_antes: Option<[f64; 4]> = None; // (MAYOR_HASTA) foto de las unidades del mayor cuando se va
     for t in 0..ticks {
+        if c.mayor_hasta > 0 && t == c.mayor_hasta {
+            if let Some(p) = &a.mente.propia {
+                dg_mayor_antes = Some(dg_mayor(p));
+            }
+        }
         a.evento = Evento::Nada;
         let cambios = match &a.mundo { Mundo::G(g) => g.cambios, _ => 0 };
         let mut d0 = 99;
@@ -666,6 +672,14 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             p.unidades.iter().filter(|u| u.mover && u.k > 0).map(|u| u.q[0] - u.q[1]).collect()
         } else { qe };
         f("dg q energía", num(mm(qe)));
+        if c.mayor_hasta > 0 {
+            let ahora = dg_mayor(p);
+            let antes = dg_mayor_antes.unwrap_or([f64::NAN; 4]);
+            for (k, nombre) in ["n", "% |w| banco", "|w| acerco", "|w| fue"].iter().enumerate() {
+                f(&format!("dg mayor {nombre} al irse"), num(antes[k]));
+                f(&format!("dg mayor {nombre} final"), num(ahora[k]));
+            }
+        }
         let (vivas, mezclan) = p.resumen();
         f("unidades", vivas.to_string());
         f("mezclan", mezclan.to_string());
@@ -711,6 +725,25 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
 }
 
 /// Las métricas en JSON, una línea (el formato de siempre: lo usa la referencia).
+/// (diagnóstico de la etapa 15) cuánto de la mente propia está armado alrededor del mayor: unidades del banco
+/// con "me acerco al mayor" o "voy para donde fue", qué % del |w| del banco se llevan, y el peso de los dos
+/// átomos solos
+fn dg_mayor(p: &propia::Propia) -> [f64; 4] {
+    let (a1, a2) = ((propia::N_ESTADO + 33) as u16, (propia::N_ESTADO + 34) as u16);
+    let banco = &p.unidades[propia::N_ATOMOS..];
+    let wabs = |u: &propia::Unidad| if u.mover { u.w[0].abs() } else { u.w.iter().map(|x| x.abs()).sum::<f64>() / NACC as f64 };
+    let (mut n, mut wm, mut wt) = (0.0, 0.0, 0.0);
+    for u in banco.iter().filter(|u| u.k > 0) {
+        let w = wabs(u);
+        wt += w;
+        if u.atomos[..u.k as usize].iter().any(|&x| x == a1 || x == a2) {
+            n += 1.0;
+            wm += w;
+        }
+    }
+    [n, 100.0 * wm / wt.max(1e-12), p.unidades[a1 as usize].w[0].abs(), p.unidades[a2 as usize].w[0].abs()]
+}
+
 fn una_vida(semilla: u64, ticks: i64, c: &Config) -> String {
     // Las métricas del paso 0 (revisión del diseño) solo miran la vida: quedan fuera de la referencia
     // para que la huella de la vida siga siendo la misma.
