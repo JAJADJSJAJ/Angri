@@ -2726,3 +2726,26 @@ sí. Con el mayor achica el bloqueo a la mitad (−8 % contra −17 % de peso de
 dependencia (ya sola +2,3 puntos de hambre) y se pierde lo que el mayor ayudaba mientras estaba. El
 bloqueo del actor era parte de la historia, no toda: queda mirar el crítico (al predecir la comida por el
 camino del mayor achica el error de cada comida).
+
+### Diagnóstico del crítico y cierre de la etapa 15 (2026-12-01)
+
+`dg sorpresa al comer` (solo con `MAYOR_HASTA`): δ medio del tick en que come y del siguiente, con el
+mayor (t < 300.000) y ya sola (último 20 %). 256 pares × 500.000 ticks (run 46667437655):
+
+| | nunca lo tuvo | creció con el mayor |
+|---|---|---|
+| sorpresa al comer, con el mayor | 0,195 | 0,205 (z 1,7) |
+| sorpresa al comer, ya sola | 0,256 | 0,259 (z 0,3) |
+
+**El crítico no es:** la comida la sorprende igual (o algo más) con el mayor. El crédito llega igual de
+grande; lo que pasa es que en el actor se lo quedan los átomos del mayor (bloqueo por saturación de la
+política, ver `CREDITO_PROPIO`), y la regla que lo produce es la misma que frena a las señales que
+empujan hacia las espinas.
+
+**Cierre de la etapa 15 (imitación):** Angri imita sin que nadie le diga que sirve. Con un mayor cerca
+que huele comida más lejos (`MAYOR_CERCA`) aprende a seguirlo y come mejor (hambre −4,5 puntos, z −11).
+Pero **no aprende de él**: cuando se va, queda peor que la que nunca lo tuvo (+1,5 puntos de hambre),
+porque mientras lo seguía sus átomos de comida aprendieron 17 % menos. Probado y apagado: que se vaya de
+golpe o de a poco (`MAYOR_RETIRA`), reciclar lo armado alrededor de él (`MAYOR_RECICLA`), crédito por
+unidad (`CREDITO_PROPIO`, heridas +31 %). El mayor que lleva al techo (`MAYOR_TECHO`) o huye del predador
+(`MAYOR_HUYE`) no sirvió. Todo queda apagado por defecto; el mundo no cambia.
