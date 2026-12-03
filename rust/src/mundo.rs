@@ -321,7 +321,7 @@ impl Bosque {
         };
         b.generar(c);
         if c.objetos {
-            for _ in 0..c.objetos_iniciales {
+            for _ in 0..c.objetos_iniciales * b.escala() {
                 b.nuevo_objeto();
             }
         }
@@ -329,6 +329,12 @@ impl Bosque {
             b.mayor = b.inicio;
         }
         b
+    }
+
+    /// (mundo grande) cuántas veces más grande que el de 64×64: todo lo que hay se multiplica por esto
+    /// (1 en 64×64 o menos: ahí el mundo queda igual, bit a bit)
+    pub fn escala(&self) -> i64 {
+        ((self.w * self.h) as f64 / 4096.0).round().max(1.0) as i64
     }
 
     #[inline]
@@ -360,7 +366,14 @@ impl Bosque {
                 }
             }
         }
-        for &(cx, cy, rr, n) in &[(6i64, 6i64, 6i64, 2i64), (x0 + 12, h - 12, 3, 1)] {
+        let k = self.escala();
+        let mut rocas = vec![(6i64, 6i64, 6i64, 2i64), (x0 + 12, h - 12, 3, 1)];
+        // (mundo grande) más rocas con cuevas, en lugares al azar
+        for j in 0..2 * (k - 1) {
+            let (cx, cy) = (self.rng.randrange(6, w - 6), self.rng.randrange(6, h - 6));
+            rocas.push(if j % 2 == 0 { (cx, cy, 6, 2) } else { (cx, cy, 3, 1) });
+        }
+        for &(cx, cy, rr, n) in &rocas {
             for y in (cy - rr).max(0)..(cy + rr + 1).min(h) {
                 for x in (cx - rr).max(0)..(cx + rr + 1).min(w) {
                     let i = self.i(x, y);
@@ -392,7 +405,7 @@ impl Bosque {
                 }
             }
         }
-        for _ in 0..6 {
+        for _ in 0..6 * k {
             let (mut cx, mut cy) = (0, 0);
             for _ in 0..50 {
                 cx = self.rng.randrange(4, x0 - 4);
@@ -426,7 +439,7 @@ impl Bosque {
                 };
             }
         }
-        for k in 0..(c.charcos.max(0) as usize).min(self.claros.len()) {
+        for k in 0..((c.charcos.max(0) * k) as usize).min(self.claros.len()) {
             let (cx, cy) = self.claros[k];
             let i = self.i(cx, cy);
             self.g[i] = AGUA;
@@ -443,12 +456,12 @@ impl Bosque {
             v
         };
         let bosque = celdas(self, Z_BOSQUE);
-        self.arboles[FRUTA as usize] = self.rng.sample(&bosque, 10);
-        self.arboles[NUEZ as usize] = self.rng.sample(&bosque, 8);
+        self.arboles[FRUTA as usize] = self.rng.sample(&bosque, (10 * k as usize).min(bosque.len()));
+        self.arboles[NUEZ as usize] = self.rng.sample(&bosque, (8 * k as usize).min(bosque.len()));
         self.arboles[BAYA as usize] = self.claros.clone();
         let llanura = celdas(self, Z_LLANURA);
-        self.arboles[RAIZ as usize] = self.rng.sample(&llanura, 8);
-        for _ in 0..45 {
+        self.arboles[RAIZ as usize] = self.rng.sample(&llanura, (8 * k as usize).min(llanura.len()));
+        for _ in 0..45 * k {
             let (fx, fy) = if self.rng.random() < 0.5 {
                 let a = &self.arboles[FRUTA as usize];
                 a[self.rng.indice(a.len())]
@@ -462,11 +475,11 @@ impl Bosque {
                 self.g[i] = PELIGRO;
             }
         }
-        for _ in 0..c.novedades_iniciales {
+        for _ in 0..c.novedades_iniciales * k {
             self.novedad();
         }
         for tipo in 0..4u8 {
-            let n = (TOPE[tipo as usize] as f64 * c.abundancia) as i64 / 2;
+            let n = (TOPE[tipo as usize] as f64 * c.abundancia) as i64 * k / 2;
             for _ in 0..n {
                 self.brotar(tipo, true, c);
             }
@@ -504,7 +517,7 @@ impl Bosque {
             return;
         }
         let cuantas = self.comida.iter().filter(|e| e.1 == tipo).count() as f64;
-        if cuantas >= TOPE[tipo as usize] as f64 * c.abundancia {
+        if cuantas >= TOPE[tipo as usize] as f64 * c.abundancia * self.escala() as f64 {
             return;
         }
         let a = &self.arboles[tipo as usize];
@@ -695,18 +708,23 @@ impl Bosque {
                 self.crecer(false, c);
             }
         }
-        if self.rng.random() < c.prob_brote {
-            let mut t = self.rng.choice(&[FRUTA, FRUTA, BAYA, NUEZ, RAIZ]);
-            // (revisión, paso 3a) en invierno el brote de fruta o baya no se pierde: va a nueces o raíces
-            if c.invierno == 1 && !da(t, self.estacion(c)) {
-                t = self.rng.choice(&[NUEZ, RAIZ]);
+        // (mundo grande) una oportunidad de brotar (y de una novedad) por cada 64×64
+        for _ in 0..self.escala() {
+            if self.rng.random() < c.prob_brote {
+                let mut t = self.rng.choice(&[FRUTA, FRUTA, BAYA, NUEZ, RAIZ]);
+                // (revisión, paso 3a) en invierno el brote de fruta o baya no se pierde: va a nueces o raíces
+                if c.invierno == 1 && !da(t, self.estacion(c)) {
+                    t = self.rng.choice(&[NUEZ, RAIZ]);
+                }
+                self.brotar(t, false, c);
             }
-            self.brotar(t, false, c);
         }
-        if self.rng.random() < c.prob_nueva_novedad
-            && (self.g.iter().filter(|&&x| x == NOVEDAD).count() as i64) < c.novedad_maxima
-        {
-            self.novedad();
+        for _ in 0..self.escala() {
+            if self.rng.random() < c.prob_nueva_novedad
+                && (self.g.iter().filter(|&&x| x == NOVEDAD).count() as i64) < c.novedad_maxima * self.escala()
+            {
+                self.novedad();
+            }
         }
         if self.tiempo % 100 == 0 {
             let est = self.estacion(c);
@@ -1068,8 +1086,10 @@ impl Bosque {
     }
 
     fn avanzar_objetos(&mut self, c: &Config) {
-        if self.orng.random() < c.prob_objeto && self.total_objetos() < c.objetos_maximo {
-            self.nuevo_objeto();
+        for _ in 0..self.escala() {
+            if self.orng.random() < c.prob_objeto && self.total_objetos() < c.objetos_maximo * self.escala() {
+                self.nuevo_objeto();
+            }
         }
         if !self.fuegos.is_empty() {
             let lluvia = self.lluvia != 0;
