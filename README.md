@@ -2886,3 +2886,11 @@ varía de un tramo a otro (`dg vigilia cv`), la correlación entre el largo y la
 Se confirma: sin pensar-cansa la vigilia es casi un reloj fijo (varía 9 %) y no depende de lo que piensa. Con
 pensar-cansa varía 46 % y los tramos de mucho pensar son los cortos. Pero no se duerme justo tras un pico (la
 razón queda cerca de 1): lo que cuenta es cuánto pensó en todo el tramo, no el último momento.
+
+## Etapa 18, paso 2: pensar gasta energía (2026-12-03, apagado)
+
+`PENSAR_GASTA = f`: despierta, una fracción f del gasto base de energía depende de las unidades activas
+(activas / `PENSAR_REF`); en promedio gasta lo mismo. 256 pares × 1M, bosque con objetos (con `PENSAR_CANSA=0.5`
+ya prendido), f = 0,5: malestar −0,002 (z −1,2), hambre −0,6 puntos (z −1,3), comidas +2,5 %, mordidas igual.
+Neutra: **apagada** por la regla. El gasto base es chico al lado del de moverse, así que repartirlo según lo
+pensado casi no cambia el hambre.
