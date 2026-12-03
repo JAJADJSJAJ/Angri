@@ -2787,3 +2787,9 @@ palabras de cosa que oyó ("comida", "cama", "novedad"). Cuando no ve lo que nec
 - Contestarle es lo de siempre: decirle una frase o dejarle fruta. Lo que pase después (si se le alivia la
   necesidad) todavía no le enseña nada a la boca (`ESCUCHA_ALIVIO` está apagado).
 - Solo con `--fran`: la referencia no cambia y no se mide con `comparar` (Fran no está en esas vidas).
+
+**`--maestro` (2026-12-03):** con `vivir --fran --maestro` el maestro automático no se calla: le habla de
+fondo y contesta lo que ella pide (como en la etapa 8), y Fran se mete cuando quiere. Probado: a los
+~130 ticks de retomar ya asociaba "comida" con el hambre (0,94) y la pedía cada ~30 ticks. Además el visor
+pide la foto cada 16 ms con Fran (antes 250) y con `--ritmo 60 --foto 0.016` se ve fluido (en la PC da ~50
+ticks por segundo: el resto se va en escribir la foto).

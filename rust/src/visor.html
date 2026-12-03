@@ -22,7 +22,7 @@
 <h2>Foco</h2><div id="foco"></div>
 <div id="fran"><h2>Vos (Fran)</h2>
 <div class="gris">Flechas o WASD: moverte · clic en el mapa: ir ahí · C o el botón: dejar una fruta donde estás.
-Para hablarle elegí dos palabras, una cosa y una dirección: "comida norte" = hay comida al norte de donde está ella (te oye a 6 pasos o menos y despierta). Angri nace sin saber qué significan: lo aprende viendo si le dijiste la verdad. El maestro automático se calla mientras estás vos.</div>
+Para hablarle elegí dos palabras, una cosa y una dirección: "comida norte" = hay comida al norte de donde está ella (te oye a 6 pasos o menos y despierta). Angri nace sin saber qué significan: lo aprende viendo si le dijiste la verdad. <span id="maestronota">El maestro automático se calla mientras estás vos.</span></div>
 <div><button onclick="orden('comida')">dejar fruta (C)</button></div>
 <div id="franinfo"></div><div id="palabras"></div><div id="franest" class="gris"></div>
 <h2>Lo que entiende <span class="gris">(qué dirección cree que dice cada palabra)</span></h2><div id="dicc"></div>
@@ -94,6 +94,7 @@ function dibujar(f){const m=f.mundo;T=Math.max(4,Math.floor(640/Math.max(m.ancho
   if(!conFran){conFran=true;if(f.palabras&&f.palabras.length)NOMBRES=f.palabras;document.getElementById('fran').style.display='block';armarPalabras()}
   if(f.dicc)diccionario(f);
   if(f.boca)boca(f);
+  if(f.maestro)document.getElementById("maestronota").textContent="El maestro automático también le habla de fondo (--maestro): aprende de los dos.";
   const dist=Math.abs(fx-ax)+Math.abs(fy-ay);document.getElementById('franest').dataset.d=dist;
   document.getElementById('franinfo').innerHTML=(`<div class="gris">estás a ${dist} pasos ${dist<=6?'(te oye)':'(no te oye)'} · le dijiste ${f.fran_dichas} frases · le diste ${f.fran_dadas} frutas</div>`)}
  if(!f.despierto){g.fillStyle='#fff';g.font=`${T}px monospace`;g.fillText('z',ax*T+T,ay*T)}
@@ -108,6 +109,6 @@ function dibujar(f){const m=f.mundo;T=Math.max(4,Math.floor(640/Math.max(m.ancho
  document.getElementById('cuerpo').innerHTML=barra('malestar',f.malestar,null,'#e05050')+Object.entries(f.cuerpo).map(([k,v])=>barra(k,v,EQ[k],'#5aa0e0')).join('');
  document.getElementById('quimica').innerHTML=Object.entries(f.quimica).map(([k,v])=>barra(k,Math.abs(v),null,k==='dopamina'&&v<0?'#c06060':'#c0a040')).join('')+barra('error TD',Math.min(1,Math.abs(f.dopamina_td)/5),null,f.dopamina_td<0?'#c06060':'#60c080');
  document.getElementById('foco').innerHTML=`<b>${f.foco}</b> <span class="gris">· lugares recordados: ${Object.entries(f.lugares).filter(e=>e[1]).map(e=>e[0]+' '+e[1]).join(', ')||'ninguno'}</span>`}
-async function bucle(){try{const r=await fetch('foto.json',{cache:'no-store'});if(r.ok){dibujar(await r.json());document.getElementById('nota').textContent=''}else document.getElementById('nota').textContent='Todavía no hay foto (¿angri vivir está corriendo?)'}catch(e){document.getElementById('nota').textContent='Sin conexión con el visor'}setTimeout(bucle,conFran?250:1000)}
+async function bucle(){try{const r=await fetch('foto.json',{cache:'no-store'});if(r.ok){dibujar(await r.json());document.getElementById('nota').textContent=''}else document.getElementById('nota').textContent='Todavía no hay foto (¿angri vivir está corriendo?)'}catch(e){document.getElementById('nota').textContent='Sin conexión con el visor'}setTimeout(bucle,conFran?16:1000)}
 bucle();
 </script></body></html>

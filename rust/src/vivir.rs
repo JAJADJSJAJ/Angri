@@ -2,7 +2,7 @@
 //! tanto con respaldos rotativos y termina bien con Ctrl-C o SIGTERM.
 //!
 //!   angri vivir [--carpeta DIR] [--ticks N] [--semilla S] [--ventana W] [--guardar G]
-//!               [--fran] [--ritmo N]
+//!               [--fran] [--maestro] [--ritmo N]
 //!               [--panel] [--foto S] [--estado] [--mundo grilla|bosque]
 //!               [--config ARCHIVO] [CLAVE=VALOR ...]
 //!
@@ -11,6 +11,7 @@
 //!   `angri visor --carpeta DIR`.
 //! --estado: cómo anda (edad al guardar, respaldos, últimas ventanas) y sale.
 //! --fran: el avatar de Fran (lo maneja `angri visor`, por DIR/entrada.txt). --ritmo N: N ticks por segundo.
+//! --maestro: con --fran, el maestro automático sigue hablando de fondo (si no, se calla).
 //!
 //! La config: DIR/config.txt. Si no existe (la vida nace), se arma con la de
 //! adentro del binario (o --config) más --mundo y los CLAVE=VALOR, y se guarda
@@ -122,11 +123,18 @@ pub fn vivir(args: &[String]) {
     let (mut ticks, mut semilla, mut ventana, mut guardar_cada) = (None, None, 10_000i64, 50_000i64);
     let (mut panel, mut cada_foto, mut ver_estado) = (false, 1.0f64, false);
     let (mut con_fran, mut ritmo) = (false, 0.0f64);
+    // (etapa 16) --maestro: con --fran, el maestro automático sigue hablando de fondo (enseñan los dos)
+    let mut con_maestro = false;
     let (mut ajustes, mut archivo_base): (Vec<String>, Option<String>) = (vec![], None);
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
         match args[i].as_str() {
+            "--maestro" => {
+                con_maestro = true;
+                i += 1;
+                continue;
+            }
             "--fran" => {
                 con_fran = true;
                 i += 1;
@@ -219,7 +227,8 @@ pub fn vivir(args: &[String]) {
     let pausa = std::time::Duration::from_secs_f64(1.0 / c.ticks_por_segundo.max(1) as f64);
     // (avatar de Fran) arranca al lado de Angri; con --ritmo N la vida va a N ticks por segundo
     // (etapa 16) con Fran, el maestro automático se calla: lo que oye, lo oye de Fran
-    if con_fran {
+    // (salvo con --maestro: ahí hablan los dos, y el maestro también contesta lo que ella pide)
+    if con_fran && !con_maestro {
         c.maestro_callado = true;
     }
     // (etapa 16, paso 2) con Fran, Angri tiene boca (`Habla`, etapas 7-8): nace sin saber qué decir y lo
@@ -231,7 +240,7 @@ pub fn vivir(args: &[String]) {
     }
     let mut fran = if con_fran {
         let vistos = a.habla.as_ref().map_or(0, |h| h.pedidos.len());
-        Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], pedidos_vistos: vistos })
+        Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], pedidos_vistos: vistos, maestro: con_maestro })
     } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
@@ -403,6 +412,8 @@ pub struct Fran {
     pub oidas: Vec<(i64, usize)>,
     /// cuántos pedidos llevaba Angri la última vez que miré (para ver si dijo algo nuevo)
     pub pedidos_vistos: usize,
+    /// (etapa 16) --maestro: el maestro automático también habla
+    pub maestro: bool,
 }
 
 /// a qué distancia (pasos) Angri oye a Fran
@@ -495,9 +506,9 @@ impl Fran {
             None => vec![],
         };
         match foto.rfind('}') {
-            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}]}}",
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{}}}",
                                &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza,
-                               a.edad, dice.join(","), boca.join(",")),
+                               a.edad, dice.join(","), boca.join(","), self.maestro),
             None => foto.to_string(),
         }
     }
