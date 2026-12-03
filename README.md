@@ -2768,3 +2768,22 @@ Probado a mano en el visor (bosque con objetos, 20 ticks/s): con 25 frases verda
 dirección", en ~2.000 ticks "oeste", "este" y "norte" ya apuntaban a su dirección (0,33 contra 0,25).
 Las palabras de cosa también juntan una dirección (es cómo funciona el oído desde la etapa 6: cada palabra
 de la frase aprende hacia dónde apareció la cosa). No se mide con `comparar`: Fran no está en esas vidas.
+
+## Etapa 16, paso 2: Angri le habla a Fran (2026-12-03)
+
+Con `angri vivir --fran`, Angri tiene **boca**: la `Habla` de las etapas 7-8 (si la vida venía sin boca, se
+la da al arrancar). No se le programa qué decir: aprende igual que en la etapa 8, **escuchando primero**.
+Cada vez que Fran le dice una frase, asocia lo que siente en ese momento (su necesidad más urgente) con las
+palabras de cosa que oyó ("comida", "cama", "novedad"). Cuando no ve lo que necesita y alguna palabra pasa
+`UMBRAL_ESCUCHA` (0,2) para lo que siente, la dice (con `PROB_HABLA` por tick y a lo sumo una vez cada
+`VENTANA_HABLA` ticks). Si nadie le habló nunca, no dice nada.
+
+- **Consecuencia:** lo que dice significa lo que *Fran* le enseñó sin querer. Si Fran le dice "comida"
+  cuando ella tiene hambre, va a pedir "comida" con hambre. Si se lo dice cuando está cansada, "comida" pasa
+  a ser lo que dice cuando está cansada. Probado con un script que le habló una sola vez, justo cansada: a
+  partir de ahí dijo "comida" cada ~30 ticks cada vez que se cansaba.
+- **Visor:** "Lo que te dice" (sus últimas 8 palabras, en amarillo las recientes) y, para cada palabra que
+  puede decir, con qué necesidad la asocia y cuánto (la barra marca el umbral 0,2).
+- Contestarle es lo de siempre: decirle una frase o dejarle fruta. Lo que pase después (si se le alivia la
+  necesidad) todavía no le enseña nada a la boca (`ESCUCHA_ALIVIO` está apagado).
+- Solo con `--fran`: la referencia no cambia y no se mide con `comparar` (Fran no está en esas vidas).

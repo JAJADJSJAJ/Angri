@@ -25,7 +25,8 @@
 Para hablarle elegí dos palabras, una cosa y una dirección: "comida norte" = hay comida al norte de donde está ella (te oye a 6 pasos o menos y despierta). Angri nace sin saber qué significan: lo aprende viendo si le dijiste la verdad. El maestro automático se calla mientras estás vos.</div>
 <div><button onclick="orden('comida')">dejar fruta (C)</button></div>
 <div id="franinfo"></div><div id="palabras"></div><div id="franest" class="gris"></div>
-<h2>Lo que entiende <span class="gris">(qué dirección cree que dice cada palabra)</span></h2><div id="dicc"></div></div>
+<h2>Lo que entiende <span class="gris">(qué dirección cree que dice cada palabra)</span></h2><div id="dicc"></div>
+<h2>Lo que te dice <span class="gris">(habla cuando siente algo que asocia con una palabra que le oíste)</span></h2><div id="dice"></div><div id="boca"></div></div>
 <p class="gris" id="nota"></p></div>
 <script>
 const EQ={energia:.8,cansancio:.2,curiosidad:.4,estres:.1,integridad:1,agua:.8,calor:.6};
@@ -60,6 +61,12 @@ function diccionario(f){const DIR=['norte','sur','oeste','este'];
  document.getElementById('dicc').innerHTML=NOMBRES.map((n,i)=>{const [d,p,v]=f.dicc[i];
   return barra(`${n} → ${v?DIR[d]:'?'}`,p,.25,p>.5?'#60c080':'#7a7f8a').replace('</div><span>',`</div><span title="veces">${v}×</span><span>`)}).join('')+
   `<div class="gris">confianza en lo que le dicen: ${(f.confianza*100).toFixed(0)} %</div>`}
+// (etapa 16, paso 2) lo que dijo Angri y su boca: qué siente cuando usa cada palabra (umbral 0,2 para decirla)
+function boca(f){const NEC=['hambre','cansancio','curiosidad','estrés','dolor'];
+ document.getElementById('dice').innerHTML=f.dice.length?f.dice.slice().reverse().map(([e,p])=>{const hace=f.edad_ahora-e;
+  return `<div${hace<100?' style="color:#ffd080;font-weight:bold"':''}>Angri: "${NOMBRES[p]}" <span class="gris">hace ${hace} ticks</span></div>`}).join('')
+  :'<div class="gris">todavía no dijo nada (primero tiene que oírte decir palabras cuando siente algo)</div>';
+ document.getElementById('boca').innerHTML=f.boca.map(([p,n,v])=>barra(`"${NOMBRES[p]}" cuando siente ${NEC[n]}`,Math.min(1,Math.max(0,v)),.2,v>=.2?'#e0a040':'#7a7f8a')).join('')}
 function palabra(i){elegidas.push(i);document.getElementById('p'+i).classList.add('si');
  if(elegidas.length===2){orden(`decir ${elegidas[0]} ${elegidas[1]}`);document.getElementById('franest').textContent=`dijiste "${NOMBRES[elegidas[0]]} ${NOMBRES[elegidas[1]]}"`;
   for(const j of elegidas)document.getElementById('p'+j).classList.remove('si');elegidas=[]}}
@@ -86,6 +93,7 @@ function dibujar(f){const m=f.mundo;T=Math.max(4,Math.floor(640/Math.max(m.ancho
  if(f.fran){const [fx,fy]=f.fran;persona(fx,fy);g.strokeStyle='rgba(90,150,230,.35)';g.beginPath();g.arc(fx*T+T/2,fy*T+T/2,6*T,0,7);g.stroke();
   if(!conFran){conFran=true;if(f.palabras&&f.palabras.length)NOMBRES=f.palabras;document.getElementById('fran').style.display='block';armarPalabras()}
   if(f.dicc)diccionario(f);
+  if(f.boca)boca(f);
   const dist=Math.abs(fx-ax)+Math.abs(fy-ay);document.getElementById('franest').dataset.d=dist;
   document.getElementById('franinfo').innerHTML=(`<div class="gris">estás a ${dist} pasos ${dist<=6?'(te oye)':'(no te oye)'} · le dijiste ${f.fran_dichas} frases · le diste ${f.fran_dadas} frutas</div>`)}
  if(!f.despierto){g.fillStyle='#fff';g.font=`${T}px monospace`;g.fillText('z',ax*T+T,ay*T)}
