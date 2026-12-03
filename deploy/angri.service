@@ -9,7 +9,8 @@ User=angri
 Group=angri
 WorkingDirectory=/var/lib/angri
 Environment=ANGRI_DATOS=/var/lib/angri
-ExecStart=/opt/angri/angri vivir
+# (etapa 17) nace en el bosque grande con objetos (solo al nacer: después manda el config.txt de su carpeta)
+ExecStart=/opt/angri/angri vivir MUNDO=bosque OBJETOS=True
 Restart=always
 RestartSec=10
 # Al parar (o al reinicio de las 05:30) systemd manda SIGTERM: Angri termina

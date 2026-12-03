@@ -2836,3 +2836,8 @@ con hambre y 99 % en malestar alto. Ahora el bosque **escala con el área** (`es
 - Ninguna vida trabada, el malestar nunca toca el tope.
 - No es una pieza de la mente: es el mundo. Queda opcional (por defecto sigue 64×64) hasta decidir si pasa a
   ser el de siempre.
+
+**Por defecto desde el 2026-12-03:** `BOSQUE_ANCHO = BOSQUE_ALTO = 256` (las pruebas bit a bit siguen en 64×64:
+tienen su config propia). `MUNDO` sigue en `'grilla'`, así que para el bosque hay que pedirlo
+(`MUNDO=bosque OBJETOS=True`); la vida del i5 (`deploy/angri.service`) nace así. Ojo al comparar con
+mediciones viejas: `MUNDO=bosque` ahora es 256×256; para el de antes, `BOSQUE_ANCHO=64 BOSQUE_ALTO=64`.
