@@ -1,3 +1,6 @@
 datos/
 datos-rust/
 rust/medicion-*/
+datos-*/
+target-*/
+/medicion-*/

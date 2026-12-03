@@ -109,6 +109,8 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     // Diagnóstico (dg): solo miran, no tocan el azar ni el estado. [toda la vida, último 20 %]
     let (mut dg_ent, mut dg_ent_n) = ([0.0f64; 2], [0i64; 2]);
     let (mut dg_quieta, mut dg_desp) = ([0i64; 2], [0i64; 2]);
+    // (PENSAR_CANSA) cuántas unidades propias activas por tick despierta: cuánto "piensa"
+    let mut dg_activas = [0.0f64; 2];
     let (mut dg_v, mut dg_v_n) = ([0.0f64; 2], [0i64; 2]);
     let (mut dg_dist, mut dg_dist_n) = ([0.0f64; 2], [0i64; 2]);
     // Bolsillo con espina por puerta: ticks adentro, entradas, aperturas (la espina se corre sola y queda salida
@@ -299,6 +301,9 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                 if a.despierto {
                     dg_desp[j] += 1;
                     dg_quieta[j] += (a.x == x0 && a.y == y0) as i64;
+                    if let Some(p) = &a.mente.propia {
+                        dg_activas[j] += p.activas_ahora().len() as f64;
+                    }
                     let pr = a.mente.probs_ahora();
                     let na = pr.len();
                     let h: f64 = pr.iter().filter(|&&p| p > 0.0).map(|&p| -p * p.ln()).sum();
@@ -594,6 +599,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         for (j, suf) in ["", " final"].iter().enumerate() {
             f(&format!("dg entropía{suf}"), num(m(dg_ent[j], dg_ent_n[j])));
             f(&format!("dg quieta %{suf}"), num(100.0 * m(dg_quieta[j] as f64, dg_desp[j])));
+            f(&format!("dg activas{suf}"), num(m(dg_activas[j], dg_desp[j])));
             if a.mente.propia.is_some() {
                 f(&format!("dg V{suf}"), num(m(dg_v[j], dg_v_n[j])));
             }

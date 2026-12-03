@@ -2841,3 +2841,30 @@ con hambre y 99 % en malestar alto. Ahora el bosque **escala con el área** (`es
 tienen su config propia). `MUNDO` sigue en `'grilla'`, así que para el bosque hay que pedirlo
 (`MUNDO=bosque OBJETOS=True`); la vida del i5 (`deploy/angri.service`) nace así. Ojo al comparar con
 mediciones viejas: `MUNDO=bosque` ahora es 256×256; para el de antes, `BOSQUE_ANCHO=64 BOSQUE_ALTO=64`.
+
+## Etapa 18: la PC como cuerpo, paso 1: pensar da sueño (2026-12-03, prendido)
+
+Idea: interocepción de la máquina. **No** se usa la temperatura real de la CPU: el i5 calienta por su cuenta y
+Angri sentiría un malestar que no puede cambiar (indefensión aprendida: no enseña nada y es sufrimiento sin
+salida). Lo que siente tiene que depender de lo que ella hace, y lo que ella hace en la máquina es **pensar**.
+
+`PENSAR_CANSA = f`: estando despierta, una fracción f de la suba de adenosina depende de cuántas unidades
+propias se activaron en el tick (activas / `PENSAR_REF`; 360 es el promedio despierta), así que en promedio sube
+lo mismo que antes: pensar mucho cansa antes, pensar poco después. Contado, no medido de la máquina: guardar y
+retomar siguen dando la misma vida. Métrica nueva: `dg activas` (unidades activas por tick despierta).
+
+256 pares × 1 M de ticks, bosque 256×256 con objetos, `PENSAR_CANSA=0.5` contra 0 (dos tandas de semillas):
+
+| | tanda 1 (B−A, z) | tanda 2 (desde 90000) |
+|---|---|---|
+| malestar | −0,008 (−4,3) | −0,006 (−3,1) |
+| malestar año 10 | −0,010 (−3,2) | −0,009 (−2,9) |
+| mordidas | 81 → 75 (−6,2) | 84 → 75 (−7,9) |
+| veces que se duerme | 1.872 → 1.769 (−19) | 1.873 → 1.760 (−20) |
+| activas por tick | 379 → 383 (+2,8) | 378 → 381 (+1,7) |
+
+Hambre, heridas y malestar alto iguales; sed −0,2 / −0,6 puntos; ninguna trabada; el malestar nunca toca el
+tope. **No aprende a pensar menos** (piensa apenas más): lo que cambia es cuándo se duerme. Se duerme ~6 %
+menos veces y muerde menos el predador; la ventaja crece con los años. Hipótesis sin comprobar: el sueño llega
+después de los momentos movidos (mucho que pensar) y aguanta despierta en los tranquilos. **Prendido**
+(`PENSAR_CANSA = 0.5`; las pruebas bit a bit no lo usan: la referencia no cambia).

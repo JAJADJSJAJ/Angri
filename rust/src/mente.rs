@@ -170,8 +170,13 @@ impl Quimica {
     pub fn new() -> Quimica {
         Quimica { adenosina: 0.0, cortisol: 0.0, dopamina: 0.0, noradrenalina: 0.0, previo: None }
     }
-    pub fn actualizar(&mut self, despierto: bool, malestar: f64, estres: f64, sorpresa: f64, c: &Config) {
-        if despierto {
+    /// piensa: cuántas unidades propias se activaron este tick (PENSAR_CANSA)
+    pub fn actualizar(&mut self, despierto: bool, malestar: f64, estres: f64, sorpresa: f64, piensa: f64, c: &Config) {
+        if despierto && c.pensar_cansa > 0.0 {
+            // (PC como cuerpo) pensar da sueño: parte de la suba depende de cuánto pensó (en promedio, la misma)
+            let f = c.pensar_cansa;
+            self.adenosina += c.adenosina_por_actividad * ((1.0 - f) + f * piensa / c.pensar_ref);
+        } else if despierto {
             self.adenosina += c.adenosina_por_actividad;
         } else {
             self.adenosina -= c.adenosina_limpieza_sueno;
