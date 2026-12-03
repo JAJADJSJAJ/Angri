@@ -111,6 +111,9 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut dg_quieta, mut dg_desp) = ([0i64; 2], [0i64; 2]);
     // (PENSAR_CANSA) cuántas unidades propias activas por tick despierta: cuánto "piensa"
     let mut dg_activas = [0.0f64; 2];
+    // (sueño) cada tramo despierta: largo y activas medias; y activas en los últimos 100 ticks antes de dormirse
+    let (mut tr_len, mut tr_act, mut tr_ult, mut tr_prev) = (0i64, 0.0f64, std::collections::VecDeque::new(), true);
+    let mut tr = [0.0f64; 7]; // n, Σlargo, Σlargo², Σact, Σact², Σlargo·act, Σact últimos 100
     let (mut dg_v, mut dg_v_n) = ([0.0f64; 2], [0i64; 2]);
     let (mut dg_dist, mut dg_dist_n) = ([0.0f64; 2], [0i64; 2]);
     // Bolsillo con espina por puerta: ticks adentro, entradas, aperturas (la espina se corre sola y queda salida
@@ -325,6 +328,21 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                     }
                 }
             }
+        }
+        {
+            let act = a.mente.propia.as_ref().map_or(0.0, |p| p.activas_ahora().len() as f64);
+            if a.despierto {
+                tr_len += 1;
+                tr_act += act;
+                tr_ult.push_back(act);
+                if tr_ult.len() > 100 { tr_ult.pop_front(); }
+            } else if tr_prev && tr_len >= 100 {
+                let (l, m) = (tr_len as f64, tr_act / tr_len as f64);
+                let u = tr_ult.iter().sum::<f64>() / tr_ult.len() as f64;
+                for (k, v) in [1.0, l, l * l, m, m * m, l * m, u].into_iter().enumerate() { tr[k] += v; }
+            }
+            if !a.despierto { tr_len = 0; tr_act = 0.0; tr_ult.clear(); }
+            tr_prev = a.despierto;
         }
         if let Mundo::B(b) = &a.mundo {
             let ahora = bolsillo(b, a.x, a.y);
@@ -610,6 +628,15 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         if bosque {
             let pm = |x: i64, n: i64| num(100.0 * x as f64 / n.max(1) as f64);
         f("dg mord n", mord_n.to_string());
+        {
+            let n = tr[0].max(1.0);
+            let (ml, ma) = (tr[1] / n, tr[3] / n);
+            let (vl, va) = (tr[2] / n - ml * ml, tr[4] / n - ma * ma);
+            f("dg vigilia", num(ml));
+            f("dg vigilia cv", num(vl.max(0.0).sqrt() / ml.max(1e-9)));
+            f("dg corr vigilia-activas", num((tr[5] / n - ml * ma) / (vl * va).max(1e-18).sqrt()));
+            f("dg activas pre-sueño/tramo", num(tr[6] / n / ma.max(1e-9)));
+        }
         f("dg mord % noche", pm(mord_noche, mord_n));
         f("dg mord % dormida", pm(mord_dorm, mord_n));
         f("dg mord desp % vio", pm(mord_visto, mord_desp));
