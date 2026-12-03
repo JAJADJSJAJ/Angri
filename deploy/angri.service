@@ -17,8 +17,12 @@ RestartSec=10
 # el tick, guarda (unos MB, menos de 1 s) y sale. Margen de sobra.
 KillSignal=SIGTERM
 TimeoutStopSec=120
-# Toda la PC es suya: sin Nice ni topes. Usa 1 núcleo; los otros 3 quedan
-# para mediciones (angri comparar ... -j 3) o etapas futuras.
+# (etapa 18) tope de CPU para que el i5 no caliente: como mucho el 40 % de un
+# núcleo (~200.000 ticks/s en vez de ~540.000). No cambia la vida, solo la hace
+# ir más lenta: los ticks son los mismos. Para cambiarlo: editar CPUQuota y
+# `sudo systemctl daemon-reload && sudo systemctl restart angri`.
+CPUQuota=40%
+Nice=10
 # Solo puede escribir en su carpeta
 NoNewPrivileges=yes
 ProtectSystem=strict
