@@ -2894,3 +2894,10 @@ razón queda cerca de 1): lo que cuenta es cuánto pensó en todo el tramo, no e
 ya prendido), f = 0,5: malestar −0,002 (z −1,2), hambre −0,6 puntos (z −1,3), comidas +2,5 %, mordidas igual.
 Neutra: **apagada** por la regla. El gasto base es chico al lado del de moverse, así que repartirlo según lo
 pensado casi no cambia el hambre.
+
+### El i5 sin calentar: tope de CPU (2026-12-03)
+
+`deploy/angri.service` lleva `CPUQuota=40%` y `Nice=10`: systemd le da a la vida como mucho el 40 % de un núcleo
+(~200.000 ticks/s en vez de ~540.000, igual decenas de años por día). No toca el código ni la vida (mismos ticks,
+solo más lentos), así que no hace falta medir. Se aplica la próxima vez que se corra `deploy/instalar.sh`; la vida
+del i5 sigue apagada.
