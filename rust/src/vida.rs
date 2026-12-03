@@ -358,7 +358,8 @@ impl Angri {
                 }
             }
         }
-        self.quimica.actualizar(self.despierto, malestar, self.cuerpo.v[ESTRES], sorpresa, c);
+        let piensa = self.mente.propia.as_ref().map_or(0.0, |p| p.activas_ahora().len() as f64);
+        self.quimica.actualizar(self.despierto, malestar, self.cuerpo.v[ESTRES], sorpresa, piensa, c);
         self.regular_sueno(c);
         self.edad += 1;
     }
