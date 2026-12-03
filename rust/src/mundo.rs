@@ -356,16 +356,28 @@ impl Bosque {
     fn generar(&mut self, c: &Config) {
         let (w, h) = (self.w, self.h);
         let x0 = (w as f64 * 0.6) as i64;
-        let fase = self.rng.random() * 6.28;
-        for y in 0..h {
-            let rx = x0 + (3.0 * crate::mate::sin(y as f64 / 7.0 + fase)) as i64;
-            self.rio_x.push(rx);
-            for x in 0..w {
-                let i = self.i(x, y);
-                if x > rx + 1 {
-                    self.zona[i] = Z_LLANURA;
-                } else if rx - 1 <= x && x <= rx {
-                    self.zona[i] = Z_RIO;
+        // (mundo grande) un río cada ~64 columnas: el mundo es un mosaico de franjas bosque | río | llanura.
+        // Con una sola franja (64×64) es el río de siempre. rio_x: el x de cada río en cada fila (río r, fila y
+        // en r·h + y).
+        let nr = ((w as f64 / 64.0).round() as i64).max(1);
+        let franja = w / nr;
+        let mut fases = vec![self.rng.random() * 6.28];
+        for _ in 1..nr {
+            fases.push(self.rng.random() * 6.28);
+        }
+        for r in 0..nr {
+            let (ini, fin) = (r * franja, if r == nr - 1 { w } else { (r + 1) * franja });
+            let xr = if nr == 1 { x0 } else { ini + ((fin - ini) as f64 * 0.6) as i64 };
+            for y in 0..h {
+                let rx = xr + (3.0 * crate::mate::sin(y as f64 / 7.0 + fases[r as usize])) as i64;
+                self.rio_x.push(rx);
+                for x in ini..fin {
+                    let i = self.i(x, y);
+                    if x > rx + 1 {
+                        self.zona[i] = Z_LLANURA;
+                    } else if rx - 1 <= x && x <= rx {
+                        self.zona[i] = Z_RIO;
+                    }
                 }
             }
         }
@@ -411,7 +423,8 @@ impl Bosque {
         for _ in 0..6 * k {
             let (mut cx, mut cy) = (0, 0);
             for _ in 0..50 {
-                cx = self.rng.randrange(4, x0 - 4);
+                // (mundo grande) los claros en cualquier franja de bosque, no solo a la izquierda del primer río
+                cx = self.rng.randrange(4, if k == 1 { x0 - 4 } else { w - 4 });
                 cy = self.rng.randrange(4, h - 4);
                 if self.zona_en(cx, cy) == Z_BOSQUE {
                     break;
@@ -897,7 +910,9 @@ impl Bosque {
             if c.vado && (y - medio).abs() <= 1 {
                 continue;
             }
-            let rx = self.rio_x[y as usize];
+            // (mundo grande) todos los ríos crecen juntos
+            for r in 0..(self.rio_x.len() as i64 / self.h) {
+            let rx = self.rio_x[(r * self.h + y) as usize];
             for x in (rx - 2).max(0)..(rx + 3).min(self.w) {
                 let i = self.i(x, y);
                 if self.zona[i] == Z_RIO {
@@ -905,6 +920,7 @@ impl Bosque {
                 } else if (self.g[i] == VACIO || self.g[i] == PELIGRO) && (x == rx - 2 || x == rx + 1 || x == rx + 2) {
                     self.g[i] = if si { PELIGRO } else { VACIO };
                 }
+            }
             }
         }
         self.distancias_agua();
