@@ -2,7 +2,7 @@
 //! tanto con respaldos rotativos y termina bien con Ctrl-C o SIGTERM.
 //!
 //!   angri vivir [--carpeta DIR] [--ticks N] [--semilla S] [--ventana W] [--guardar G]
-//!               [--fran] [--ritmo N]
+//!               [--fran] [--maestro] [--ritmo N]
 //!               [--panel] [--foto S] [--estado] [--mundo grilla|bosque]
 //!               [--config ARCHIVO] [CLAVE=VALOR ...]
 //!
@@ -11,6 +11,7 @@
 //!   `angri visor --carpeta DIR`.
 //! --estado: cómo anda (edad al guardar, respaldos, últimas ventanas) y sale.
 //! --fran: el avatar de Fran (lo maneja `angri visor`, por DIR/entrada.txt). --ritmo N: N ticks por segundo.
+//! --maestro: con --fran, el maestro automático sigue hablando de fondo (si no, se calla).
 //!
 //! La config: DIR/config.txt. Si no existe (la vida nace), se arma con la de
 //! adentro del binario (o --config) más --mundo y los CLAVE=VALOR, y se guarda
@@ -122,11 +123,18 @@ pub fn vivir(args: &[String]) {
     let (mut ticks, mut semilla, mut ventana, mut guardar_cada) = (None, None, 10_000i64, 50_000i64);
     let (mut panel, mut cada_foto, mut ver_estado) = (false, 1.0f64, false);
     let (mut con_fran, mut ritmo) = (false, 0.0f64);
+    // (etapa 16) --maestro: con --fran, el maestro automático sigue hablando de fondo (enseñan los dos)
+    let mut con_maestro = false;
     let (mut ajustes, mut archivo_base): (Vec<String>, Option<String>) = (vec![], None);
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
         match args[i].as_str() {
+            "--maestro" => {
+                con_maestro = true;
+                i += 1;
+                continue;
+            }
             "--fran" => {
                 con_fran = true;
                 i += 1;
@@ -219,10 +227,21 @@ pub fn vivir(args: &[String]) {
     let pausa = std::time::Duration::from_secs_f64(1.0 / c.ticks_por_segundo.max(1) as f64);
     // (avatar de Fran) arranca al lado de Angri; con --ritmo N la vida va a N ticks por segundo
     // (etapa 16) con Fran, el maestro automático se calla: lo que oye, lo oye de Fran
-    if con_fran {
+    // (salvo con --maestro: ahí hablan los dos, y el maestro también contesta lo que ella pide)
+    if con_fran && !con_maestro {
         c.maestro_callado = true;
     }
-    let mut fran = if con_fran { Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0 }) } else { None };
+    // (etapa 16, paso 2) con Fran, Angri tiene boca (`Habla`, etapas 7-8): nace sin saber qué decir y lo
+    // aprende de lo que oye cuando siente algo. Si la vida venía sin boca, se la da ahora.
+    if con_fran && a.habla.is_none() {
+        if let Some(m) = &a.maestro {
+            a.habla = Some(crate::lenguaje::Habla::new(a.edad as u64, m));
+        }
+    }
+    let mut fran = if con_fran {
+        let vistos = a.habla.as_ref().map_or(0, |h| h.pedidos.len());
+        Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], pedidos_vistos: vistos, maestro: con_maestro })
+    } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
     let escribir_foto = |a: &Angri, fran: &Option<Fran>| match fran {
@@ -235,6 +254,9 @@ pub fn vivir(args: &[String]) {
             if a.edad % 10 == 0 { f.leer_ordenes(&entrada, &mut a, &c); }
         }
         a.tick(&c);
+        if let Some(f) = &mut fran {
+            f.mirar_si_hablo(&a);
+        }
         if let Some(p) = ritmo_pausa { std::thread::sleep(p); }
         hechos += 1;
         n += 1;
@@ -386,6 +408,12 @@ pub struct Fran {
     pub y: i64,
     pub dichas: i64,
     pub dadas: i64,
+    /// (etapa 16, paso 2) lo último que dijo Angri: (edad, palabra), las más nuevas al final
+    pub oidas: Vec<(i64, usize)>,
+    /// cuántos pedidos llevaba Angri la última vez que miré (para ver si dijo algo nuevo)
+    pub pedidos_vistos: usize,
+    /// (etapa 16) --maestro: el maestro automático también habla
+    pub maestro: bool,
 }
 
 /// a qué distancia (pasos) Angri oye a Fran
@@ -424,11 +452,31 @@ impl Fran {
                             // de qué cosa habla (si dijo "comida", la comida): con eso el oído aprende dónde apareció
                             let objetivo = a.maestro.as_ref().map_or(255, |m| m.objetivo_de(&[p1, p2]));
                             a.oido.oir(Some([p1, p2]), (a.x, a.y), objetivo, c);
+                            // (etapa 16, paso 2) asocia lo que siente ahora con las palabras de cosa que oyó:
+                            // así aprende qué decir cuando vuelva a sentir eso (comprensión antes que producción)
+                            let necesidad = a.cuerpo.necesidad_urgente(c);
+                            if let Some(h) = &mut a.habla {
+                                h.escuchar(Some([p1, p2]), &a.cuerpo.v, necesidad, None, c);
+                            }
                             self.dichas += 1;
                         }
                     }
                 }
                 _ => {}
+            }
+        }
+    }
+
+    /// (etapa 16, paso 2) si Angri dijo una palabra nueva este tick, la anota (se guardan las últimas 8)
+    pub fn mirar_si_hablo(&mut self, a: &Angri) {
+        let h = match &a.habla { Some(h) => h, None => return };
+        if h.pedidos.len() > self.pedidos_vistos {
+            self.pedidos_vistos = h.pedidos.len();
+            if let Some(p) = h.huella.and_then(|(_, i, _)| h.opciones[i]) {
+                self.oidas.push((a.edad, p));
+                if self.oidas.len() > 8 {
+                    self.oidas.remove(0);
+                }
             }
         }
     }
@@ -446,9 +494,21 @@ impl Fran {
             let d = crate::lenguaje::argmax4(s);
             format!("[{},{:.3},{}]", d, s[d], a.oido.veces[p])
         }).collect();
+        // (etapa 16, paso 2) lo que dijo Angri ([edad, palabra]) y su boca: para cada palabra de cosa que
+        // puede decir, la necesidad que más la asocia (0 energía, 1 cansancio, 2 curiosidad, 3 estrés,
+        // 4 integridad) y cuánto (dice la palabra cuando eso pasa de UMBRAL_ESCUCHA)
+        let dice: Vec<String> = self.oidas.iter().map(|(e, p)| format!("[{e},{p}]")).collect();
+        let boca: Vec<String> = match &a.habla {
+            Some(h) => (0..3).map(|i| {
+                let n = (0..5).fold(0, |m, k| if h.assoc[k][i] > h.assoc[m][i] { k } else { m });
+                format!("[{},{},{:.3}]", h.opciones[i].unwrap_or(0), n, h.assoc[n][i])
+            }).collect(),
+            None => vec![],
+        };
         match foto.rfind('}') {
-            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3}}}",
-                               &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza),
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{}}}",
+                               &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza,
+                               a.edad, dice.join(","), boca.join(","), self.maestro),
             None => foto.to_string(),
         }
     }

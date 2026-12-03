@@ -176,6 +176,9 @@ impl Angri {
                 if let Some(h) = &mut self.habla {
                     h.escuchar(frase, &self.cuerpo.v, necesidad, pedido, c);
                 }
+            } else if let (true, Some(h)) = (c.maestro_callado, &mut self.habla) {
+                // (etapa 16, paso 2) con Fran: Angri igual puede decir una palabra; la contesta Fran (o nadie)
+                h.decidir(necesidad, &vista, self.edad, &self.cuerpo.v, c);
             }
             let dicha = if c.lexico { self.oido.direccion_dicha(c) } else { 4 };
             let tacto = self.tacto(c);
