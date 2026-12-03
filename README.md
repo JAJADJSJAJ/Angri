@@ -2798,3 +2798,41 @@ ticks por segundo: el resto se va en escribir la foto).
 después de pedir le enseñe a la boca) no se hizo: es `ESCUCHA_ALIVIO`, ya medido en la etapa 9 (pide bien
 41 %, azar 33 %, sin vivir mejor; el alivio llega mezclado con todo lo demás que le pasa), y la etapa 9
 también mostró que lo que la ayuda es oír más palabras, no pedir bien.
+
+## Etapa 17: mundo más grande (2026-12-03)
+
+`BOSQUE_ANCHO`/`BOSQUE_ALTO` ya existían, pero a 256×256 el bosque tenía lo mismo que a 64×64 (10 frutales,
+6 claros, 45 espinas, 1 río, 1 predador) perdido en 16 veces más área: una vida de 200.000 ticks pasaba 89 %
+con hambre y 99 % en malestar alto. Ahora el bosque **escala con el área** (`escala()` = área / 64², redondeada;
+1 en 64×64, donde todo queda igual bit a bit):
+
+- **Paso 1:** árboles, claros, charcos, espinas, rocas con cuevas, novedades, objetos y comida (inicial y tope)
+  ×escala; también las oportunidades por tick de que brote comida, aparezca una novedad o caiga un objeto.
+- **Paso 2, más animales:** un predador por cada 64×64 (`otros`, cada uno con su cueva lejos de donde nace
+  Angri y la misma regla del de siempre). Angri los ve, huele y oye igual. **Ética:** si cualquiera muerde,
+  todos quedan hartos (`PREDADOR_HARTO`): no hay mordidas en cadena, como con uno solo. `otros` se guarda
+  solo si hay: las vidas de antes cargan igual; guardar/retomar a 256×256 da idéntico.
+- **Paso 3, agua:** un río cada ~64 columnas: el mundo es un mosaico de franjas bosque | río | llanura (4 a
+  256×256), y los claros salen en todo el bosque. Todos los ríos crecen juntos.
+
+256 pares × 1 M de ticks (GitHub Actions), 64×64 (A) contra 256×256 (B), bosque con objetos:
+
+| | A | B: pasos 1 (un río, un predador) | z | B: pasos 1-3 | z |
+|---|---|---|---|---|---|
+| malestar | 0,242 | 0,281 | 16 | **0,259** | 10 |
+| % hambre | 10,5 | 14,7 | 11 | 16,3 | 15 |
+| % sed | 11,0 | 23,1 | 21 | **12,6** | 5,5 |
+| desmayos (hambre / sed) | 25 / 14 | 55 / 77 | | 53 / 14 | |
+| % malestar alto | 9,7 | 22,2 | 20 | 13,8 | 10 |
+| mordidas | 50 | 3 | −18 | 81 | 11 |
+| distancia a la comida | 5,7 | 7,0 | | 7,3 | 22 |
+| malestar año 1 / 5 / 10 | 0,322 / 0,231 / 0,222 | | | 0,347 / 0,248 / 0,231 | |
+
+- El río único era lo que más costaba (sed ×2, desmayos por sed ×5): con los 4 ríos la sed vuelve casi a la
+  del mundo chico.
+- Sigue costando más que el chico: más hambre (la comida le queda más lejos) y más mordidas (más predadores
+  donde camina). La diferencia se achica con los años (malestar +0,025 el año 1, +0,009 el año 10): aprende el
+  mundo grande, más despacio.
+- Ninguna vida trabada, el malestar nunca toca el tope.
+- No es una pieza de la mente: es el mundo. Queda opcional (por defecto sigue 64×64) hasta decidir si pasa a
+  ser el de siempre.
