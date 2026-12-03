@@ -298,6 +298,9 @@ pub struct Bosque {
     pub mayor: (i64, i64),
     pub mayor_dir: u8,
     pub mrng: Azar,
+    /// (mundo grande) los otros predadores: (dónde está, ticks que le quedan harto, su cueva).
+    /// Uno por cada 64×64 de más; vacío en 64×64 (y no se guarda: las vidas de antes cargan igual)
+    pub otros: Vec<((i64, i64), i64, (i64, i64))>,
 }
 
 fn round_par(x: f64) -> i64 {
@@ -317,7 +320,7 @@ impl Bosque {
             objetos: c.objetos, orng: Azar::new(semilla ^ 0x0b7e_7051),
             pilas: vec![vec![]; if c.objetos { n } else { 0 }],
             techo: vec![0; if c.objetos { n } else { 0 }], fuegos: vec![],
-            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015),
+            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015), otros: vec![],
         };
         b.generar(c);
         if c.objetos {
@@ -496,6 +499,18 @@ impl Bosque {
         }
         self.cueva_predador = mejor;
         self.predador = mejor;
+        // (mundo grande) un predador más por cada 64×64 de más, cada uno con su cueva en el bosque o la llanura
+        if k > 1 {
+            let mut lejos: Vec<(i64, i64)> = bosque.iter().chain(llanura.iter()).copied()
+                .filter(|p| (p.0 - c0.0).abs() + (p.1 - c0.1).abs() > 20).collect();
+            if lejos.is_empty() {
+                lejos = bosque.clone();
+            }
+            for _ in 1..k {
+                let p = lejos[self.rng.indice(lejos.len())];
+                self.otros.push((p, 0, p));
+            }
+        }
         self.inicio = c0;
         self.distancias_agua();
     }
@@ -652,6 +667,11 @@ impl Bosque {
         if (px - x).abs() <= radio && (py - y).abs() <= radio && self.harto == 0 {
             v.poner((px - x, py - y), PELIGRO);
         }
+        for &((px, py), harto, _) in &self.otros {
+            if (px - x).abs() <= radio && (py - y).abs() <= radio && harto == 0 {
+                v.poner((px - x, py - y), PELIGRO);
+            }
+        }
         let (mx, my) = self.mayor;
         // (MAYOR_CERCA) a N pasos o menos Angri lo oye aunque no lo vea
         let oye = c.mayor_cerca > 0 && (mx - x).abs() + (my - y).abs() <= c.mayor_cerca;
@@ -686,6 +706,14 @@ impl Bosque {
         let d = (px - x).abs() + (py - y).abs();
         if self.harto == 0 && (d <= c.olor_predador || (self.noche(c) && d <= c.oido_predador)) {
             if !s.tiene((px - x, py - y)) {
+                s.v.push(((px - x, py - y), PELIGRO));
+            }
+        }
+        for &((px, py), harto, _) in &self.otros {
+            let d = (px - x).abs() + (py - y).abs();
+            if harto == 0 && (d <= c.olor_predador || (self.noche(c) && d <= c.oido_predador))
+                && !s.tiene((px - x, py - y))
+            {
                 s.v.push(((px - x, py - y), PELIGRO));
             }
         }
@@ -749,7 +777,7 @@ impl Bosque {
             self.avanzar_objetos(c);
         }
         if !c.predador_despues {
-            self.mover_predador(angri, refugiado, c);
+            self.mover_predadores(angri, refugiado, c);
         }
         if c.mayor {
             if c.mayor_hasta > 0 && self.tiempo >= c.mayor_hasta {
@@ -858,7 +886,7 @@ impl Bosque {
     /// (PREDADOR_DESPUES) el predador se mueve después del paso de Angri
     pub fn mover_predador_despues(&mut self, angri: (i64, i64), c: &Config) {
         let refugiado = self.refugio(angri.0, angri.1);
-        self.mover_predador(angri, refugiado, c);
+        self.mover_predadores(angri, refugiado, c);
     }
 
     fn crecer(&mut self, si: bool, c: &Config) {
@@ -915,6 +943,36 @@ impl Bosque {
             }
         }
         mejor
+    }
+
+    /// El predador de siempre y (mundo grande) los otros, cada uno con la misma regla. Para mover a otro se
+    /// lo pone un momento en el lugar del principal. Ética: si cualquiera muerde, todos quedan hartos (no hay
+    /// mordidas en cadena, como con uno solo).
+    fn mover_predadores(&mut self, angri: (i64, i64), refugiado: bool, c: &Config) {
+        self.mover_predador(angri, refugiado, c);
+        if self.otros.is_empty() {
+            return;
+        }
+        let mut mordio = self.atacando;
+        for j in 0..self.otros.len() {
+            let (p, h, cueva) = self.otros[j];
+            let guardado = (self.predador, self.harto, self.cueva_predador);
+            (self.predador, self.harto, self.cueva_predador) = (p, h, cueva);
+            if mordio {
+                self.harto = self.harto.max(c.predador_harto);
+            }
+            self.mover_predador(angri, refugiado, c);
+            mordio |= self.atacando;
+            self.otros[j] = (self.predador, self.harto, self.cueva_predador);
+            (self.predador, self.harto, self.cueva_predador) = guardado;
+        }
+        if mordio {
+            self.atacando = true;
+            self.harto = self.harto.max(c.predador_harto);
+            for o in self.otros.iter_mut() {
+                o.1 = o.1.max(c.predador_harto);
+            }
+        }
     }
 
     fn mover_predador(&mut self, angri: (i64, i64), refugiado: bool, c: &Config) {
@@ -1345,9 +1403,28 @@ impl Mundo {
 }
 
 crate::pieza!(Grilla { rng, fuentes, tiempo, cambios, cambio, g, w, h });
-crate::pieza!(Bosque { rng, w, h, tiempo, lluvia, crecida, comida, predador, harto, rastro, atacando,
-                      zona, g, rio_x, cuevas, claros, arboles, cueva_predador, inicio, agua_cerca,
-                      objetos, orng, pilas, techo, fuegos, mayor, mayor_dir, mrng });
+// (mundo grande) a mano para que "otros" sea opcional: solo se escribe si hay, y las vidas de antes cargan
+macro_rules! bosque_pieza {
+    ($($f:ident),*) => {
+        impl crate::guardar::Pieza for Bosque {
+            fn guardar(&self, e: &mut crate::guardar::Escritor) {
+                $( e.campo(stringify!($f)); crate::guardar::Pieza::guardar(&self.$f, e); )*
+                if !self.otros.is_empty() {
+                    e.campo("otros");
+                    crate::guardar::Pieza::guardar(&self.otros, e);
+                }
+            }
+            fn cargar(l: &mut crate::guardar::Lector) -> Self {
+                $( let $f = { l.campo(stringify!($f)); crate::guardar::Pieza::cargar(l) }; )*
+                let otros = if l.campo_opcional("otros") { crate::guardar::Pieza::cargar(l) } else { vec![] };
+                Bosque { $($f,)* otros }
+            }
+        }
+    };
+}
+bosque_pieza!(rng, w, h, tiempo, lluvia, crecida, comida, predador, harto, rastro, atacando,
+              zona, g, rio_x, cuevas, claros, arboles, cueva_predador, inicio, agua_cerca,
+              objetos, orng, pilas, techo, fuegos, mayor, mayor_dir, mrng);
 crate::pieza!(Objeto { largo, peso, dureza, flota, arde, flexible, eje });
 
 impl crate::guardar::Pieza for Mundo {

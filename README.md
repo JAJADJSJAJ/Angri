@@ -2793,3 +2793,8 @@ fondo y contesta lo que ella pide (como en la etapa 8), y Fran se mete cuando qu
 ~130 ticks de retomar ya asociaba "comida" con el hambre (0,94) y la pedía cada ~30 ticks. Además el visor
 pide la foto cada 16 ms con Fran (antes 250) y con `--ritmo 60 --foto 0.016` se ve fluido (en la PC da ~50
 ticks por segundo: el resto se va en escribir la foto).
+
+**Cierre de la etapa 16 (2026-12-03):** Angri entiende a Fran y le habla. El paso 3 pensado (que el alivio
+después de pedir le enseñe a la boca) no se hizo: es `ESCUCHA_ALIVIO`, ya medido en la etapa 9 (pide bien
+41 %, azar 33 %, sin vivir mejor; el alivio llega mezclado con todo lo demás que le pasa), y la etapa 9
+también mostró que lo que la ayuda es oír más palabras, no pedir bien.

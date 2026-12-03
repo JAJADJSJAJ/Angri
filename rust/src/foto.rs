@@ -103,6 +103,11 @@ pub fn foto(a: &Angri, c: &Config) -> String {
             } else {
                 m
             };
+            // (mundo grande) los otros predadores: [x, y, harto]; solo si hay, así las fotos de antes no cambian
+            let m = if b.otros.is_empty() { m } else {
+                let o: Vec<String> = b.otros.iter().map(|((x, y), h, _)| format!("[{x},{y},{}]", (*h > 0) as u8)).collect();
+                format!("{},\"otros\":{}}}", &m[..m.len() - 1], lista(&o))
+            };
             let t = filas(&b.zona, w, |z| (z as char).to_string());
             (m, lista(&t.iter().map(|s| texto(s)).collect::<Vec<_>>()))
         }
