@@ -66,9 +66,12 @@ impl Cuerpo {
         }
     }
 
-    pub fn vivir(&mut self, despierto: bool, se_movio: bool, c: &Config) {
+    pub fn vivir(&mut self, despierto: bool, se_movio: bool, piensa: f64, c: &Config) {
         let v = &mut self.v;
-        v[ENERGIA] -= c.gasto_energia_base + if se_movio { c.gasto_energia_mover } else { 0.0 };
+        // (PENSAR_GASTA) despierta, parte del gasto base depende de cuánto piensa
+        let f = if despierto { c.pensar_gasta } else { 0.0 };
+        let base = if f > 0.0 { c.gasto_energia_base * ((1.0 - f) + f * piensa / c.pensar_ref) } else { c.gasto_energia_base };
+        v[ENERGIA] -= base + if se_movio { c.gasto_energia_mover } else { 0.0 };
         if despierto {
             v[CANSANCIO] += c.sube_cansancio_despierto;
             v[CURIOSIDAD] += c.sube_curiosidad;
