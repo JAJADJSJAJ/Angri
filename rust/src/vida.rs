@@ -279,7 +279,8 @@ impl Angri {
             }
         }
 
-        self.cuerpo.vivir(self.despierto, se_movio, c);
+        let piensa = self.mente.propia.as_ref().map_or(0.0, |p| p.activas_ahora().len() as f64);
+        self.cuerpo.vivir(self.despierto, se_movio, piensa, c);
         if c.objetos {
             // llevar cosas pesadas cansa; hacer algo con las manos también
             let carga = if se_movio { self.lleva.map_or(0.0, |o| o.peso) } else { 0.0 };
