@@ -25,8 +25,8 @@ PROB_MUEVE_PELIGRO = 0.02     # por tick: un peligro da un paso
 
 # --- Bosque (etapa 13a): mundo grande con dependencias ---
 MUNDO = 'grilla'              # "grilla" (el de siempre, 24x14) o "bosque" (etapa 13a)
-BOSQUE_ANCHO = 64
-BOSQUE_ALTO = 64
+BOSQUE_ANCHO = 256             # (etapa 17) 4×4 veces el de 64×64; todo escala con el área (las pruebas usan 64)
+BOSQUE_ALTO = 256
 DIA = 1000                    # ticks de un día entero (el ciclo de sueño propio dura ~1000)
 FRACCION_NOCHE = 0.4
 ESTACION_BOSQUE = 25000       # ticks por estación (año = 4)

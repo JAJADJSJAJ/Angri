@@ -298,6 +298,9 @@ pub struct Bosque {
     pub mayor: (i64, i64),
     pub mayor_dir: u8,
     pub mrng: Azar,
+    /// (mundo grande) los otros predadores: (dónde está, ticks que le quedan harto, su cueva).
+    /// Uno por cada 64×64 de más; vacío en 64×64 (y no se guarda: las vidas de antes cargan igual)
+    pub otros: Vec<((i64, i64), i64, (i64, i64))>,
 }
 
 fn round_par(x: f64) -> i64 {
@@ -317,11 +320,11 @@ impl Bosque {
             objetos: c.objetos, orng: Azar::new(semilla ^ 0x0b7e_7051),
             pilas: vec![vec![]; if c.objetos { n } else { 0 }],
             techo: vec![0; if c.objetos { n } else { 0 }], fuegos: vec![],
-            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015),
+            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015), otros: vec![],
         };
         b.generar(c);
         if c.objetos {
-            for _ in 0..c.objetos_iniciales {
+            for _ in 0..c.objetos_iniciales * b.escala() {
                 b.nuevo_objeto();
             }
         }
@@ -329,6 +332,12 @@ impl Bosque {
             b.mayor = b.inicio;
         }
         b
+    }
+
+    /// (mundo grande) cuántas veces más grande que el de 64×64: todo lo que hay se multiplica por esto
+    /// (1 en 64×64 o menos: ahí el mundo queda igual, bit a bit)
+    pub fn escala(&self) -> i64 {
+        ((self.w * self.h) as f64 / 4096.0).round().max(1.0) as i64
     }
 
     #[inline]
@@ -347,20 +356,39 @@ impl Bosque {
     fn generar(&mut self, c: &Config) {
         let (w, h) = (self.w, self.h);
         let x0 = (w as f64 * 0.6) as i64;
-        let fase = self.rng.random() * 6.28;
-        for y in 0..h {
-            let rx = x0 + (3.0 * crate::mate::sin(y as f64 / 7.0 + fase)) as i64;
-            self.rio_x.push(rx);
-            for x in 0..w {
-                let i = self.i(x, y);
-                if x > rx + 1 {
-                    self.zona[i] = Z_LLANURA;
-                } else if rx - 1 <= x && x <= rx {
-                    self.zona[i] = Z_RIO;
+        // (mundo grande) un río cada ~64 columnas: el mundo es un mosaico de franjas bosque | río | llanura.
+        // Con una sola franja (64×64) es el río de siempre. rio_x: el x de cada río en cada fila (río r, fila y
+        // en r·h + y).
+        let nr = ((w as f64 / 64.0).round() as i64).max(1);
+        let franja = w / nr;
+        let mut fases = vec![self.rng.random() * 6.28];
+        for _ in 1..nr {
+            fases.push(self.rng.random() * 6.28);
+        }
+        for r in 0..nr {
+            let (ini, fin) = (r * franja, if r == nr - 1 { w } else { (r + 1) * franja });
+            let xr = if nr == 1 { x0 } else { ini + ((fin - ini) as f64 * 0.6) as i64 };
+            for y in 0..h {
+                let rx = xr + (3.0 * crate::mate::sin(y as f64 / 7.0 + fases[r as usize])) as i64;
+                self.rio_x.push(rx);
+                for x in ini..fin {
+                    let i = self.i(x, y);
+                    if x > rx + 1 {
+                        self.zona[i] = Z_LLANURA;
+                    } else if rx - 1 <= x && x <= rx {
+                        self.zona[i] = Z_RIO;
+                    }
                 }
             }
         }
-        for &(cx, cy, rr, n) in &[(6i64, 6i64, 6i64, 2i64), (x0 + 12, h - 12, 3, 1)] {
+        let k = self.escala();
+        let mut rocas = vec![(6i64, 6i64, 6i64, 2i64), (x0 + 12, h - 12, 3, 1)];
+        // (mundo grande) más rocas con cuevas, en lugares al azar
+        for j in 0..2 * (k - 1) {
+            let (cx, cy) = (self.rng.randrange(6, w - 6), self.rng.randrange(6, h - 6));
+            rocas.push(if j % 2 == 0 { (cx, cy, 6, 2) } else { (cx, cy, 3, 1) });
+        }
+        for &(cx, cy, rr, n) in &rocas {
             for y in (cy - rr).max(0)..(cy + rr + 1).min(h) {
                 for x in (cx - rr).max(0)..(cx + rr + 1).min(w) {
                     let i = self.i(x, y);
@@ -392,10 +420,11 @@ impl Bosque {
                 }
             }
         }
-        for _ in 0..6 {
+        for _ in 0..6 * k {
             let (mut cx, mut cy) = (0, 0);
             for _ in 0..50 {
-                cx = self.rng.randrange(4, x0 - 4);
+                // (mundo grande) los claros en cualquier franja de bosque, no solo a la izquierda del primer río
+                cx = self.rng.randrange(4, if k == 1 { x0 - 4 } else { w - 4 });
                 cy = self.rng.randrange(4, h - 4);
                 if self.zona_en(cx, cy) == Z_BOSQUE {
                     break;
@@ -426,7 +455,7 @@ impl Bosque {
                 };
             }
         }
-        for k in 0..(c.charcos.max(0) as usize).min(self.claros.len()) {
+        for k in 0..((c.charcos.max(0) * k) as usize).min(self.claros.len()) {
             let (cx, cy) = self.claros[k];
             let i = self.i(cx, cy);
             self.g[i] = AGUA;
@@ -443,12 +472,12 @@ impl Bosque {
             v
         };
         let bosque = celdas(self, Z_BOSQUE);
-        self.arboles[FRUTA as usize] = self.rng.sample(&bosque, 10);
-        self.arboles[NUEZ as usize] = self.rng.sample(&bosque, 8);
+        self.arboles[FRUTA as usize] = self.rng.sample(&bosque, (10 * k as usize).min(bosque.len()));
+        self.arboles[NUEZ as usize] = self.rng.sample(&bosque, (8 * k as usize).min(bosque.len()));
         self.arboles[BAYA as usize] = self.claros.clone();
         let llanura = celdas(self, Z_LLANURA);
-        self.arboles[RAIZ as usize] = self.rng.sample(&llanura, 8);
-        for _ in 0..45 {
+        self.arboles[RAIZ as usize] = self.rng.sample(&llanura, (8 * k as usize).min(llanura.len()));
+        for _ in 0..45 * k {
             let (fx, fy) = if self.rng.random() < 0.5 {
                 let a = &self.arboles[FRUTA as usize];
                 a[self.rng.indice(a.len())]
@@ -462,11 +491,11 @@ impl Bosque {
                 self.g[i] = PELIGRO;
             }
         }
-        for _ in 0..c.novedades_iniciales {
+        for _ in 0..c.novedades_iniciales * k {
             self.novedad();
         }
         for tipo in 0..4u8 {
-            let n = (TOPE[tipo as usize] as f64 * c.abundancia) as i64 / 2;
+            let n = (TOPE[tipo as usize] as f64 * c.abundancia) as i64 * k / 2;
             for _ in 0..n {
                 self.brotar(tipo, true, c);
             }
@@ -483,6 +512,18 @@ impl Bosque {
         }
         self.cueva_predador = mejor;
         self.predador = mejor;
+        // (mundo grande) un predador más por cada 64×64 de más, cada uno con su cueva en el bosque o la llanura
+        if k > 1 {
+            let mut lejos: Vec<(i64, i64)> = bosque.iter().chain(llanura.iter()).copied()
+                .filter(|p| (p.0 - c0.0).abs() + (p.1 - c0.1).abs() > 20).collect();
+            if lejos.is_empty() {
+                lejos = bosque.clone();
+            }
+            for _ in 1..k {
+                let p = lejos[self.rng.indice(lejos.len())];
+                self.otros.push((p, 0, p));
+            }
+        }
         self.inicio = c0;
         self.distancias_agua();
     }
@@ -504,7 +545,7 @@ impl Bosque {
             return;
         }
         let cuantas = self.comida.iter().filter(|e| e.1 == tipo).count() as f64;
-        if cuantas >= TOPE[tipo as usize] as f64 * c.abundancia {
+        if cuantas >= TOPE[tipo as usize] as f64 * c.abundancia * self.escala() as f64 {
             return;
         }
         let a = &self.arboles[tipo as usize];
@@ -639,6 +680,11 @@ impl Bosque {
         if (px - x).abs() <= radio && (py - y).abs() <= radio && self.harto == 0 {
             v.poner((px - x, py - y), PELIGRO);
         }
+        for &((px, py), harto, _) in &self.otros {
+            if (px - x).abs() <= radio && (py - y).abs() <= radio && harto == 0 {
+                v.poner((px - x, py - y), PELIGRO);
+            }
+        }
         let (mx, my) = self.mayor;
         // (MAYOR_CERCA) a N pasos o menos Angri lo oye aunque no lo vea
         let oye = c.mayor_cerca > 0 && (mx - x).abs() + (my - y).abs() <= c.mayor_cerca;
@@ -676,6 +722,14 @@ impl Bosque {
                 s.v.push(((px - x, py - y), PELIGRO));
             }
         }
+        for &((px, py), harto, _) in &self.otros {
+            let d = (px - x).abs() + (py - y).abs();
+            if harto == 0 && (d <= c.olor_predador || (self.noche(c) && d <= c.oido_predador))
+                && !s.tiene((px - x, py - y))
+            {
+                s.v.push(((px - x, py - y), PELIGRO));
+            }
+        }
         s
     }
 
@@ -695,18 +749,23 @@ impl Bosque {
                 self.crecer(false, c);
             }
         }
-        if self.rng.random() < c.prob_brote {
-            let mut t = self.rng.choice(&[FRUTA, FRUTA, BAYA, NUEZ, RAIZ]);
-            // (revisión, paso 3a) en invierno el brote de fruta o baya no se pierde: va a nueces o raíces
-            if c.invierno == 1 && !da(t, self.estacion(c)) {
-                t = self.rng.choice(&[NUEZ, RAIZ]);
+        // (mundo grande) una oportunidad de brotar (y de una novedad) por cada 64×64
+        for _ in 0..self.escala() {
+            if self.rng.random() < c.prob_brote {
+                let mut t = self.rng.choice(&[FRUTA, FRUTA, BAYA, NUEZ, RAIZ]);
+                // (revisión, paso 3a) en invierno el brote de fruta o baya no se pierde: va a nueces o raíces
+                if c.invierno == 1 && !da(t, self.estacion(c)) {
+                    t = self.rng.choice(&[NUEZ, RAIZ]);
+                }
+                self.brotar(t, false, c);
             }
-            self.brotar(t, false, c);
         }
-        if self.rng.random() < c.prob_nueva_novedad
-            && (self.g.iter().filter(|&&x| x == NOVEDAD).count() as i64) < c.novedad_maxima
-        {
-            self.novedad();
+        for _ in 0..self.escala() {
+            if self.rng.random() < c.prob_nueva_novedad
+                && (self.g.iter().filter(|&&x| x == NOVEDAD).count() as i64) < c.novedad_maxima * self.escala()
+            {
+                self.novedad();
+            }
         }
         if self.tiempo % 100 == 0 {
             let est = self.estacion(c);
@@ -731,7 +790,7 @@ impl Bosque {
             self.avanzar_objetos(c);
         }
         if !c.predador_despues {
-            self.mover_predador(angri, refugiado, c);
+            self.mover_predadores(angri, refugiado, c);
         }
         if c.mayor {
             if c.mayor_hasta > 0 && self.tiempo >= c.mayor_hasta {
@@ -840,7 +899,7 @@ impl Bosque {
     /// (PREDADOR_DESPUES) el predador se mueve después del paso de Angri
     pub fn mover_predador_despues(&mut self, angri: (i64, i64), c: &Config) {
         let refugiado = self.refugio(angri.0, angri.1);
-        self.mover_predador(angri, refugiado, c);
+        self.mover_predadores(angri, refugiado, c);
     }
 
     fn crecer(&mut self, si: bool, c: &Config) {
@@ -851,7 +910,9 @@ impl Bosque {
             if c.vado && (y - medio).abs() <= 1 {
                 continue;
             }
-            let rx = self.rio_x[y as usize];
+            // (mundo grande) todos los ríos crecen juntos
+            for r in 0..(self.rio_x.len() as i64 / self.h) {
+            let rx = self.rio_x[(r * self.h + y) as usize];
             for x in (rx - 2).max(0)..(rx + 3).min(self.w) {
                 let i = self.i(x, y);
                 if self.zona[i] == Z_RIO {
@@ -859,6 +920,7 @@ impl Bosque {
                 } else if (self.g[i] == VACIO || self.g[i] == PELIGRO) && (x == rx - 2 || x == rx + 1 || x == rx + 2) {
                     self.g[i] = if si { PELIGRO } else { VACIO };
                 }
+            }
             }
         }
         self.distancias_agua();
@@ -897,6 +959,36 @@ impl Bosque {
             }
         }
         mejor
+    }
+
+    /// El predador de siempre y (mundo grande) los otros, cada uno con la misma regla. Para mover a otro se
+    /// lo pone un momento en el lugar del principal. Ética: si cualquiera muerde, todos quedan hartos (no hay
+    /// mordidas en cadena, como con uno solo).
+    fn mover_predadores(&mut self, angri: (i64, i64), refugiado: bool, c: &Config) {
+        self.mover_predador(angri, refugiado, c);
+        if self.otros.is_empty() {
+            return;
+        }
+        let mut mordio = self.atacando;
+        for j in 0..self.otros.len() {
+            let (p, h, cueva) = self.otros[j];
+            let guardado = (self.predador, self.harto, self.cueva_predador);
+            (self.predador, self.harto, self.cueva_predador) = (p, h, cueva);
+            if mordio {
+                self.harto = self.harto.max(c.predador_harto);
+            }
+            self.mover_predador(angri, refugiado, c);
+            mordio |= self.atacando;
+            self.otros[j] = (self.predador, self.harto, self.cueva_predador);
+            (self.predador, self.harto, self.cueva_predador) = guardado;
+        }
+        if mordio {
+            self.atacando = true;
+            self.harto = self.harto.max(c.predador_harto);
+            for o in self.otros.iter_mut() {
+                o.1 = o.1.max(c.predador_harto);
+            }
+        }
     }
 
     fn mover_predador(&mut self, angri: (i64, i64), refugiado: bool, c: &Config) {
@@ -1068,8 +1160,10 @@ impl Bosque {
     }
 
     fn avanzar_objetos(&mut self, c: &Config) {
-        if self.orng.random() < c.prob_objeto && self.total_objetos() < c.objetos_maximo {
-            self.nuevo_objeto();
+        for _ in 0..self.escala() {
+            if self.orng.random() < c.prob_objeto && self.total_objetos() < c.objetos_maximo * self.escala() {
+                self.nuevo_objeto();
+            }
         }
         if !self.fuegos.is_empty() {
             let lluvia = self.lluvia != 0;
@@ -1325,9 +1419,28 @@ impl Mundo {
 }
 
 crate::pieza!(Grilla { rng, fuentes, tiempo, cambios, cambio, g, w, h });
-crate::pieza!(Bosque { rng, w, h, tiempo, lluvia, crecida, comida, predador, harto, rastro, atacando,
-                      zona, g, rio_x, cuevas, claros, arboles, cueva_predador, inicio, agua_cerca,
-                      objetos, orng, pilas, techo, fuegos, mayor, mayor_dir, mrng });
+// (mundo grande) a mano para que "otros" sea opcional: solo se escribe si hay, y las vidas de antes cargan
+macro_rules! bosque_pieza {
+    ($($f:ident),*) => {
+        impl crate::guardar::Pieza for Bosque {
+            fn guardar(&self, e: &mut crate::guardar::Escritor) {
+                $( e.campo(stringify!($f)); crate::guardar::Pieza::guardar(&self.$f, e); )*
+                if !self.otros.is_empty() {
+                    e.campo("otros");
+                    crate::guardar::Pieza::guardar(&self.otros, e);
+                }
+            }
+            fn cargar(l: &mut crate::guardar::Lector) -> Self {
+                $( let $f = { l.campo(stringify!($f)); crate::guardar::Pieza::cargar(l) }; )*
+                let otros = if l.campo_opcional("otros") { crate::guardar::Pieza::cargar(l) } else { vec![] };
+                Bosque { $($f,)* otros }
+            }
+        }
+    };
+}
+bosque_pieza!(rng, w, h, tiempo, lluvia, crecida, comida, predador, harto, rastro, atacando,
+              zona, g, rio_x, cuevas, claros, arboles, cueva_predador, inicio, agua_cerca,
+              objetos, orng, pilas, techo, fuegos, mayor, mayor_dir, mrng);
 crate::pieza!(Objeto { largo, peso, dureza, flota, arde, flexible, eje });
 
 impl crate::guardar::Pieza for Mundo {
