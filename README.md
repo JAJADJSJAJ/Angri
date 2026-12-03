@@ -2868,3 +2868,21 @@ tope. **No aprende a pensar menos** (piensa apenas más): lo que cambia es cuán
 menos veces y muerde menos el predador; la ventaja crece con los años. Hipótesis sin comprobar: el sueño llega
 después de los momentos movidos (mucho que pensar) y aguanta despierta en los tranquilos. **Prendido**
 (`PENSAR_CANSA = 0.5`; las pruebas bit a bit no lo usan: la referencia no cambia).
+
+### Diagnóstico: ¿cuándo se duerme ahora? (2026-12-03)
+
+Métricas nuevas (solo miran): por cada tramo despierta que termina en sueño, su largo (`dg vigilia`), cuánto
+varía de un tramo a otro (`dg vigilia cv`), la correlación entre el largo y las unidades activas medias del tramo
+(`dg corr vigilia-activas`), y las activas de los últimos 100 ticks antes de dormirse sobre las del tramo
+(`dg activas pre-sueño/tramo`). 256 pares × 1M, bosque con objetos, `PENSAR_CANSA` 0 contra 0,5:
+
+| métrica | A (0) | B (0,5) | z |
+|---|---|---|---|
+| dg vigilia | 738 | 568 | −75 |
+| dg vigilia cv | 0,09 | 0,46 | +151 |
+| dg corr vigilia-activas | +0,04 | −0,36 | −73 |
+| dg activas pre-sueño/tramo | 0,93 | 0,99 | +25 |
+
+Se confirma: sin pensar-cansa la vigilia es casi un reloj fijo (varía 9 %) y no depende de lo que piensa. Con
+pensar-cansa varía 46 % y los tramos de mucho pensar son los cortos. Pero no se duerme justo tras un pico (la
+razón queda cerca de 1): lo que cuenta es cuánto pensó en todo el tramo, no el último momento.
