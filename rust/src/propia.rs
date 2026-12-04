@@ -508,6 +508,20 @@ impl Propia {
         }
         self.salida = if c.salida_propia > 0 { self.salida_de(&act, cuerpo, c) } else { 0 };
         self.vs = self.valor(&act, c);
+        if c.imagina > 0.0 && !self.modelo.is_empty() && na >= 5 {
+            // (IMAGINA, etapa 19 paso b) para cada movimiento se imagina lo que va a sentir con el modelo del
+            // mundo, el crítico dice cuánto vale eso, y la diferencia con el promedio empuja la elección
+            let mut v = [0.0; 5];
+            for a in 0..5 {
+                let p = self.predecir_estado(&act, a);
+                let imaginado = Sentir { estado: (0..N_ESTADO as u16).filter(|&j| j == 0 || p[j as usize] > 0.5).collect(), ..Sentir::default() };
+                v[a] = self.valor(&self.activas_de(&imaginado), c);
+            }
+            let m = v.iter().sum::<f64>() / 5.0;
+            for a in 0..5 {
+                h[a] += c.imagina * (v[a] - m);
+            }
+        }
         self.ahora = s;
         self.activas = act;
     }
