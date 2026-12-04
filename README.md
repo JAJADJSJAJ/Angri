@@ -2901,3 +2901,10 @@ pensado casi no cambia el hambre.
 (~200.000 ticks/s en vez de ~540.000, igual decenas de años por día). No toca el código ni la vida (mismos ticks,
 solo más lentos), así que no hace falta medir. Se aplica la próxima vez que se corra `deploy/instalar.sh`; la vida
 del i5 sigue apagada.
+
+## Etapa 18, paso 3: el sueño repasa según lo pensado (2026-12-03, apagado)
+
+`REPASO_PENSADO = f`: de noche, el peso de cada recuerdo para el repaso se multiplica por (1−f) + f·activas/
+`PENSAR_REF` (más repaso a los momentos en que pensó más). 256 pares × 1M, bosque con objetos, f = 0,5: malestar
+−0,002 (z −1,0), hambre −0,4 (z −0,9), heridas y mordidas iguales, todos los años dentro del ruido. Neutra:
+**apagada**. Lo que se repasa ya lo elige bien el tamaño del alivio o del dolor; cuánto pensó no agrega.
