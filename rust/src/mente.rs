@@ -1020,14 +1020,23 @@ impl Hipocampo {
         }
         if !self.dia.is_empty() {
             let dia: Vec<Momento> = self.dia.iter().copied().collect();
-            let pesos: Vec<f64> = dia.iter().map(|m| c.prioridad_base + m.r.abs()).collect();
+            let mut pesos: Vec<f64> = dia.iter().map(|m| c.prioridad_base + m.r.abs()).collect();
             let k = c.repasos as usize * dia.len();
-            let elegidos = g.rng.choices_pesos(&pesos, k);
             let parejo = self.sentires.len() == dia.len();
             let cada = c.repaso_propio_cada.max(1) as usize;
             // las unidades activas de cada recuerdo se buscan una sola vez por noche: mientras
             // duerme no nace ninguna, así que salen iguales cada vez que vuelve al mismo recuerdo
             let mut cache: Vec<Option<ActivasMomento>> = vec![None; dia.len()];
+            // (REPASO_PENSADO) el sueño repasa más los momentos en que pensó más (unidades activas)
+            if let (true, true, Some(p)) = (c.repaso_pensado > 0.0, parejo, &g.propia) {
+                let f = c.repaso_pensado;
+                for i in 0..dia.len() {
+                    let (s, s2) = &self.sentires[i];
+                    let n = cache[i].get_or_insert_with(|| (p.activas_de(s), p.activas_de(s2))).0.len() as f64;
+                    pesos[i] *= (1.0 - f) + f * n / c.pensar_ref;
+                }
+            }
+            let elegidos = g.rng.choices_pesos(&pesos, k);
             for (j, i) in elegidos.into_iter().enumerate() {
                 let act = match (parejo && j % cada == 0, &g.propia) {
                     (true, Some(p)) => {
