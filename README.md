@@ -2983,3 +2983,21 @@ muestra el mundo entero con ella y los predadores; "ver todo el mundo" vuelve a 
 bolita que respira, mira hacia donde va, cierra los ojos y hace "z" al dormir, sonríe al comer y se asusta cuando
 la lastiman; su paso se interpola entre fotos. Los predadores son lobos de ojos rojos (echados si están hartos). La
 noche, la luz alrededor de ella y la lluvia siguen. Solo cambia `visor.html`.
+
+## Hablar con ella: frases de dos palabras y preguntas (2026-12-04)
+
+Con `--fran`, Angri decía una sola palabra de cosa ("comida", "cama", "novedad"). Ahora:
+
+- **Arma frases de dos palabras.** A la palabra de cosa le suma una de dirección: "comida norte" = "quiero comida
+  y voy para el norte". La dirección sale de lo que está por hacer (el movimiento con más probabilidad, si gana a
+  quedarse quieta). La palabra para esa dirección sale de su propio diccionario, lo que aprendió oyéndote: la que
+  más cree que significa esa dirección, si la verificó al menos 3 veces y la cree más de la mitad. Si no tiene
+  palabra para eso, dice solo la cosa. Nadie le dice qué palabra es de dirección: usa la que aprendió.
+- **Contesta si le preguntás.** El botón "preguntarle qué le pasa" (o la tecla P) es la orden `preguntar`. Si
+  estás a 6 pasos o menos y está despierta, contesta con la palabra que más asocia a lo que siente ahora (sin azar
+  y aunque no tenga ganas de pedir), más para dónde va. Si todavía ninguna palabra pasa `UMBRAL_ESCUCHA`, contesta
+  "…" (no sabe qué decir).
+
+Las dos cosas solo leen su mente y su diccionario: no tocan su azar ni lo que aprende, así que su vida es la
+misma que sin ellas y no hace falta medirlas con `comparar`. Prueba con `--fran --maestro`: a 270.000 ticks dice
+"novedad oeste", "comida sur", y al preguntarle contestó "novedad oeste". Los tests no cambian.
