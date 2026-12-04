@@ -141,6 +141,29 @@ fn retomar() {
     }
 }
 
+/// (MODELO_MUNDO) con el modelo del mundo prendido, guardar y retomar también da la misma vida
+#[test]
+fn retomar_modelo() {
+    let t = std::fs::read_to_string(carpeta().join("config-propios.txt")).unwrap() + "
+MODELO_MUNDO = 2
+";
+    let c = Config::leer(&t);
+    for (semilla, ticks, corte) in [(0, 12000, 6000), (3, 9000, 7777)] {
+        let mut a = Angri::new(semilla, &c);
+        let ha = traza(&mut a, &c, ticks);
+        let mut b = Angri::new(semilla, &c);
+        let mut h = Huella::new();
+        vivir(&mut b, &c, corte, &mut h);
+        let texto = b.volcar();
+        drop(b);
+        let mut b = Angri::desde_texto(&texto);
+        vivir(&mut b, &c, ticks - corte, &mut h);
+        assert_eq!(ha, h.0, "modelo semilla {semilla}: la traza cambió");
+        assert!(a.volcar() == b.volcar(), "modelo semilla {semilla}: la mente quedó distinta");
+        assert!(a.mente.propia.as_ref().map_or(false, |p| !p.modelo.is_empty()), "el modelo no se prendió");
+    }
+}
+
 // ------------------------------------------------------------------ referencia
 const TICKS_REF: i64 = 20000;
 const SEMILLAS_REF: [u64; 3] = [0, 1, 2];

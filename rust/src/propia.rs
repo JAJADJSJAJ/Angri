@@ -148,6 +148,11 @@ pub struct Propia {
     pub vec_s: Vec<usize>,
     /// (dg pred, no se guarda) n, y por canal: Σobjetivo, Σobjetivo², Σerror² solo estado, Σerror² con la acción
     pub dg_pred: [f64; 1 + 4 * 6],
+    /// (MODELO_MUNDO, etapa 19) por unidad, N_ESTADO pesos: qué átomos del estado va a sentir en el paso
+    /// siguiente si esta unidad está activa (las de movimiento, para el movimiento hecho). Vacío si está apagado.
+    pub modelo: Vec<f64>,
+    /// (dg modelo, no se guarda) n, átomos que cambiaron, de esos acertados, errores del modelo, errores de "sigue igual"
+    pub dg_modelo: [f64; 5],
 }
 
 #[inline]
@@ -357,7 +362,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25],
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5],
         }
     }
 
@@ -503,6 +508,20 @@ impl Propia {
         }
         self.salida = if c.salida_propia > 0 { self.salida_de(&act, cuerpo, c) } else { 0 };
         self.vs = self.valor(&act, c);
+        if c.imagina > 0.0 && !self.modelo.is_empty() && na >= 5 {
+            // (IMAGINA, etapa 19 paso b) para cada movimiento se imagina lo que va a sentir con el modelo del
+            // mundo, el crítico dice cuánto vale eso, y la diferencia con el promedio empuja la elección
+            let mut v = [0.0; 5];
+            for a in 0..5 {
+                let p = self.predecir_estado(&act, a);
+                let imaginado = Sentir { estado: (0..N_ESTADO as u16).filter(|&j| j == 0 || p[j as usize] > 0.5).collect(), ..Sentir::default() };
+                v[a] = self.valor(&self.activas_de(&imaginado), c);
+            }
+            let m = v.iter().sum::<f64>() / 5.0;
+            for a in 0..5 {
+                h[a] += c.imagina * (v[a] - m);
+            }
+        }
         self.ahora = s;
         self.activas = act;
     }
@@ -836,12 +855,65 @@ impl Propia {
     }
 
     /// aprende de un paso: `delta` es el error TD de toda la mente; `probs` las de s
+    /// (MODELO_MUNDO) qué átomos del estado predice para el paso siguiente si hace `a`, desde las activas de s
+    pub fn predecir_estado(&self, act: &[(u32, u8)], a: usize) -> [f64; N_ESTADO] {
+        let mut z = [0.0; N_ESTADO];
+        if self.modelo.is_empty() {
+            return z;
+        }
+        for &(u, m) in act {
+            if m == DEL_ESTADO || m >> a & 1 == 1 {
+                let w = &self.modelo[u as usize * N_ESTADO..(u as usize + 1) * N_ESTADO];
+                for j in 0..N_ESTADO { z[j] += w[j]; }
+            }
+        }
+        for x in z.iter_mut() { *x = 1.0 / (1.0 + (-*x).exp()); }
+        z
+    }
+
+    /// (MODELO_MUNDO) aprende de lo que pasó: de s (activas) con el movimiento `a` vino s2 (previa)
+    fn aprender_modelo(&mut self, a: usize, c: &Config) {
+        let s2 = match &self.previa { Some((s, _)) => s.estado.clone(), None => return };
+        if self.modelo.is_empty() {
+            self.modelo = vec![0.0; self.unidades.len() * N_ESTADO];
+        }
+        let p = self.predecir_estado(&self.activas, a);
+        let mut y = [0.0; N_ESTADO];
+        for &j in &s2 { if (j as usize) < N_ESTADO { y[j as usize] = 1.0; } }
+        let mut antes = [0.0; N_ESTADO];
+        for &j in &self.ahora.estado { if (j as usize) < N_ESTADO { antes[j as usize] = 1.0; } }
+        let d = &mut self.dg_modelo;
+        d[0] += 1.0;
+        for j in 1..N_ESTADO {
+            let pred = if p[j] > 0.5 { 1.0 } else { 0.0 };
+            if antes[j] != y[j] {
+                d[1] += 1.0;
+                d[2] += (pred == y[j]) as i64 as f64;
+            }
+            d[3] += (pred != y[j]) as i64 as f64;
+            d[4] += (antes[j] != y[j]) as i64 as f64;
+        }
+        let n = self.activas.iter().filter(|&&(_, m)| m == DEL_ESTADO || m >> a & 1 == 1).count().max(1) as f64;
+        let mut g = [0.0; N_ESTADO];
+        for j in 0..N_ESTADO { g[j] = c.modelo_mundo / n * (y[j] - p[j]); }
+        for k in 0..self.activas.len() {
+            let (u, m) = self.activas[k];
+            if m == DEL_ESTADO || m >> a & 1 == 1 {
+                let w = &mut self.modelo[u as usize * N_ESTADO..(u as usize + 1) * N_ESTADO];
+                for j in 0..N_ESTADO { w[j] += g[j]; }
+            }
+        }
+    }
+
     pub fn aprender(&mut self, delta: f64, probs: &[f64; NACC], a: usize, na: usize, cuerpo: &[f64; 7], c: &Config) {
         if self.activas.is_empty() {
             return;
         }
         self.t += 1;
         self.elegida = a;
+        if c.modelo_mundo > 0.0 && a < 5 {
+            self.aprender_modelo(a, c);
+        }
         if a < 5 && c.duda_propia > 0.0 {
             let t = self.t;
             for &(u, m) in &self.activas {
@@ -1126,6 +1198,9 @@ impl Propia {
             self.huella.retain(|&x| x as usize != u);
         }
         self.unidades[u] = Unidad { nace: self.t, ..Unidad::vacia() };
+        if !self.modelo.is_empty() {
+            self.modelo[u * N_ESTADO..(u + 1) * N_ESTADO].fill(0.0);
+        }
         self.forma[u] = Forma::de(&self.unidades[u]);
         let t = self.t.max(1) as f64;
         let mut pool: Vec<(u16, f64)> = self.ahora.estado.iter().copied().filter(|&a| a != 0)
@@ -1245,6 +1320,10 @@ impl crate::guardar::Pieza for Propia {
         crate::guardar::Pieza::guardar(&((p.sueno_cand.clone(), p.sueno.clone()), (p.sueno_r, p.sueno_n, p.sueno_dolor)), e);
         e.campo("vecindario");
         crate::guardar::Pieza::guardar(&(p.vec_w.clone(), p.vec_e.clone(), p.vec_s.clone()), e);
+        if !p.modelo.is_empty() {
+            e.campo("modelo");
+            crate::guardar::Pieza::guardar(&p.modelo, e);
+        }
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let g = Guardada::cargar(l);
@@ -1256,12 +1335,13 @@ impl crate::guardar::Pieza for Propia {
         let visto_t = if l.campo_opcional("visto_t") { crate::guardar::Pieza::cargar(l) } else { -2 };
         let ((sueno_cand, sueno), (sueno_r, sueno_n, sueno_dolor)) = if l.campo_opcional("sueno") { crate::guardar::Pieza::cargar(l) } else { ((None, None), (0.0, 0, 0.0)) };
         let (vec_w, vec_e, vec_s) = if l.campo_opcional("vecindario") { crate::guardar::Pieza::cargar(l) } else { (vec![0.0; N_VEC], vec![0.0; N_VEC], vec![]) };
+        let modelo = if l.campo_opcional("modelo") { crate::guardar::Pieza::cargar(l) } else { vec![] };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25],
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5],
         }
     }
 }
