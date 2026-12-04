@@ -146,6 +146,8 @@ pub struct Propia {
     pub vec_w: Vec<f64>,
     pub vec_e: Vec<f64>,
     pub vec_s: Vec<usize>,
+    /// (dg pred, no se guarda) n, y por canal: Σobjetivo, Σobjetivo², Σerror² solo estado, Σerror² con la acción
+    pub dg_pred: [f64; 1 + 4 * 6],
 }
 
 #[inline]
@@ -355,7 +357,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![],
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25],
         }
     }
 
@@ -805,6 +807,16 @@ impl Propia {
                 }
             }
             if na > 0.0 {
+                // (dg pred) objetivo TD y error con y sin las unidades de la acción, antes de aprender
+                self.dg_pred[0] += 1.0;
+                for i in 0..6.min(np) {
+                    let obj = cum[i] + GAMMA_PRED * q2[i];
+                    let b = 1 + 4 * i;
+                    self.dg_pred[b] += obj;
+                    self.dg_pred[b + 1] += obj * obj;
+                    self.dg_pred[b + 2] += (obj - q1[i]).powi(2);
+                    self.dg_pred[b + 3] += (obj - qa[i]).powi(2);
+                }
                 let r = c.aprende_propio_critico / na;
                 let mut e = [0.0; NPRED];
                 for i in 0..np {
@@ -1249,7 +1261,7 @@ impl crate::guardar::Pieza for Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s,
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25],
         }
     }
 }

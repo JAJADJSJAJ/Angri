@@ -628,6 +628,17 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         if bosque {
             let pm = |x: i64, n: i64| num(100.0 * x as f64 / n.max(1) as f64);
         f("dg mord n", mord_n.to_string());
+        if let Some(p) = &a.mente.propia {
+            // qué tan bien predice cómo le cambia el cuerpo (R², 1 = perfecto, 0 = como adivinar el promedio)
+            let d = &p.dg_pred;
+            let n = d[0].max(1.0);
+            for (i, nom) in ["energía+", "energía−", "integridad+", "integridad−", "calor+", "calor−"].iter().enumerate() {
+                let b = 1 + 4 * i;
+                let var = d[b + 1] / n - (d[b] / n).powi(2);
+                f(&format!("dg R2 {nom} estado"), num(1.0 - d[b + 2] / n / var.max(1e-12)));
+                f(&format!("dg R2 {nom} acción"), num(1.0 - d[b + 3] / n / var.max(1e-12)));
+            }
+        }
         {
             let n = tr[0].max(1.0);
             let (ml, ma) = (tr[1] / n, tr[3] / n);
