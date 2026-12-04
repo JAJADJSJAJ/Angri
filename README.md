@@ -2963,3 +2963,14 @@ Neutra a peor: **apagada**. Cuesta ~10 veces más por tick. En una vida corta lo
 "sigue igual" (4,4 contra 5,1 errores por paso): al moverse todo el paisaje se corre y cada unidad tiene que
 aprender ese corrimiento por separado, para cada átomo y cada dirección; con un modelo así de flojo lo imaginado
 a dos pasos es ruido, y el ruido la lleva más seguido a pisar espinas.
+
+## Leer lo que piensa (2026-12-04)
+
+El visor tiene un panel nuevo, **Lo que piensa**, armado solo con sus números (`angri vivir` agrega a la foto un
+campo `mente`; las fotos de las pruebas no cambian):
+- qué quiere hacer: la acción más probable y con qué seguridad ("está decidida a", "quiere", "duda", "no sabe
+  qué hacer"), y las otras que considera;
+- qué espera de cada movimiento: lo que predicen sus unidades (`q`) de energía, integridad y calor para ese
+  movimiento, contado solo cuando se destaca del promedio ("al oeste: comer", "si se queda: lastimarse");
+- cómo cree que va: su V comparado con su promedio reciente, y la sorpresa del último paso (el error TD);
+- cuántas ideas (unidades) tiene prendidas; dormida, que repasa lo que vivió.

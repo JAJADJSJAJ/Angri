@@ -1331,6 +1331,21 @@ impl Propia {
         &self.activas
     }
 
+    /// (visor, solo mira) lo que espera de cada movimiento: cuánto cree que le va a subir o bajar la energía,
+    /// la integridad y el calor en los próximos pasos (lo que suman sus unidades del estado y las de ese movimiento)
+    pub fn espera(&self) -> [[f64; 6]; 5] {
+        let mut e = [[0.0; 6]; 5];
+        for &(u, m) in &self.activas {
+            let q = &self.unidades[u as usize].q;
+            for a in 0..5 {
+                if m == DEL_ESTADO || m >> a & 1 == 1 {
+                    for i in 0..6 { e[a][i] += q[i]; }
+                }
+            }
+        }
+        e
+    }
+
     /// (diagnóstico, solo mira) true si la marca es de una unidad del estado
     pub fn es_del_estado(m: u8) -> bool {
         m == DEL_ESTADO
