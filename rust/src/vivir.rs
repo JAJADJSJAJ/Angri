@@ -244,9 +244,12 @@ pub fn vivir(args: &[String]) {
     } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
-    let escribir_foto = |a: &Angri, fran: &Option<Fran>| match fran {
-        Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&foto::foto(a, &c), a)),
-        None => foto::escribir(a, &c, &archivo_foto),
+    let escribir_foto = |a: &Angri, fran: &Option<Fran>| {
+        let f0 = con_mente(&foto::foto(a, &c), a);
+        match fran {
+            Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&f0, a)),
+            None => escribir_archivo(&archivo_foto, &f0),
+        }
     };
     while ticks.map_or(true, |t| hechos < t) && !PARAR.load(Ordering::SeqCst) {
         a.evento = Evento::Nada;
@@ -511,5 +514,26 @@ impl Fran {
                                a.edad, dice.join(","), boca.join(","), self.maestro),
             None => foto.to_string(),
         }
+    }
+}
+
+/// (leer lo que piensa) para el visor: lo que quiere hacer (probabilidad de cada acción), lo que espera de cada
+/// movimiento (energía, integridad y calor: sube/baja), cuánto cree que vale cómo está (V), cuánto piensa (unidades
+/// activas) y la sorpresa del último paso (error TD). Solo mira; no va en las fotos de las pruebas.
+fn con_mente(foto: &str, a: &Angri) -> String {
+    let m = &a.mente;
+    let probs: Vec<String> = m.probs_ahora().iter().map(|p| format!("{:.3}", p)).collect();
+    let (espera, v, activas) = match &m.propia {
+        Some(p) => {
+            let e: Vec<String> = p.espera().iter().map(|x| format!("[{}]", x.iter().map(|y| format!("{:.3}", y)).collect::<Vec<_>>().join(","))).collect();
+            (e.join(","), p.vs, p.activas_ahora().len())
+        }
+        None => (String::new(), 0.0, 0),
+    };
+    let v = if v.is_finite() { v } else { 0.0 };
+    match foto.rfind('}') {
+        Some(i) => format!("{},\"mente\":{{\"probs\":[{}],\"espera\":[{}],\"v\":{:.3},\"activas\":{},\"td\":{:.3}}}}}",
+                           &foto[..i], probs.join(","), espera, v, activas, m.dopamina),
+        None => foto.to_string(),
     }
 }
