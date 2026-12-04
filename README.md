@@ -2926,3 +2926,29 @@ canales). 64 vidas × 1M, bosque con objetos:
 Saber la acción ayuda a predecir que va a comer, pero no que la van a lastimar (empeora): sabe dónde duele, no qué
 movimiento la lastima o la salva. Es el defecto del predador visto desde adentro. Para planear le falta un modelo
 del mundo: predecir qué va a sentir después de cada paso, aprendido mirando lo que pasa.
+
+### Etapa 19, paso a: modelo del mundo aprendido (2026-12-03, solo mide)
+
+`MODELO_MUNDO = r`: cada unidad tiene un peso por átomo del estado (cuerpo en franjas, necesidad, lo que hay en su
+celda, lo que toca, clima) y aprende con regresión logística, a ritmo r, qué átomos va a sentir en el paso
+siguiente cuando ella está activa (las de movimiento, para el movimiento hecho). No cambia la conducta. Métricas
+`dg modelo acierta cambios %` (de los átomos que cambian de un paso al otro, cuántos predice) y `dg modelo
+errores/paso` contra `dg sigue igual errores/paso` (predecir que nada cambia). 64 vidas × 1M:
+
+| ritmo | acierta cambios | errores/paso | "sigue igual" |
+|---|---|---|---|
+| 0,5 | 68 % | 0,129 | 0,279 |
+| 2 | 73 % | 0,097 | 0,279 |
+
+Con ritmo 2 se equivoca ~3 veces menos que "sigue igual". Cuesta ~20 % más por tick. Test nuevo
+`retomar_modelo`: guardar y retomar con el modelo prendido da la misma vida.
+
+### Etapa 19, paso b: imaginar un paso antes de elegir (2026-12-03, apagado)
+
+`IMAGINA = k` (con `MODELO_MUNDO=2`): para cada movimiento imagina el estado siguiente (átomos con p > 0,5), el
+crítico propio lo valora, y a cada movimiento se le suma k × (su valor − el promedio). 256 pares × 1M, k = 1:
+malestar −0,002 (z −1,1), hambre −0,4 (z −0,9), sed −0,6 (z −2,5), mordidas igual (z 0,2). Neutra: **apagada**.
+Cuesta el doble de tiempo por tick. Por qué no alcanza: lo que imagina es solo el estado (su cuerpo y su celda),
+y el crítico de la propia no ve lo que hay alrededor (el predador, la comida a dos pasos): imagina "voy a estar
+igual" con casi cualquier movimiento. Sigue: que el modelo prediga también lo que va a tener alrededor y que el
+crítico lo vea.
