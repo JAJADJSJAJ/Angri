@@ -628,6 +628,15 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         if bosque {
             let pm = |x: i64, n: i64| num(100.0 * x as f64 / n.max(1) as f64);
         f("dg mord n", mord_n.to_string());
+        if let (Some(p), true) = (&a.mente.propia, c.modelo_mundo > 0.0) {
+            // (MODELO_MUNDO) de los átomos del estado que cambian de un paso al otro, cuántos acierta;
+            // y errores por paso del modelo contra "todo sigue igual"
+            let d = &p.dg_modelo;
+            let n = d[0].max(1.0);
+            f("dg modelo acierta cambios %", num(100.0 * d[2] / d[1].max(1.0)));
+            f("dg modelo errores/paso", num(d[3] / n));
+            f("dg sigue igual errores/paso", num(d[4] / n));
+        }
         if let Some(p) = &a.mente.propia {
             // qué tan bien predice cómo le cambia el cuerpo (R², 1 = perfecto, 0 = como adivinar el promedio)
             let d = &p.dg_pred;
