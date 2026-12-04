@@ -291,6 +291,8 @@ MODELO_MUNDO = 0              # (etapa 19) ritmo con que las unidades aprenden q
                               # según el movimiento (modelo del mundo). 0 = apagado. Por ahora solo se mide (dg modelo)
 IMAGINA = 0                   # (etapa 19 paso b) con MODELO_MUNDO: antes de elegir imagina qué va a sentir con cada
                               # movimiento y le suma a cada uno IMAGINA × (lo que vale eso − el promedio). 0 = apagado
+IMAGINA_ALREDEDOR = False     # (etapa 19 paso c) el modelo predice también lo que va a tener alrededor (átomos de cada
+                              # movimiento) y lo imaginado se valora con lo que predicen sus unidades de movimiento allá
 PENSAR_REF = 360              # activas por tick "de referencia" (el promedio despierta), para que la suba media no cambie
 UMBRAL_DESPERTAR = 0.08
 CORTISOL_SUBE = 0.02

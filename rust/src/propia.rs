@@ -153,6 +153,8 @@ pub struct Propia {
     pub modelo: Vec<f64>,
     /// (dg modelo, no se guarda) n, átomos que cambiaron, de esos acertados, errores del modelo, errores de "sigue igual"
     pub dg_modelo: [f64; 5],
+    /// (dg, no se guarda) errores en lo de alrededor: del modelo, de "sigue igual"
+    pub dg_alrededor: [f64; 2],
 }
 
 #[inline]
@@ -362,7 +364,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5],
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2],
         }
     }
 
@@ -509,13 +511,32 @@ impl Propia {
         self.salida = if c.salida_propia > 0 { self.salida_de(&act, cuerpo, c) } else { 0 };
         self.vs = self.valor(&act, c);
         if c.imagina > 0.0 && !self.modelo.is_empty() && na >= 5 {
-            // (IMAGINA, etapa 19 paso b) para cada movimiento se imagina lo que va a sentir con el modelo del
-            // mundo, el crítico dice cuánto vale eso, y la diferencia con el promedio empuja la elección
+            // (IMAGINA, etapa 19) para cada movimiento se imagina lo que va a sentir con el modelo del mundo y se
+            // valora: el crítico, y (IMAGINA_ALREDEDOR) lo mejor que predicen sus unidades de movimiento allá (el
+            // cambio del cuerpo que esperaría del mejor paso siguiente). La diferencia con el promedio empuja.
+            let mut gusto = [0.0; NPRED];
+            for (j, &k) in PREDICE[..npred(c)].iter().enumerate() {
+                let falta = c.peso[k] * gusto_lejos(c.equilibrio[k] - cuerpo[k], c);
+                gusto[2 * j] = falta;
+                gusto[2 * j + 1] = -falta;
+            }
             let mut v = [0.0; 5];
             for a in 0..5 {
                 let p = self.predecir_estado(&act, a);
-                let imaginado = Sentir { estado: (0..N_ESTADO as u16).filter(|&j| j == 0 || p[j as usize] > 0.5).collect(), ..Sentir::default() };
-                v[a] = self.valor(&self.activas_de(&imaginado), c);
+                let im = Self::imaginar(&p);
+                let act2 = self.activas_de(&im);
+                v[a] = self.valor(&act2, c);
+                if p.len() > N_ESTADO && c.predice_actor > 0.0 {
+                    let mut xa = [0.0f64; 5];
+                    for &(u, m) in &act2 {
+                        if m != DEL_ESTADO {
+                            let un = &self.unidades[u as usize];
+                            let x: f64 = (0..2 * npred(c)).map(|i| gusto[i] * un.q[i]).sum::<f64>() * c.predice_actor;
+                            for b in 0..5 { if m >> b & 1 == 1 { xa[b] += x; } }
+                        }
+                    }
+                    v[a] += GAMMA_PRED * xa.iter().cloned().fold(f64::MIN, f64::max);
+                }
             }
             let m = v.iter().sum::<f64>() / 5.0;
             for a in 0..5 {
@@ -855,31 +876,60 @@ impl Propia {
     }
 
     /// aprende de un paso: `delta` es el error TD de toda la mente; `probs` las de s
-    /// (MODELO_MUNDO) qué átomos del estado predice para el paso siguiente si hace `a`, desde las activas de s
-    pub fn predecir_estado(&self, act: &[(u32, u8)], a: usize) -> [f64; N_ESTADO] {
-        let mut z = [0.0; N_ESTADO];
+    /// (MODELO_MUNDO) cuántas salidas tiene el modelo por unidad: el estado, y con IMAGINA_ALREDEDOR también lo que
+    /// va a tener alrededor (los átomos de cada movimiento)
+    fn ancho(&self) -> usize {
+        if self.unidades.is_empty() { N_ESTADO } else { (self.modelo.len() / self.unidades.len()).max(N_ESTADO) }
+    }
+
+    /// (MODELO_MUNDO) qué átomos predice para el paso siguiente si hace `a`, desde las activas de s
+    pub fn predecir_estado(&self, act: &[(u32, u8)], a: usize) -> Vec<f64> {
+        let w_ = self.ancho();
+        let mut z = vec![0.0; w_];
         if self.modelo.is_empty() {
             return z;
         }
         for &(u, m) in act {
             if m == DEL_ESTADO || m >> a & 1 == 1 {
-                let w = &self.modelo[u as usize * N_ESTADO..(u as usize + 1) * N_ESTADO];
-                for j in 0..N_ESTADO { z[j] += w[j]; }
+                let w = &self.modelo[u as usize * w_..(u as usize + 1) * w_];
+                for j in 0..w_ { z[j] += w[j]; }
             }
         }
         for x in z.iter_mut() { *x = 1.0 / (1.0 + (-*x).exp()); }
         z
     }
 
+    /// (MODELO_MUNDO) de lo que predice, lo que imagina sentir: los átomos con p > 0,5
+    fn imaginar(p: &[f64]) -> Sentir {
+        let mut s = Sentir { estado: (0..N_ESTADO as u16).filter(|&j| j == 0 || p[j as usize] > 0.5).collect(), ..Sentir::default() };
+        if p.len() > N_ESTADO {
+            for b in 0..5 {
+                let o = N_ESTADO + b * N_MOVER;
+                s.mover[b] = (0..N_MOVER).filter(|&k| p[o + k] > 0.5).map(|k| (N_ESTADO + k) as u16).collect();
+            }
+        }
+        s
+    }
+
     /// (MODELO_MUNDO) aprende de lo que pasó: de s (activas) con el movimiento `a` vino s2 (previa)
     fn aprender_modelo(&mut self, a: usize, c: &Config) {
-        let s2 = match &self.previa { Some((s, _)) => s.estado.clone(), None => return };
+        let s2 = match &self.previa { Some((s, _)) => s.clone(), None => return };
         if self.modelo.is_empty() {
-            self.modelo = vec![0.0; self.unidades.len() * N_ESTADO];
+            let w_ = if c.imagina_alrededor { N_ESTADO + 5 * N_MOVER } else { N_ESTADO };
+            self.modelo = vec![0.0; self.unidades.len() * w_];
         }
+        let w_ = self.ancho();
         let p = self.predecir_estado(&self.activas, a);
-        let mut y = [0.0; N_ESTADO];
-        for &j in &s2 { if (j as usize) < N_ESTADO { y[j as usize] = 1.0; } }
+        let mut y = vec![0.0; w_];
+        for &j in &s2.estado { if (j as usize) < N_ESTADO { y[j as usize] = 1.0; } }
+        if w_ > N_ESTADO {
+            for b in 0..5 {
+                for &j in &s2.mover[b] {
+                    let k = j as usize - N_ESTADO;
+                    if k < N_MOVER { y[N_ESTADO + b * N_MOVER + k] = 1.0; }
+                }
+            }
+        }
         let mut antes = [0.0; N_ESTADO];
         for &j in &self.ahora.estado { if (j as usize) < N_ESTADO { antes[j as usize] = 1.0; } }
         let d = &mut self.dg_modelo;
@@ -893,14 +943,23 @@ impl Propia {
             d[3] += (pred != y[j]) as i64 as f64;
             d[4] += (antes[j] != y[j]) as i64 as f64;
         }
+        if w_ > N_ESTADO {
+            // (dg) lo de alrededor: errores por paso del modelo y de "sigue igual"
+            let mut antes2 = vec![0.0; 5 * N_MOVER];
+            for b in 0..5 { for &j in &self.ahora.mover[b] { let k = j as usize - N_ESTADO; if k < N_MOVER { antes2[b * N_MOVER + k] = 1.0; } } }
+            for k in 0..5 * N_MOVER {
+                let yy = y[N_ESTADO + k];
+                self.dg_alrededor[0] += ((p[N_ESTADO + k] > 0.5) as i64 as f64 - yy).abs();
+                self.dg_alrededor[1] += (antes2[k] - yy).abs();
+            }
+        }
         let n = self.activas.iter().filter(|&&(_, m)| m == DEL_ESTADO || m >> a & 1 == 1).count().max(1) as f64;
-        let mut g = [0.0; N_ESTADO];
-        for j in 0..N_ESTADO { g[j] = c.modelo_mundo / n * (y[j] - p[j]); }
+        let g: Vec<f64> = (0..w_).map(|j| c.modelo_mundo / n * (y[j] - p[j])).collect();
         for k in 0..self.activas.len() {
             let (u, m) = self.activas[k];
             if m == DEL_ESTADO || m >> a & 1 == 1 {
-                let w = &mut self.modelo[u as usize * N_ESTADO..(u as usize + 1) * N_ESTADO];
-                for j in 0..N_ESTADO { w[j] += g[j]; }
+                let w = &mut self.modelo[u as usize * w_..(u as usize + 1) * w_];
+                for j in 0..w_ { w[j] += g[j]; }
             }
         }
     }
@@ -1199,7 +1258,8 @@ impl Propia {
         }
         self.unidades[u] = Unidad { nace: self.t, ..Unidad::vacia() };
         if !self.modelo.is_empty() {
-            self.modelo[u * N_ESTADO..(u + 1) * N_ESTADO].fill(0.0);
+            let w_ = self.ancho();
+            self.modelo[u * w_..(u + 1) * w_].fill(0.0);
         }
         self.forma[u] = Forma::de(&self.unidades[u]);
         let t = self.t.max(1) as f64;
@@ -1341,7 +1401,7 @@ impl crate::guardar::Pieza for Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5],
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2],
         }
     }
 }
