@@ -2908,3 +2908,21 @@ del i5 sigue apagada.
 `PENSAR_REF` (más repaso a los momentos en que pensó más). 256 pares × 1M, bosque con objetos, f = 0,5: malestar
 −0,002 (z −1,0), hambre −0,4 (z −0,9), heridas y mordidas iguales, todos los años dentro del ruido. Neutra:
 **apagada**. Lo que se repasa ya lo elige bien el tamaño del alivio o del dolor; cuánto pensó no agrega.
+
+## Etapa 19: que imagine antes de actuar — diagnóstico de arranque (2026-12-03)
+
+Antes de planear hay que saber qué predice. Las unidades de la propia no predicen el mundo (qué va a sentir después
+de un paso): predicen, con TD (γ 0,9, ~10 pasos), cuánto le va a subir o bajar cada necesidad. Métrica nueva
+`dg R2 <canal> estado|acción`: R² de ese objetivo TD con solo las unidades del estado, y sumando las de la acción
+elegida (sale algo inflado porque el objetivo incluye la propia predicción del paso siguiente: sirve para comparar
+canales). 64 vidas × 1M, bosque con objetos:
+
+| canal | solo estado | con la acción |
+|---|---|---|
+| energía sube (comer) | 0,60 | 0,81 |
+| integridad baja (lastimarse) | 0,63 | 0,58 |
+| energía baja, calor, curarse | 0,98–0,99 | 0,99 |
+
+Saber la acción ayuda a predecir que va a comer, pero no que la van a lastimar (empeora): sabe dónde duele, no qué
+movimiento la lastima o la salva. Es el defecto del predador visto desde adentro. Para planear le falta un modelo
+del mundo: predecir qué va a sentir después de cada paso, aprendido mirando lo que pasa.
