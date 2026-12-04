@@ -2974,3 +2974,12 @@ campo `mente`; las fotos de las pruebas no cambian):
   movimiento, contado solo cuando se destaca del promedio ("al oeste: comer", "si se queda: lastimarse");
 - cómo cree que va: su V comparado con su promedio reciente, y la sorpresa del último paso (el error TD);
 - cuántas ideas (unidades) tiene prendidas; dormida, que repasa lo que vivió.
+
+## Visor más lindo (2026-12-04)
+
+El mapa se dibuja con formas (árboles, frutas, charcos con ondas, espinas, cuevas, fuego con luz) en vez de
+cuadraditos, a 60 cuadros por segundo: una **cámara sigue a Angri** con zoom (rueda del mouse) y un **minimapa**
+muestra el mundo entero con ella y los predadores; "ver todo el mundo" vuelve a la vista completa. Angri es una
+bolita que respira, mira hacia donde va, cierra los ojos y hace "z" al dormir, sonríe al comer y se asusta cuando
+la lastiman; su paso se interpola entre fotos. Los predadores son lobos de ojos rojos (echados si están hartos). La
+noche, la luz alrededor de ella y la lluvia siguen. Solo cambia `visor.html`.
