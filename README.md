@@ -2952,3 +2952,14 @@ Cuesta el doble de tiempo por tick. Por qué no alcanza: lo que imagina es solo 
 y el crítico de la propia no ve lo que hay alrededor (el predador, la comida a dos pasos): imagina "voy a estar
 igual" con casi cualquier movimiento. Sigue: que el modelo prediga también lo que va a tener alrededor y que el
 crítico lo vea.
+
+### Etapa 19, paso c: imaginar también lo de alrededor (2026-12-04, apagado)
+
+`IMAGINA_ALREDEDOR = True` (con `MODELO_MUNDO=2 IMAGINA=1`): el modelo predice además los átomos de cada
+movimiento del paso siguiente (qué tendría alrededor), y lo imaginado se valora con el crítico más γ × lo mejor
+que predicen sus unidades de movimiento allá (dos pasos). 256 pares × 1M contra `MODELO_MUNDO=2` solo: malestar
++0,001 (z 0,3), hambre +0,4 (z 0,9), mordidas igual (z 0,4), **heridas +7 % (z 4,5)**, desmayos +4,5 (z 1,6).
+Neutra a peor: **apagada**. Cuesta ~10 veces más por tick. En una vida corta lo de alrededor apenas le gana a
+"sigue igual" (4,4 contra 5,1 errores por paso): al moverse todo el paisaje se corre y cada unidad tiene que
+aprender ese corrimiento por separado, para cada átomo y cada dirección; con un modelo así de flojo lo imaginado
+a dos pasos es ruido, y el ruido la lleva más seguido a pisar espinas.

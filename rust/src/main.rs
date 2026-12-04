@@ -636,6 +636,10 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             f("dg modelo acierta cambios %", num(100.0 * d[2] / d[1].max(1.0)));
             f("dg modelo errores/paso", num(d[3] / n));
             f("dg sigue igual errores/paso", num(d[4] / n));
+            if c.imagina_alrededor {
+                f("dg alrededor errores/paso", num(p.dg_alrededor[0] / n));
+                f("dg alrededor sigue igual", num(p.dg_alrededor[1] / n));
+            }
         }
         if let Some(p) = &a.mente.propia {
             // qué tan bien predice cómo le cambia el cuerpo (R², 1 = perfecto, 0 = como adivinar el promedio)
