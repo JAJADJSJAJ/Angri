@@ -134,7 +134,7 @@ function dibujar(f){comidaTipo={};for(const [x,y,t] of f.mundo.comida)comidaTipo
   if(f.nuevas)nuevas(f);
   if(f.maestro)document.getElementById("maestronota").textContent="El maestro automático también le habla de fondo (--maestro): aprende de los dos.";
   const dist=Math.abs(fx-ax)+Math.abs(fy-ay);document.getElementById('franest').dataset.d=dist;
-  document.getElementById('franinfo').innerHTML=(`<div class="gris">estás a ${dist} pasos ${dist<=6?'(te oye)':'(no te oye)'} · le dijiste ${f.fran_dichas} frases · le diste ${f.fran_dadas} frutas</div>`)}
+  document.getElementById('franinfo').innerHTML=(`<div class="gris">estás a ${dist} pasos ${dist<=6?'(te oye)':'(no te oye)'}${f.te_ve?' · <b style="color:#7fd07f">te ve</b>':' · no te ve'} · le dijiste ${f.fran_dichas} frases · le diste ${f.fran_dadas} frutas</div>`)}
  const dia=Math.floor(m.tiempo/1000),hh=Math.floor(hora*24);
  document.getElementById('reloj').textContent=`edad ${f.edad.toLocaleString('es')} ticks · día ${dia} · ${m.noche?'noche':'día'} (${hh}h) · ${m.estacion}${m.lluvia?' · llueve':''}${m.crecida?' · río crecido':''} · sueños ${f.suenos}`;
  document.getElementById('ev').textContent=(f.despierto?'':'duerme · ')+(f.evento||'')+(m.lleva?` · lleva algo de largo ${m.lleva.largo}${m.lleva.duro?', duro':''}${m.lleva.flexible?', flexible':''}`:'');

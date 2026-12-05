@@ -19,6 +19,12 @@ const Z_ROCA: u8 = b'k';
 pub const Z_CUEVA: u8 = b'q';
 const Z_LLANURA: u8 = b'l';
 
+/// (ve a Fran) dónde está Fran en el mapa y para dónde fue en su último paso (4 = no se movió). Lo pone
+/// `angri vivir --fran` y lo lee la vista del bosque: Fran se ve como el "mayor" de la etapa 15 (ella ya tiene
+/// átomos para acercarse a él e ir para donde fue). No se guarda con la mente: es una persona, no parte del
+/// mundo; sin `--fran` está vacío y la vida es la de siempre.
+pub static FRAN: std::sync::Mutex<Option<((i64, i64), u8)>> = std::sync::Mutex::new(None);
+
 /// Un dict de Python {(dx, dy): celda} chico, con su orden de inserción.
 #[derive(Clone, Default)]
 pub struct Vista {
@@ -690,6 +696,13 @@ impl Bosque {
         let oye = c.mayor_cerca > 0 && (mx - x).abs() + (my - y).abs() <= c.mayor_cerca;
         if c.mayor && (oye || ((mx - x).abs() <= radio && (my - y).abs() <= radio)) {
             v.mayor = Some(((mx - x, my - y), self.mayor_dir));
+        }
+        if v.mayor.is_none() {
+            if let Some(((fx, fy), fd)) = *FRAN.lock().unwrap() {
+                if (fx - x).abs() <= radio && (fy - y).abs() <= radio {
+                    v.mayor = Some(((fx - x, fy - y), fd));
+                }
+            }
         }
         v
     }
