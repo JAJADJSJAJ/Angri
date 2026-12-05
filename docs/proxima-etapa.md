@@ -12,6 +12,8 @@ Hoy Angri resuelve su mundo a los ~200.000 ticks (malestar ~0,073, hambre 0 %, h
 - **Medir en GitHub Actions** (2026-11-26): `rust/medir-actions.sh` o `gh workflow run medir.yml` reparte `angri comparar` en hasta 20 runners y junta con `angri juntar` (misma tabla que una sola corrida). Es la forma preferida de medir; el i5 queda de respaldo.
 - En el i5 quedó **apagada a propósito** (`systemctl disable --now angri`): no vive ni evoluciona hasta que Angri esté completa. Ya tiene la versión en Rust instalada (`/opt/angri/angri`), sin nacer; la de Python (81.862.072 ticks) quedó en `/var/lib/angri/python-viejo/`. `instalar.sh` no la prende sola; para prenderla: `sudo systemctl enable --now angri angri-visor`.
 
+- **Presentación (2026-12-05):** README con resumen y capturas arriba (`docs/img/`), borrador para LinkedIn en `docs/linkedin.md`.
+
 ## Orden
 1. ~~**13b. Objetos con física, sin recetas.**~~ (hecha) Propiedades (largo, peso, dureza, flota, arde, flexible) y acciones (agarrar, soltar, apilar, atar, golpear, frotar). El mundo no sabe qué es una casa: techo tapa lluvia, paredes cortan viento, hueco chico frena al predador. Refugio y puerta emergen si se le ocurren. (La guía: una actividad propia que la devuelva al equilibrio, crear, es una válvula de regulación sana.) Va antes que la 14 porque le da a la mente algo que los rasgos hechos a mano no pueden ver: así la 14 se mide contra un problema real.
 2. **14. Mente que arma sus propios rasgos.** Con sentidos ricos y objetos la lista hecha a mano no alcanza. Más parámetros (miles a cientos de miles; con Rust entran), tocando solo los activos. Prevenir la pérdida de plasticidad (Dohare 2024): reiniciar de a poco lo inútil.
