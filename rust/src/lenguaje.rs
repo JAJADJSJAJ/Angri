@@ -273,28 +273,46 @@ impl Habla {
 
 // ------------------------------------------------------------------ Palabras nuevas
 /// (palabras nuevas) las palabras que Fran inventa ("lobo", "frío"). Angri no sabe qué son: cada vez que Fran
-/// habla, cada palabra aprende cuánto se parece lo que ella siente (las 7 necesidades del cuerpo, también agua y
-/// calor) a cuando la oyó: sube si la oyó, baja si oyó otra cosa (regla delta, como la boca de la etapa 8).
+/// habla, cada palabra aprende cuánto se parece lo que ella siente y percibe a cuando la oyó: sube si la oyó, baja
+/// si oyó otra cosa (regla delta normalizada). Lo que entra (`N_RASGOS`): las 7 necesidades del cuerpo, los 68
+/// átomos del estado de su mente propia, los 93 átomos de movimiento de cualquier dirección (lo que ve alrededor:
+/// "me acerco a esto"), y uno fijo (la base). Nadie le dice cuál es el lobo: es un átomo más.
 pub struct Nuevas {
     pub nombres: Vec<String>,
-    pub assoc: Vec<[f64; 8]>, // 7 necesidades + uno fijo (la base: cuánto la dice sin importar lo que siente)
+    pub assoc: Vec<Vec<f64>>,
 }
 
 pub const MAX_NUEVAS: usize = 16;
+pub const N_RASGOS: usize = 7 + crate::propia::N_ESTADO + crate::propia::N_MOVER + 1;
 
 impl Nuevas {
     pub fn new() -> Nuevas {
         Nuevas { nombres: vec![], assoc: vec![] }
     }
 
-    /// lo que siente: cuánto se aleja cada necesidad de su equilibrio, por su peso (sin repartir: si se
-    /// normaliza para que sume 1, el frío queda diluido entre el hambre y el cansancio)
-    pub fn sentir(cuerpo: &[f64; 7], c: &Config) -> [f64; 8] {
-        let mut x = [0.0; 8];
-        x[7] = 1.0;
+    /// lo que siente y percibe: cuánto se aleja cada necesidad de su equilibrio (por su peso), y 1 por cada
+    /// átomo que tiene prendido ahora (si tiene mente propia)
+    pub fn sentir(cuerpo: &[f64; 7], percibe: Option<&crate::propia::Sentir>, c: &Config) -> Vec<f64> {
+        let mut x = vec![0.0; N_RASGOS];
         for k in 0..7 {
             x[k] = c.peso[k] * (cuerpo[k] - c.equilibrio[k]).abs();
         }
+        if let Some(s) = percibe {
+            for &j in &s.estado {
+                if (j as usize) < crate::propia::N_ESTADO {
+                    x[7 + j as usize] = 1.0;
+                }
+            }
+            for m in s.mover.iter() {
+                for &j in m {
+                    let j = j as usize;
+                    if j >= crate::propia::N_ESTADO && j < crate::propia::N_ATOMOS {
+                        x[7 + j] = 1.0;
+                    }
+                }
+            }
+        }
+        x[N_RASGOS - 1] = 1.0;
         x
     }
 
@@ -311,47 +329,53 @@ impl Nuevas {
             return None;
         }
         self.nombres.push(w);
-        self.assoc.push([0.0; 8]);
+        self.assoc.push(vec![0.0; N_RASGOS]);
         Some(self.nombres.len() - 1)
     }
 
-    /// Fran habló: oyó la palabra nueva `oida` (o ninguna, si dijo de las viejas)
-    pub fn escuchar(&mut self, oida: Option<usize>, cuerpo: &[f64; 7], ritmo: f64, c: &Config) {
-        let x = Self::sentir(cuerpo, c);
+    /// Fran habló: oyó la palabra nueva `oida` (o ninguna). Normalizada (dividido por cuántos rasgos hay
+    /// prendidos), así no importa si percibe 5 cosas o 40.
+    pub fn escuchar(&mut self, oida: Option<usize>, x: &[f64], ritmo: f64, c: &Config) {
+        let n2 = psum(x.iter().map(|v| v * v)).max(1.0);
         for (i, a) in self.assoc.iter_mut().enumerate() {
             let t = if Some(i) == oida { 1.0 } else { 0.0 };
-            let err = t - psum((0..8).map(|k| x[k] * a[k]));
-            for k in 0..8 {
-                a[k] += ritmo * c.aprende_escucha * x[k] * err;
+            let err = t - psum(x.iter().zip(a.iter()).map(|(u, w)| u * w));
+            for k in 0..N_RASGOS {
+                a[k] += ritmo * c.aprende_escucha * x[k] * err / n2;
             }
         }
     }
 
-    /// la palabra nueva que más asocia con lo que siente, y cuánto
-    pub fn mejor(&self, cuerpo: &[f64; 7], c: &Config) -> Option<(usize, f64)> {
-        let x = Self::sentir(cuerpo, c);
-        (0..self.assoc.len()).map(|i| (i, psum((0..8).map(|k| x[k] * self.assoc[i][k]))))
+    /// la palabra nueva que más asocia con lo que siente y percibe, y cuánto
+    pub fn mejor(&self, x: &[f64]) -> Option<(usize, f64)> {
+        (0..self.assoc.len()).map(|i| (i, psum(x.iter().zip(&self.assoc[i]).map(|(u, w)| u * w))))
             .fold(None, |m: Option<(usize, f64)>, (i, v)| if m.map_or(true, |m| v > m.1) { Some((i, v)) } else { m })
     }
 
-    /// para guardar: una palabra por renglón, "nombre a0 .. a6"
+    /// para el visor: los rasgos que más la empujan (índice, peso), de mayor a menor, sin la base
+    pub fn rasgos(&self, i: usize, n: usize) -> Vec<(usize, f64)> {
+        let mut r: Vec<(usize, f64)> = self.assoc[i][..N_RASGOS - 1].iter().copied().enumerate().collect();
+        r.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        r.truncate(n);
+        r
+    }
+
+    /// para guardar: una palabra por renglón, "nombre w0 .. w(N_RASGOS-1)"
     pub fn texto(&self) -> String {
         self.nombres.iter().zip(&self.assoc).map(|(n, a)| {
-            format!("{n} {}\n", a.iter().map(|v| format!("{v:?}")).collect::<Vec<_>>().join(" "))
+            format!("{n} {}
+", a.iter().map(|v| format!("{v:?}")).collect::<Vec<_>>().join(" "))
         }).collect()
     }
 
+    /// (las de antes, con otro largo, se descartan: aprendían de menos cosas)
     pub fn desde(texto: &str) -> Nuevas {
         let mut v = Nuevas::new();
         for l in texto.lines() {
             let p: Vec<&str> = l.split_whitespace().collect();
-            if p.len() == 9 && v.nombres.len() < MAX_NUEVAS {
-                let mut a = [0.0; 8];
-                for k in 0..8 {
-                    a[k] = p[k + 1].parse().unwrap_or(0.0);
-                }
+            if p.len() == N_RASGOS + 1 && v.nombres.len() < MAX_NUEVAS {
                 v.nombres.push(p[0].to_string());
-                v.assoc.push(a);
+                v.assoc.push(p[1..].iter().map(|x| x.parse().unwrap_or(0.0)).collect());
             }
         }
         v

@@ -107,8 +107,15 @@ document.addEventListener('keydown',e=>{if(!conFran)return;const k=e.key.toLower
 const NEC7=['hambre','cansancio','curiosidad','estrés','dolor','sed','frío/calor'];
 function decirNueva(w){w=(w||'').toLowerCase().replace(/[^a-záéíóúñü]/g,'').slice(0,12);if(!w)return;orden('nueva '+w);
  const d=+document.getElementById('franest').dataset.d;document.getElementById('franest').textContent=d<=6?`dijiste "${w}"`:`dijiste "${w}", pero estás lejos: no te oye`;document.getElementById('nueva').value=''}
+// (palabras nuevas) nombre de cada rasgo: 0..6 necesidades, 7.. átomos de su mente propia (estado y movimiento)
+const COD=['nada','comida','cama','algo nuevo','peligro (espinas o lobo)','roca','agua'],NIV=['muy bajo','bajo','alto','muy alto'];
+function rasgo(k){if(k<7)return NEC7[k];const j=k-7;
+ if(j<68){if(j>=1&&j<29)return `${NEC7[Math.floor((j-1)/4)]} ${NIV[(j-1)%4]}`;if(j>=29&&j<36)return `foco en ${NEC7[j-29]}`;
+  return {36:'noche',37:'lluvia',38:'lleva algo',51:'en el piso',52:'subida 1',53:'subida 2',59:'bajo techo',60:'piso duro'}[j]||(j>=61?`está sobre ${COD[j-61]}`:j>=54&&j<59?`${j-54} paredes`:`toca algo (${j})`)}
+ const m=j-68;if(m<7)return `al lado: ${COD[m]}`;if(m>=44&&m<86)return `se acerca a ${COD[Math.floor((m-44)/6)]} (a ${(m-44)%6+1})`;if(m>=86)return `se aleja de ${COD[m-86]}`;return `cerca de ${COD[Math.floor((m-15)/2)]}`}
 function nuevas(f){document.getElementById('nuevasbot').innerHTML=f.nuevas.map(([w])=>`<button onclick="decirNueva('${w}')">${w}</button>`).join('');
- document.getElementById('nuevasbarra').innerHTML=f.nuevas.map(([w,k,v])=>barra(`"${w}" cuando siente ${NEC7[k]}`,Math.min(1,Math.max(0,v)),.2,v>=.2?'#e0a040':'#7a7f8a')).join('')}
+ document.getElementById('nuevasbarra').innerHTML=f.nuevas.map(([w,r,v])=>barra(`"${w}" ahora`,Math.min(1,Math.max(0,v)),.5,v>=.5?'#e0a040':'#7a7f8a')+
+  `<div class="gris" style="margin:-2px 0 6px 8px">la asocia con: ${r.filter(([k,x])=>x>0.01).map(([k,x])=>`${rasgo(k)} (${x.toFixed(2)})`).join(', ')||'todavía nada'}</div>`).join('')}
 function preguntar(){orden('preguntar');const d=+document.getElementById('franest').dataset.d;
  document.getElementById('franest').textContent=d<=6?'le preguntaste qué le pasa':'le preguntaste, pero estás lejos: no te oye'}
 cv.addEventListener('click',e=>{if(!conFran)return;const r=cv.getBoundingClientRect();

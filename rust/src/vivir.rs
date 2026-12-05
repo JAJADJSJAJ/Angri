@@ -250,7 +250,7 @@ pub fn vivir(args: &[String]) {
     let escribir_foto = |a: &Angri, fran: &Option<Fran>| {
         let f0 = con_mente(&foto::foto(a, &c), a);
         match fran {
-            Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&f0, a)),
+            Some(f) => escribir_archivo(&archivo_foto, &f.en_foto(&f0, a, &c)),
             None => escribir_archivo(&archivo_foto, &f0),
         }
     };
@@ -440,6 +440,11 @@ pub const DECIR_NUEVA: f64 = 0.5;
 
 /// (comunicarse) la dirección para la que más se inclina (0 norte, 1 sur, 2 oeste, 3 este) y la palabra que
 /// tiene para ella, si tiene. Solo lee su mente y su diccionario: no cambia nada de su vida.
+/// (palabras nuevas) lo que siente y percibe ahora, para las palabras que inventa Fran
+fn percibe(a: &Angri, c: &Config) -> Vec<f64> {
+    crate::lenguaje::Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c)
+}
+
 fn hacia_donde(a: &Angri) -> usize {
     let p = a.mente.probs_ahora();
     if p.len() < 5 { return NADA; }
@@ -518,14 +523,14 @@ impl Fran {
             }
         }
         if callo && (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A && a.despierto && !self.nuevas.nombres.is_empty() {
-            self.nuevas.escuchar(None, &a.cuerpo.v, SILENCIO, c);
+            self.nuevas.escuchar(None, &percibe(a, c), SILENCIO, c);
         }
     }
 
     /// anota lo que dijo; si alguna palabra nueva le pega más a lo que siente que la de cosa, dice esa
     fn anotar(&mut self, o: (i64, usize, usize, bool), a: &Angri, c: &Config) {
         let cosa = a.habla.as_ref().map_or(0.0, |h| h.puntaje(&a.cuerpo.v, a.cuerpo.necesidad_urgente(c), c).1);
-        let nueva = match self.nuevas.mejor(&a.cuerpo.v, c) {
+        let nueva = match self.nuevas.mejor(&percibe(a, c)) {
             Some((i, v)) if v >= DECIR_NUEVA.max(c.umbral_escucha) && (v > cosa || o.1 == NADA) => i,
             _ => NADA,
         };
@@ -543,7 +548,7 @@ impl Fran {
         if w.is_some() && i.is_none() {
             return;
         }
-        self.nuevas.escuchar(i, &a.cuerpo.v, 1.0, c);
+        self.nuevas.escuchar(i, &percibe(a, c), 1.0, c);
         let _ = std::fs::write(&self.archivo, self.nuevas.texto());
     }
 
@@ -562,7 +567,7 @@ impl Fran {
     /// agrega "fran" a la foto (sin tocar foto.rs, así las fotos de siempre no cambian)
     /// (etapa 16) también: el nombre de cada palabra y su "diccionario" (qué dirección cree Angri que dice,
     /// con qué probabilidad, cuántas veces la verificó)
-    pub fn en_foto(&self, foto: &str, a: &Angri) -> String {
+    pub fn en_foto(&self, foto: &str, a: &Angri, c: &Config) -> String {
         let nombres: Vec<String> = match &a.maestro {
             Some(m) => m.nombres().iter().map(|n| format!("\"{n}\"")).collect(),
             None => vec![],
@@ -578,10 +583,13 @@ impl Fran {
         let n = |p: usize| if p == NADA { "-1".to_string() } else { p.to_string() };
         let dice: Vec<String> = self.oidas.iter().zip(&self.oidas_nueva)
             .map(|(&(e, p, d, r), &w)| format!("[{e},{},{},{},{}]", n(p), n(d), r as u8, n(w))).collect();
-        // (palabras nuevas) cada una: [nombre, necesidad que más la asocia (0..6), cuánto]
-        let nuevas: Vec<String> = self.nuevas.nombres.iter().zip(&self.nuevas.assoc).map(|(w, a)| {
-            let k = (0..7).fold(0, |m, k| if a[k] > a[m] { k } else { m });
-            format!("[\"{w}\",{k},{:.3}]", a[k])
+        // (palabras nuevas) cada una: [nombre, [[rasgo, peso] x3], cuánto la diría ahora]. Rasgo: 0..6 necesidad,
+        // 7.. átomo (7 + índice de átomo)
+        let x = percibe(a, c);
+        let nuevas: Vec<String> = self.nuevas.nombres.iter().enumerate().map(|(i, w)| {
+            let r: Vec<String> = self.nuevas.rasgos(i, 3).iter().map(|(k, v)| format!("[{k},{v:.3}]")).collect();
+            let ahora = crate::mente::psum(x.iter().zip(&self.nuevas.assoc[i]).map(|(u, w)| u * w));
+            format!("[\"{w}\",[{}],{ahora:.3}]", r.join(","))
         }).collect();
         let boca: Vec<String> = match &a.habla {
             Some(h) => (0..3).map(|i| {
