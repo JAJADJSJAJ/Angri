@@ -247,6 +247,15 @@ impl Habla {
         p
     }
 
+    /// (comunicarse) cuando Fran le pregunta: la palabra de cosa que más asocia con lo que siente ahora, sin
+    /// azar ni ganas de pedir (no toca su rng, así no cambia lo demás). None = no sabe qué decir todavía.
+    pub fn responder(&self, cuerpo: &[f64; 7], foco: usize, c: &Config) -> Option<usize> {
+        let x = Self::sentir(cuerpo, foco, c);
+        let a: Vec<f64> = (0..3).map(|j| psum(x.iter().map(|&(n, v)| v * self.assoc[n][j]))).collect();
+        let i = (0..3).fold(0, |m, j| if a[j] > a[m] { j } else { m });
+        if a[i] < c.umbral_escucha { None } else { self.opciones[i] }
+    }
+
     pub fn aprender(&mut self, dopamina: f64, c: &Config) {
         let (n, i, quedan) = match self.huella { None => return, Some(h) => h };
         if !c.pide_azar && !c.escucha {
@@ -333,6 +342,13 @@ impl Oido {
         };
         let d = argmax4(&p.ap);
         if p.ap[d] >= c.certeza_dicha { d } else { 4 }
+    }
+
+    /// (comunicarse) la palabra que ella usaría para la dirección d, según lo que aprendió oyendo: la que más
+    /// cree que dice d, si la verificó al menos 3 veces y la cree más de la mitad. None = no tiene palabra.
+    pub fn palabra_para(&self, d: usize) -> Option<usize> {
+        let p = (0..N_PALABRAS).fold(0, |m, p| if self.sentido[p][d] > self.sentido[m][d] { p } else { m });
+        if self.veces[p] >= 3 && self.sentido[p][d] > 0.5 { Some(p) } else { None }
     }
 
     pub fn oir(&mut self, frase: Option<[usize; 2]>, pos: (i64, i64), objetivo: u8, c: &Config) {

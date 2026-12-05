@@ -411,8 +411,9 @@ pub struct Fran {
     pub y: i64,
     pub dichas: i64,
     pub dadas: i64,
-    /// (etapa 16, paso 2) lo último que dijo Angri: (edad, palabra), las más nuevas al final
-    pub oidas: Vec<(i64, usize)>,
+    /// (etapa 16, paso 2) lo último que dijo Angri: (edad, palabra de cosa, palabra de dirección, si fue
+    /// respuesta), las más nuevas al final. NADA = no la dijo (sin cosa = "no sé").
+    pub oidas: Vec<(i64, usize, usize, bool)>,
     /// cuántos pedidos llevaba Angri la última vez que miré (para ver si dijo algo nuevo)
     pub pedidos_vistos: usize,
     /// (etapa 16) --maestro: el maestro automático también habla
@@ -421,6 +422,18 @@ pub struct Fran {
 
 /// a qué distancia (pasos) Angri oye a Fran
 pub const OYE_A: i64 = 6;
+/// (comunicarse) palabra que falta en una frase de Angri
+pub const NADA: usize = usize::MAX;
+
+/// (comunicarse) la dirección para la que más se inclina (0 norte, 1 sur, 2 oeste, 3 este) y la palabra que
+/// tiene para ella, si tiene. Solo lee su mente y su diccionario: no cambia nada de su vida.
+fn hacia_donde(a: &Angri) -> usize {
+    let p = a.mente.probs_ahora();
+    if p.len() < 5 { return NADA; }
+    let d = (0..4).fold(0, |m, d| if p[d] > p[m] { d } else { m });
+    if p[d] <= p[4] { return NADA; }
+    a.oido.palabra_para(d).unwrap_or(NADA)
+}
 
 impl Fran {
     pub fn leer_ordenes(&mut self, archivo: &Path, a: &mut Angri, c: &Config) {
@@ -465,8 +478,25 @@ impl Fran {
                         }
                     }
                 }
+                // (comunicarse) Fran le pregunta qué le pasa: contesta con la palabra que asocia a lo que siente
+                // y, si tiene palabra para eso, para dónde va. Si está lejos o dormida no oye.
+                ["preguntar"] => {
+                    let cerca = (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A;
+                    if cerca && a.despierto {
+                        let necesidad = a.cuerpo.necesidad_urgente(c);
+                        let cosa = a.habla.as_ref().and_then(|h| h.responder(&a.cuerpo.v, necesidad, c)).unwrap_or(NADA);
+                        self.anotar((a.edad, cosa, hacia_donde(a), true));
+                    }
+                }
                 _ => {}
             }
+        }
+    }
+
+    fn anotar(&mut self, o: (i64, usize, usize, bool)) {
+        self.oidas.push(o);
+        if self.oidas.len() > 8 {
+            self.oidas.remove(0);
         }
     }
 
@@ -476,10 +506,8 @@ impl Fran {
         if h.pedidos.len() > self.pedidos_vistos {
             self.pedidos_vistos = h.pedidos.len();
             if let Some(p) = h.huella.and_then(|(_, i, _)| h.opciones[i]) {
-                self.oidas.push((a.edad, p));
-                if self.oidas.len() > 8 {
-                    self.oidas.remove(0);
-                }
+                // (comunicarse) a la palabra de cosa le suma para dónde va, si tiene palabra para eso
+                self.anotar((a.edad, p, hacia_donde(a), false));
             }
         }
     }
@@ -500,7 +528,8 @@ impl Fran {
         // (etapa 16, paso 2) lo que dijo Angri ([edad, palabra]) y su boca: para cada palabra de cosa que
         // puede decir, la necesidad que más la asocia (0 energía, 1 cansancio, 2 curiosidad, 3 estrés,
         // 4 integridad) y cuánto (dice la palabra cuando eso pasa de UMBRAL_ESCUCHA)
-        let dice: Vec<String> = self.oidas.iter().map(|(e, p)| format!("[{e},{p}]")).collect();
+        let n = |p: usize| if p == NADA { "-1".to_string() } else { p.to_string() };
+        let dice: Vec<String> = self.oidas.iter().map(|&(e, p, d, r)| format!("[{e},{},{},{}]", n(p), n(d), r as u8)).collect();
         let boca: Vec<String> = match &a.habla {
             Some(h) => (0..3).map(|i| {
                 let n = (0..5).fold(0, |m, k| if h.assoc[k][i] > h.assoc[m][i] { k } else { m });
