@@ -240,7 +240,10 @@ pub fn vivir(args: &[String]) {
     }
     let mut fran = if con_fran {
         let vistos = a.habla.as_ref().map_or(0, |h| h.pedidos.len());
-        Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], pedidos_vistos: vistos, maestro: con_maestro })
+        let archivo = carpeta.join("palabras.txt");
+        let nuevas = crate::lenguaje::Nuevas::desde(&std::fs::read_to_string(&archivo).unwrap_or_default());
+        Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], oidas_nueva: vec![], pedidos_vistos: vistos, maestro: con_maestro,
+                    nuevas, archivo })
     } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
@@ -258,7 +261,7 @@ pub fn vivir(args: &[String]) {
         }
         a.tick(&c);
         if let Some(f) = &mut fran {
-            f.mirar_si_hablo(&a);
+            f.mirar_si_hablo(&a, &c);
         }
         if let Some(p) = ritmo_pausa { std::thread::sleep(p); }
         hechos += 1;
@@ -414,16 +417,26 @@ pub struct Fran {
     /// (etapa 16, paso 2) lo último que dijo Angri: (edad, palabra de cosa, palabra de dirección, si fue
     /// respuesta), las más nuevas al final. NADA = no la dijo (sin cosa = "no sé").
     pub oidas: Vec<(i64, usize, usize, bool)>,
+    /// (palabras nuevas) en cada frase de `oidas`, la palabra nueva que dijo en vez de la de cosa (NADA = ninguna)
+    pub oidas_nueva: Vec<usize>,
     /// cuántos pedidos llevaba Angri la última vez que miré (para ver si dijo algo nuevo)
     pub pedidos_vistos: usize,
     /// (etapa 16) --maestro: el maestro automático también habla
     pub maestro: bool,
+    /// (palabras nuevas) las que inventó Fran y lo que Angri asocia a cada una; se guardan en DIR/palabras.txt
+    pub nuevas: crate::lenguaje::Nuevas,
+    pub archivo: PathBuf,
 }
 
 /// a qué distancia (pasos) Angri oye a Fran
 pub const OYE_A: i64 = 6;
 /// (comunicarse) palabra que falta en una frase de Angri
 pub const NADA: usize = usize::MAX;
+/// (palabras nuevas) cuánto enseña que Fran esté cerca y no diga ninguna (frente a 1 cuando la dice): pasa
+/// mucho más seguido, así que pesa menos (con 1 "frío" quedaba debajo del umbral; sin esto, era "cansancio")
+pub const SILENCIO: f64 = 0.1;
+/// (palabras nuevas) la dice si cree más probable que sí que que no que Fran la diría ahora
+pub const DECIR_NUEVA: f64 = 0.5;
 
 /// (comunicarse) la dirección para la que más se inclina (0 norte, 1 sur, 2 oeste, 3 este) y la palabra que
 /// tiene para ella, si tiene. Solo lee su mente y su diccionario: no cambia nada de su vida.
@@ -443,6 +456,10 @@ impl Fran {
         };
         let _ = std::fs::remove_file(archivo);
         let (w, h) = a.mundo.ancho_alto();
+        // (palabras nuevas) si Fran está cerca, ella despierta, y esta vez no dijo ninguna palabra nueva, eso
+        // también le enseña: lo que siente ahora no es "lobo" ni "frío" (si no, todo lo que se siente de noche
+        // terminaba siendo "frío")
+        let callo = !texto.lines().any(|l| l.starts_with("nueva ") || l.starts_with("decir "));
         for linea in texto.lines() {
             let p: Vec<&str> = linea.split_whitespace().collect();
             match p.as_slice() {
@@ -474,8 +491,17 @@ impl Fran {
                             if let Some(h) = &mut a.habla {
                                 h.escuchar(Some([p1, p2]), &a.cuerpo.v, necesidad, None, c);
                             }
+                            self.oir_nuevas(None, a, c);
                             self.dichas += 1;
                         }
+                    }
+                }
+                // (palabras nuevas) Fran dice una palabra inventada; ella la asocia con lo que siente ahora
+                ["nueva", w] => {
+                    let cerca = (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A;
+                    if cerca && a.despierto {
+                        self.oir_nuevas(Some(w), a, c);
+                        self.dichas += 1;
                     }
                 }
                 // (comunicarse) Fran le pregunta qué le pasa: contesta con la palabra que asocia a lo que siente
@@ -485,29 +511,50 @@ impl Fran {
                     if cerca && a.despierto {
                         let necesidad = a.cuerpo.necesidad_urgente(c);
                         let cosa = a.habla.as_ref().and_then(|h| h.responder(&a.cuerpo.v, necesidad, c)).unwrap_or(NADA);
-                        self.anotar((a.edad, cosa, hacia_donde(a), true));
+                        self.anotar((a.edad, cosa, hacia_donde(a), true), a, c);
                     }
                 }
                 _ => {}
             }
         }
-    }
-
-    fn anotar(&mut self, o: (i64, usize, usize, bool)) {
-        self.oidas.push(o);
-        if self.oidas.len() > 8 {
-            self.oidas.remove(0);
+        if callo && (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A && a.despierto && !self.nuevas.nombres.is_empty() {
+            self.nuevas.escuchar(None, &a.cuerpo.v, SILENCIO, c);
         }
     }
 
+    /// anota lo que dijo; si alguna palabra nueva le pega más a lo que siente que la de cosa, dice esa
+    fn anotar(&mut self, o: (i64, usize, usize, bool), a: &Angri, c: &Config) {
+        let cosa = a.habla.as_ref().map_or(0.0, |h| h.puntaje(&a.cuerpo.v, a.cuerpo.necesidad_urgente(c), c).1);
+        let nueva = match self.nuevas.mejor(&a.cuerpo.v, c) {
+            Some((i, v)) if v >= DECIR_NUEVA.max(c.umbral_escucha) && (v > cosa || o.1 == NADA) => i,
+            _ => NADA,
+        };
+        self.oidas.push(o);
+        self.oidas_nueva.push(nueva);
+        if self.oidas.len() > 8 {
+            self.oidas.remove(0);
+            self.oidas_nueva.remove(0);
+        }
+    }
+
+    /// Fran dijo algo: lo oyen también las palabras nuevas (la que dijo sube, las otras bajan)
+    fn oir_nuevas(&mut self, w: Option<&str>, a: &Angri, c: &Config) {
+        let i = w.and_then(|w| self.nuevas.indice(w));
+        if w.is_some() && i.is_none() {
+            return;
+        }
+        self.nuevas.escuchar(i, &a.cuerpo.v, 1.0, c);
+        let _ = std::fs::write(&self.archivo, self.nuevas.texto());
+    }
+
     /// (etapa 16, paso 2) si Angri dijo una palabra nueva este tick, la anota (se guardan las últimas 8)
-    pub fn mirar_si_hablo(&mut self, a: &Angri) {
+    pub fn mirar_si_hablo(&mut self, a: &Angri, c: &Config) {
         let h = match &a.habla { Some(h) => h, None => return };
         if h.pedidos.len() > self.pedidos_vistos {
             self.pedidos_vistos = h.pedidos.len();
             if let Some(p) = h.huella.and_then(|(_, i, _)| h.opciones[i]) {
                 // (comunicarse) a la palabra de cosa le suma para dónde va, si tiene palabra para eso
-                self.anotar((a.edad, p, hacia_donde(a), false));
+                self.anotar((a.edad, p, hacia_donde(a), false), a, c);
             }
         }
     }
@@ -529,7 +576,13 @@ impl Fran {
         // puede decir, la necesidad que más la asocia (0 energía, 1 cansancio, 2 curiosidad, 3 estrés,
         // 4 integridad) y cuánto (dice la palabra cuando eso pasa de UMBRAL_ESCUCHA)
         let n = |p: usize| if p == NADA { "-1".to_string() } else { p.to_string() };
-        let dice: Vec<String> = self.oidas.iter().map(|&(e, p, d, r)| format!("[{e},{},{},{}]", n(p), n(d), r as u8)).collect();
+        let dice: Vec<String> = self.oidas.iter().zip(&self.oidas_nueva)
+            .map(|(&(e, p, d, r), &w)| format!("[{e},{},{},{},{}]", n(p), n(d), r as u8, n(w))).collect();
+        // (palabras nuevas) cada una: [nombre, necesidad que más la asocia (0..6), cuánto]
+        let nuevas: Vec<String> = self.nuevas.nombres.iter().zip(&self.nuevas.assoc).map(|(w, a)| {
+            let k = (0..7).fold(0, |m, k| if a[k] > a[m] { k } else { m });
+            format!("[\"{w}\",{k},{:.3}]", a[k])
+        }).collect();
         let boca: Vec<String> = match &a.habla {
             Some(h) => (0..3).map(|i| {
                 let n = (0..5).fold(0, |m, k| if h.assoc[k][i] > h.assoc[m][i] { k } else { m });
@@ -538,9 +591,9 @@ impl Fran {
             None => vec![],
         };
         match foto.rfind('}') {
-            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{}}}",
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{},\"nuevas\":[{}]}}",
                                &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza,
-                               a.edad, dice.join(","), boca.join(","), self.maestro),
+                               a.edad, dice.join(","), boca.join(","), self.maestro, nuevas.join(",")),
             None => foto.to_string(),
         }
     }

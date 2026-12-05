@@ -3001,3 +3001,32 @@ Con `--fran`, Angri decía una sola palabra de cosa ("comida", "cama", "novedad"
 Las dos cosas solo leen su mente y su diccionario: no tocan su azar ni lo que aprende, así que su vida es la
 misma que sin ellas y no hace falta medirlas con `comparar`. Prueba con `--fran --maestro`: a 270.000 ticks dice
 "novedad oeste", "comida sur", y al preguntarle contestó "novedad oeste". Los tests no cambian.
+
+## Palabras nuevas: Fran las inventa, ella aprende cuándo van (2026-12-05)
+
+Con `--fran`, en el visor hay un cuadro "Inventá una palabra": escribís una ("lobo", "frío"), tocás "decirla" y
+`vivir` recibe la orden `nueva <palabra>` (hasta 16 palabras, solo letras, hasta 12). Angri no sabe qué es: si
+estás a 6 pasos o menos y está despierta, la asocia con lo que siente en ese momento.
+
+**Cómo aprende (`Nuevas` en `lenguaje.rs`).** Para cada palabra hay 8 pesos: uno por cada necesidad del cuerpo
+(las 7: también sed y calor) más uno fijo, la "base". La regla es la misma regla delta que usa la boca desde la
+etapa 8. Cuando oye la palabra, sube lo que estaba sintiendo. Cuando oye otra palabra, baja. Y cuando estás cerca
+y no decís ninguna palabra nueva, también baja, pero a un décimo (`SILENCIO`), porque eso pasa mucho más seguido.
+La dice en vez de la palabra de cosa cuando cree más probable que sí que que no que vos la dirías ahora
+(`DECIR_NUEVA = 0,5`) y le pega más que las de cosa. También la usa al contestarte (P). Las palabras se guardan
+en `DIR/palabras.txt`, no en la mente: así la vida y las pruebas no cambian.
+
+**Lo que probé.** Corrí un Fran automático que decía "frío" cuando ella estaba despierta y con calor < 0,45, con
+`--fran --maestro --ritmo 300` en el bosque. Cada intento cambió una sola cosa:
+
+1. Lo que siente repartido para que sume 1, sin silencios: la palabra se pegó al **cansancio**, porque el frío
+   viene de noche.
+2. Con silencios a peso 1: se pegó al **calor**, pero débil (0,20), por debajo del umbral.
+3. Silencios a 0,1: se pegó a la **sed**.
+4. Sin repartir: **curiosidad** con una semilla y **calor** con la otra.
+5. Sin repartir y con base: **calor** en las 2 semillas (0,27 y 0,26), con la base en 0,52 a 0,57 porque el Fran
+   automático dice "frío" en más de la mitad de los momentos. Esta quedó.
+
+Es poca evidencia: son dos vidas, y es interactivo, así que no se puede medir con `comparar`. "Lobo" no lo pude
+probar porque ningún lobo se le acercó en esas corridas. El límite de fondo es que solo siente el cuerpo: lo que
+ve (un lobo cerca) no entra en lo que asocia. Si "lobo" no le anda, el próximo paso es sumarle lo que ve.

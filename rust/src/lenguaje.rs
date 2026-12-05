@@ -250,10 +250,16 @@ impl Habla {
     /// (comunicarse) cuando Fran le pregunta: la palabra de cosa que más asocia con lo que siente ahora, sin
     /// azar ni ganas de pedir (no toca su rng, así no cambia lo demás). None = no sabe qué decir todavía.
     pub fn responder(&self, cuerpo: &[f64; 7], foco: usize, c: &Config) -> Option<usize> {
+        let (p, v) = self.puntaje(cuerpo, foco, c);
+        if v < c.umbral_escucha { None } else { p }
+    }
+
+    /// (palabras nuevas) la palabra de cosa que más asocia con lo que siente y cuánto
+    pub fn puntaje(&self, cuerpo: &[f64; 7], foco: usize, c: &Config) -> (Option<usize>, f64) {
         let x = Self::sentir(cuerpo, foco, c);
         let a: Vec<f64> = (0..3).map(|j| psum(x.iter().map(|&(n, v)| v * self.assoc[n][j]))).collect();
         let i = (0..3).fold(0, |m, j| if a[j] > a[m] { j } else { m });
-        if a[i] < c.umbral_escucha { None } else { self.opciones[i] }
+        (self.opciones[i], a[i])
     }
 
     pub fn aprender(&mut self, dopamina: f64, c: &Config) {
@@ -262,6 +268,93 @@ impl Habla {
             self.w[n][i] += c.aprende_habla * dopamina;
         }
         self.huella = if quedan <= 1 { None } else { Some((n, i, quedan - 1)) };
+    }
+}
+
+// ------------------------------------------------------------------ Palabras nuevas
+/// (palabras nuevas) las palabras que Fran inventa ("lobo", "frío"). Angri no sabe qué son: cada vez que Fran
+/// habla, cada palabra aprende cuánto se parece lo que ella siente (las 7 necesidades del cuerpo, también agua y
+/// calor) a cuando la oyó: sube si la oyó, baja si oyó otra cosa (regla delta, como la boca de la etapa 8).
+pub struct Nuevas {
+    pub nombres: Vec<String>,
+    pub assoc: Vec<[f64; 8]>, // 7 necesidades + uno fijo (la base: cuánto la dice sin importar lo que siente)
+}
+
+pub const MAX_NUEVAS: usize = 16;
+
+impl Nuevas {
+    pub fn new() -> Nuevas {
+        Nuevas { nombres: vec![], assoc: vec![] }
+    }
+
+    /// lo que siente: cuánto se aleja cada necesidad de su equilibrio, por su peso (sin repartir: si se
+    /// normaliza para que sume 1, el frío queda diluido entre el hambre y el cansancio)
+    pub fn sentir(cuerpo: &[f64; 7], c: &Config) -> [f64; 8] {
+        let mut x = [0.0; 8];
+        x[7] = 1.0;
+        for k in 0..7 {
+            x[k] = c.peso[k] * (cuerpo[k] - c.equilibrio[k]).abs();
+        }
+        x
+    }
+
+    /// una palabra limpia (letras, hasta 12) o None; la agrega si es nueva y hay lugar
+    pub fn indice(&mut self, w: &str) -> Option<usize> {
+        let w: String = w.to_lowercase().chars().filter(|ch| ch.is_alphabetic()).take(12).collect();
+        if w.is_empty() {
+            return None;
+        }
+        if let Some(i) = self.nombres.iter().position(|n| *n == w) {
+            return Some(i);
+        }
+        if self.nombres.len() >= MAX_NUEVAS {
+            return None;
+        }
+        self.nombres.push(w);
+        self.assoc.push([0.0; 8]);
+        Some(self.nombres.len() - 1)
+    }
+
+    /// Fran habló: oyó la palabra nueva `oida` (o ninguna, si dijo de las viejas)
+    pub fn escuchar(&mut self, oida: Option<usize>, cuerpo: &[f64; 7], ritmo: f64, c: &Config) {
+        let x = Self::sentir(cuerpo, c);
+        for (i, a) in self.assoc.iter_mut().enumerate() {
+            let t = if Some(i) == oida { 1.0 } else { 0.0 };
+            let err = t - psum((0..8).map(|k| x[k] * a[k]));
+            for k in 0..8 {
+                a[k] += ritmo * c.aprende_escucha * x[k] * err;
+            }
+        }
+    }
+
+    /// la palabra nueva que más asocia con lo que siente, y cuánto
+    pub fn mejor(&self, cuerpo: &[f64; 7], c: &Config) -> Option<(usize, f64)> {
+        let x = Self::sentir(cuerpo, c);
+        (0..self.assoc.len()).map(|i| (i, psum((0..8).map(|k| x[k] * self.assoc[i][k]))))
+            .fold(None, |m: Option<(usize, f64)>, (i, v)| if m.map_or(true, |m| v > m.1) { Some((i, v)) } else { m })
+    }
+
+    /// para guardar: una palabra por renglón, "nombre a0 .. a6"
+    pub fn texto(&self) -> String {
+        self.nombres.iter().zip(&self.assoc).map(|(n, a)| {
+            format!("{n} {}\n", a.iter().map(|v| format!("{v:?}")).collect::<Vec<_>>().join(" "))
+        }).collect()
+    }
+
+    pub fn desde(texto: &str) -> Nuevas {
+        let mut v = Nuevas::new();
+        for l in texto.lines() {
+            let p: Vec<&str> = l.split_whitespace().collect();
+            if p.len() == 9 && v.nombres.len() < MAX_NUEVAS {
+                let mut a = [0.0; 8];
+                for k in 0..8 {
+                    a[k] = p[k + 1].parse().unwrap_or(0.0);
+                }
+                v.nombres.push(p[0].to_string());
+                v.assoc.push(a);
+            }
+        }
+        v
     }
 }
 
