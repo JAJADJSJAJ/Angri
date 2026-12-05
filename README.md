@@ -3055,3 +3055,17 @@ tiempo hace frío en general:
 
 En las vidas 3 y 4 el rasgo que más pesa es el átomo "calor bajo": aprendió qué es el frío. "Lobo" sigue sin
 probar: en ~130.000 ticks por vida ningún lobo se le acercó a 3 pasos estando despierta.
+
+## Ve a Fran (2026-12-05)
+
+Antes Angri solo oía a Fran. Ahora, con `--fran`, también lo ve cuando está dentro de su vista (como al mayor de la
+etapa 15). Para eso Fran aparece en la vista del bosque en el mismo lugar que el mayor (`FRAN` en `mundo.rs`, que
+no se guarda), así que ella usa los átomos que ya tenía: "me acerco a él" y "voy para donde fue". Nadie le dice
+que Fran es bueno: si acercarse le trae fruta o palabras que sirven, lo va a aprender como aprendió a seguir al
+mayor (etapa 15: hambre 19,2 → 14,7 %, z −11). Con `--fran-invisible` no lo ve, para comparar. En el visor,
+al lado de "te oye", dice "te ve" o "no te ve".
+
+Sin `--fran` la vista no cambia y los tests dan igual. La prueba con un Fran automático quieto, que le deja fruta
+cuando ella pasa a 2 pasos o menos (2 semillas, ve contra no ve, ~2 minutos), no dice nada: en el bosque de 64 ella
+anduvo a 30–50 pasos y casi nunca pasó cerca (1–3 frutas por vida). Para medirlo de verdad hace falta jugar con
+ella un rato largo, o un Fran simulado adentro de la vida (que sería el mayor otra vez).

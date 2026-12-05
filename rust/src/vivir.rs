@@ -11,6 +11,7 @@
 //!   `angri visor --carpeta DIR`.
 //! --estado: cómo anda (edad al guardar, respaldos, últimas ventanas) y sale.
 //! --fran: el avatar de Fran (lo maneja `angri visor`, por DIR/entrada.txt). --ritmo N: N ticks por segundo.
+//! --fran-invisible: con --fran, ella no ve a Fran (solo lo oye), para comparar.
 //! --maestro: con --fran, el maestro automático sigue hablando de fondo (si no, se calla).
 //!
 //! La config: DIR/config.txt. Si no existe (la vida nace), se arma con la de
@@ -123,6 +124,7 @@ pub fn vivir(args: &[String]) {
     let (mut ticks, mut semilla, mut ventana, mut guardar_cada) = (None, None, 10_000i64, 50_000i64);
     let (mut panel, mut cada_foto, mut ver_estado) = (false, 1.0f64, false);
     let (mut con_fran, mut ritmo) = (false, 0.0f64);
+    let mut fran_invisible = false;
     // (etapa 16) --maestro: con --fran, el maestro automático sigue hablando de fondo (enseñan los dos)
     let mut con_maestro = false;
     let (mut ajustes, mut archivo_base): (Vec<String>, Option<String>) = (vec![], None);
@@ -130,6 +132,11 @@ pub fn vivir(args: &[String]) {
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
         match args[i].as_str() {
+            "--fran-invisible" => {
+                fran_invisible = true;
+                i += 1;
+                continue;
+            }
             "--maestro" => {
                 con_maestro = true;
                 i += 1;
@@ -243,7 +250,7 @@ pub fn vivir(args: &[String]) {
         let archivo = carpeta.join("palabras.txt");
         let nuevas = crate::lenguaje::Nuevas::desde(&std::fs::read_to_string(&archivo).unwrap_or_default());
         Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], oidas_nueva: vec![], pedidos_vistos: vistos, maestro: con_maestro,
-                    nuevas, archivo })
+                    nuevas, archivo, dir: 4, visible: !fran_invisible })
     } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
@@ -426,6 +433,10 @@ pub struct Fran {
     /// (palabras nuevas) las que inventó Fran y lo que Angri asocia a cada una; se guardan en DIR/palabras.txt
     pub nuevas: crate::lenguaje::Nuevas,
     pub archivo: PathBuf,
+    /// (ve a Fran) para dónde fue en su último paso (0 norte, 1 sur, 2 oeste, 3 este, 4 quieto) y si ella lo ve
+    /// (con --fran-invisible no lo ve, para comparar)
+    pub dir: u8,
+    pub visible: bool,
 }
 
 /// a qué distancia (pasos) Angri oye a Fran
@@ -472,10 +483,12 @@ impl Fran {
                     let (dx, dy) = (dx.parse::<i64>().unwrap_or(0).clamp(-1, 1), dy.parse::<i64>().unwrap_or(0).clamp(-1, 1));
                     self.x = (self.x + dx).clamp(0, w - 1);
                     self.y = (self.y + dy).clamp(0, h - 1);
+                    self.dir = match (dx, dy) { (0, -1) => 0, (0, 1) => 1, (-1, 0) => 2, (1, 0) => 3, _ => 4 };
                 }
                 ["ir", x, y] => {
                     self.x = x.parse::<i64>().unwrap_or(self.x).clamp(0, w - 1);
                     self.y = y.parse::<i64>().unwrap_or(self.y).clamp(0, h - 1);
+                    self.dir = 4;
                 }
                 ["comida"] => {
                     if let crate::mundo::Mundo::B(b) = &mut a.mundo {
@@ -521,6 +534,9 @@ impl Fran {
                 }
                 _ => {}
             }
+        }
+        if self.visible {
+            *crate::mundo::FRAN.lock().unwrap() = Some(((self.x, self.y), self.dir));
         }
         if callo && (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A && a.despierto && !self.nuevas.nombres.is_empty() {
             self.nuevas.escuchar(None, &percibe(a, c), SILENCIO, c);
@@ -586,6 +602,11 @@ impl Fran {
         // (palabras nuevas) cada una: [nombre, [[rasgo, peso] x3], cuánto la diría ahora]. Rasgo: 0..6 necesidad,
         // 7.. átomo (7 + índice de átomo)
         let x = percibe(a, c);
+        // (ve a Fran) si ahora mismo te ve (estás dentro de lo que alcanza a ver, despierta)
+        let te_ve = self.visible && a.despierto && match &a.mundo {
+            crate::mundo::Mundo::B(b) => b.vecindad(a.x, a.y, c).mayor.is_some(),
+            _ => false,
+        };
         let nuevas: Vec<String> = self.nuevas.nombres.iter().enumerate().map(|(i, w)| {
             let r: Vec<String> = self.nuevas.rasgos(i, 3).iter().map(|(k, v)| format!("[{k},{v:.3}]")).collect();
             let ahora = crate::mente::psum(x.iter().zip(&self.nuevas.assoc[i]).map(|(u, w)| u * w));
@@ -599,9 +620,9 @@ impl Fran {
             None => vec![],
         };
         match foto.rfind('}') {
-            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{},\"nuevas\":[{}]}}",
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{},\"nuevas\":[{}],\"te_ve\":{}}}",
                                &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza,
-                               a.edad, dice.join(","), boca.join(","), self.maestro, nuevas.join(",")),
+                               a.edad, dice.join(","), boca.join(","), self.maestro, nuevas.join(","), te_ve),
             None => foto.to_string(),
         }
     }
