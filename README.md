@@ -3030,3 +3030,28 @@ en `DIR/palabras.txt`, no en la mente: así la vida y las pruebas no cambian.
 Es poca evidencia: son dos vidas, y es interactivo, así que no se puede medir con `comparar`. "Lobo" no lo pude
 probar porque ningún lobo se le acercó en esas corridas. El límite de fondo es que solo siente el cuerpo: lo que
 ve (un lobo cerca) no entra en lo que asocia. Si "lobo" no le anda, el próximo paso es sumarle lo que ve.
+
+### Palabras nuevas con lo que percibe (2026-12-05)
+
+Antes cada palabra se asociaba solo con el cuerpo (7 necesidades y la base). Ahora también entran los átomos de su
+mente propia: los 68 del estado ("calor bajo", "noche", "está sobre agua"…) y los 93 de movimiento, de cualquier
+dirección ("se acerca a peligro a 2"…). En total son 169 rasgos. Nadie le marca cuál es el lobo: es un átomo más.
+Como puede tener 5 o 40 átomos prendidos, la regla delta va normalizada (dividida por cuántos hay prendidos). El
+visor muestra, para cada palabra, los 3 rasgos que más la empujan y cuánto la diría ahora.
+
+Ojo: ella ve al lobo con el mismo código que a las espinas (`PELIGRO`), así que "lobo" solo puede significar
+"peligro cerca".
+
+**Prueba.** Corrí 4 vidas con un Fran automático que dice "frío" cuando ella tiene calor < 0,45 y "lobo" cuando hay
+un lobo a 3 pasos o menos. Conté cuántas de las veces que ella dijo "frío" sola tenía frío de verdad, contra cuánto
+tiempo hace frío en general:
+
+| vida | veces que dijo "frío" | con frío de verdad | frío en general |
+|---|---|---|---|
+| 1 | 75 | 84 % | ? |
+| 2 | 27 | 48 % | ? |
+| 3 | 101 | **61 %** | 28 % |
+| 4 | 58 | **91 %** | 39 % |
+
+En las vidas 3 y 4 el rasgo que más pesa es el átomo "calor bajo": aprendió qué es el frío. "Lobo" sigue sin
+probar: en ~130.000 ticks por vida ningún lobo se le acercó a 3 pasos estando despierta.
