@@ -2992,6 +2992,22 @@ Neutra a peor: **apagada**. Cuesta ~10 veces más por tick. En una vida corta lo
 aprender ese corrimiento por separado, para cada átomo y cada dirección; con un modelo así de flojo lo imaginado
 a dos pasos es ruido, y el ruido la lleva más seguido a pisar espinas.
 
+### Etapa 19, paso d: el corrimiento aprendido una sola vez (2026-12-06, apagado)
+
+`IMAGINA_CORRE = True` (con `IMAGINA=1`): en vez de que cada unidad aprenda por su cuenta cómo se corre el
+paisaje, se aprende **una sola vez para todo**: después de cada paso compara lo que ve con lo que veía antes,
+corrido de 25 maneras (−2..2 en cada eje), contando solo las celdas que se ven en las dos vistas, y acumula cuál
+coincide. Nadie le dice la geometría: la descubre (`dg corre bien de 5` = 5, coincidencia 99,6 %; sin descartar el
+borde siempre ganaba "no se corrió", porque la fila que entra nunca coincide). Para imaginar corre su vista como
+aprendió, arma los átomos de allá (el cuerpo, con `MODELO_MUNDO`) y los valora como en el paso c. Test nuevo
+`retomar_corre`. 256 pares × 1M contra `MODELO_MUNDO=2` solo (Actions, corrida 47677599480): malestar +0,002
+(z 1,3), hambre +1,2 puntos (z 2,4), crudas < 0,15 +1,0 (z 2,2), **heridas +10 % (z 6), heridas por tick expuesta
++27 % (z 8,1)**, desmayos +5 (z 1,8), mordidas igual (−0,7, z −0,6), sed igual. Peor: **apagada**. Ahora el paisaje
+imaginado es bueno, así que lo que falla es cómo se valora: lo imaginado no trae lo que toca (alturas, techo,
+fuego de cada destino) y el crítico y las unidades de movimiento, que aprendieron con la vista de verdad, ven
+comida a dos pasos y empujan a pasar por encima de las espinas. Imaginar bien no alcanza si quien lo juzga no
+aprendió a juzgar lo imaginado.
+
 ## Leer lo que piensa (2026-12-04)
 
 El visor tiene un panel nuevo, **Lo que piensa**, armado solo con sus números (`angri vivir` agrega a la foto un
