@@ -1,5 +1,29 @@
 # Angri — un cerebro artificial que vive solo
 
+![Angri en el bosque: el mapa y lo que piensa](docs/img/visor.png)
+
+Angri es una criatura simulada que nace sin saber nada y aprende a vivir sola en un bosque: qué se come, qué
+lastima, cuándo dormir, cómo abrigarse. Nadie le escribe reglas ni recetas, y no usa ningún modelo de lenguaje.
+Todo lo aprende de su propio malestar: tiene un cuerpo con necesidades (energía, cansancio, sed, calor, dolor…) y
+una química simple (adenosina, cortisol, dopamina). La dopamina es el error de predicción, como en el cerebro.
+
+**Lo que hace hoy**
+- Vive en un bosque de 256×256 con día y noche, estaciones, lluvia, ríos y lobos (y, si se prenden, objetos con física).
+- Duerme cuando se cansa y se despierta sola, porque la adenosina sube mientras piensa.
+- Arma sus propios conceptos: 4.096 "ideas" que combinan lo que percibe y que nacen y se reciclan con lo vivido.
+- Aprende el significado de las palabras viendo si le dijiste la verdad, y te habla: "comida norte" quiere
+  decir que quiere comida y va para el norte. Le podés preguntar qué le pasa, e inventarle palabras: aprendió
+  sola que "frío" va con su átomo de "calor bajo".
+- Un visor web muestra lo que piensa en vivo: qué quiere hacer, qué espera de cada movimiento y cuánto le
+  sorprende lo que pasa. Todo eso sale de sus números, no de frases armadas.
+
+![Hablando con ella: lo que entiende y lo que dice](docs/img/visor-alto.png)
+
+**Cómo se trabaja.** Cada pieza se mide en pares (la misma vida con y sin la pieza) en cientos de vidas, en GitHub
+Actions. Si no mejora, se apaga y queda anotada abajo con sus números. Este README es la bitácora: 19 etapas,
+con lo que anduvo y, sobre todo, lo que no. Todo está en Rust, sin dependencias, y guardar y retomar da la misma
+vida bit a bit.
+
 Guía completa de investigación y diseño: https://claude.ai/artifact/2q9F7WwrnzrdKVjJkUAwjg
 
 ## Cómo correrlo
@@ -13,6 +37,7 @@ cargo test --release                        # pruebas (unos 7 s)
 target/release/angri vivir --panel          # vive para siempre, con panel en la terminal
 target/release/angri vivir --ticks 20000    # vive 20.000 ticks sin panel
 target/release/angri visor                  # http://localhost:8080, la mira desde el navegador
+target/release/angri vivir --fran --ritmo 20  # con vos adentro: moverte, darle fruta, hablarle (con el visor)
 target/release/angri medir 50000 8 -j 8     # vara de medir
 ```
 
@@ -2276,7 +2301,8 @@ Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las do
 
 **Mordidas.** La propia ve al predador con el mismo código que una espina (PELIGRO): lo que aprende de "me alejo de PELIGRO" lo aprende casi siempre de espinas quietas, donde alejarse no importa. Por eso no aprende a huir: 68 mordidas por mil ticks con el predador a ≤ 2, contra 15–31 de la mano. MOVIL_PROPIA le da átomos de movimiento: "me acerco a algo que se movió a distancia d" (6) y "me alejo" (1). Algo se movió si una celda a la vista tiene ahora algo que en el paso anterior estaba en una vecina y ya no está ahí. No dice qué es ni si es malo. Usa los casilleros 7–14 de los átomos de movimiento, libres con la distancia fina: apagada, la vida es la misma bit a bit. Lo olido y lo sentido de lejos no cuenta, porque es un "hacia allá" que salta al caminar. Se guarda y retoma (isto, isto_t). 256 pares × 200 k: malestar 0,293 → 0,293 (z 0,1), mordidas/1k pred<=2 67,9 → 66,8 (z −0,4), % huye −1,6 (z −1,5), heridas iguales. **Neutra: apagada.** Las mordidas son raras (~11 por vida de 200 k): puede hacer falta medirla en vidas de 5 M.
 
-**Refugio.** El "duerme en refugio propio 35 %" de la etapa 14 era sobre todo un espejismo. efugio() cuenta cualquier hueco entre dos cierres, y el borde del mapa y la roca cierran. La brújula fija la llevaba al borde, y ahí dormía en "refugio" sin haber armado nada (CHOQUE_ES_QUEDARSE, 87 % trabadas: 6 → 25 %; ESTADO_SIN_RUMBO: 5,5 → 0,9 %). Bajo techo duerme 0,01 % de las noches, y arma unas 2 vigas por vida de 5 M. Métrica nueva % duerme refugio armado: refugio fuera de la cueva con una pila de 2+ en la celda o al lado, o un fuego cerca. Solo mira, fuera de la referencia. El refugio armado de verdad sigue sin aparecer. Además dormir no lo elige: el sueño la agarra donde esté, así que aunque armara un techo tendría que aprender a estar ahí cuando se cansa.
+**Refugio.** El "duerme en refugio propio 35 %" de la etapa 14 era sobre todo un espejismo. 
+efugio() cuenta cualquier hueco entre dos cierres, y el borde del mapa y la roca cierran. La brújula fija la llevaba al borde, y ahí dormía en "refugio" sin haber armado nada (CHOQUE_ES_QUEDARSE, 87 % trabadas: 6 → 25 %; ESTADO_SIN_RUMBO: 5,5 → 0,9 %). Bajo techo duerme 0,01 % de las noches, y arma unas 2 vigas por vida de 5 M. Métrica nueva % duerme refugio armado: refugio fuera de la cueva con una pila de 2+ en la celda o al lado, o un fuego cerca. Solo mira, fuera de la referencia. El refugio armado de verdad sigue sin aparecer. Además dormir no lo elige: el sueño la agarra donde esté, así que aunque armara un techo tendría que aprender a estar ahí cuando se cansa.
 **En vidas largas (2026-11-29):** 128 pares × 2 tandas, 5 M ticks (runs 46267874333, 46267899591). Mordidas/1k pred<=2 73,4 → 74,1 (z 0,6) / 68,8 → 68,2 (z −0,3); malestar 0,229 → 0,225 (z −1,8) / 0,227 → 0,227; heridas +3 / +2 % (z 2,0 / 1,0); % huye igual. Tampoco con años aprende a huir: **sigue apagada**. Ver que algo se mueve no alcanza; falta saber que lo que se mueve fue lo que mordió (la mordida llega cuando el predador ya está encima y el crédito va a lo que había en ese momento). Refugio armado: 0,05–0,18 % de las noches.
 
 ### PREDADOR_DESPUES y ACOSTARSE (2026-11-29)
@@ -2286,7 +2312,8 @@ Libera las 3 (60035, 60057, 90082) y no traba ninguna: 0 % de trabadas en las do
 **ACOSTARSE=m** (con sueño, a m o menos del umbral, quedarse quieta la duerme ahí; si no, el sueño la vence a m por encima): elegir dónde dormir sin acción nueva. 256 pares × 200 k, m = 0,1 / 0,25: malestar +0,005 (z 2,5) / +0,008 (z 3,9), sueños 373 → 404 / 918 (sueño cortado), comidas −10 / −23, refugio armado 0,09 → 0,11 / 0,12 %, mordidas −0,5 / −0,4 (z −1,6 / −1,2). Se acuesta donde la agarre quieta, no donde conviene: **apagada**. Para que elegir el lugar sirva tendría que llegarle lo que pasa mientras duerme (frío, mordidas), y el sueño corta la huella (olvidar_paso).
 ### SUENO_CUENTA: lo vivido durmiendo le llega al lugar donde se durmió (2026-11-29)
 
-El sueño corta la huella (olvidar_paso): ni el frío ni las mordidas de la noche le llegan al paso con que se durmió, así que el lugar donde duerme no se aprende. Llave: al dormirse guarda el último paso despierto (el momento y sus sentires); mientras duerme suma −RECOMPENSA_ESTADO·malestar por tick y cuenta las mordidas; al despertar (por adenosina o por una mordida) repasa ese paso una vez, con recompensa SUENO_CUENTA × (promedio de la noche) − DOLOR × mordidas. Se guarda y retoma (campo opcional sueno de la propia; etomar IDÉNTICO). 256 pares × 200 k:
+El sueño corta la huella (olvidar_paso): ni el frío ni las mordidas de la noche le llegan al paso con que se durmió, así que el lugar donde duerme no se aprende. Llave: al dormirse guarda el último paso despierto (el momento y sus sentires); mientras duerme suma −RECOMPENSA_ESTADO·malestar por tick y cuenta las mordidas; al despertar (por adenosina o por una mordida) repasa ese paso una vez, con recompensa SUENO_CUENTA × (promedio de la noche) − DOLOR × mordidas. Se guarda y retoma (campo opcional sueno de la propia; 
+etomar IDÉNTICO). 256 pares × 200 k:
 
 | | SUENO_CUENTA = 10 | SUENO_CUENTA = 50 |
 |---|---|---|
@@ -2317,7 +2344,8 @@ Por qué: quedarse no tenía ningún átomo del vecindario, y los de los movimie
 Al dormir, cada momento con dolor fuerte (r ≤ −DOLOR/2) se repasa N veces más, junto con los 2 pasos de antes. 24 vidas × 1 M: con N = 5 / 20, p(quedarse) con el predador al lado 0,39 → 0,38–0,41, mordidas 60 → 61 / 56, malestar 0,248 igual. **No cambia nada: apagada.** Por qué: el repaso trabaja recuerdo por recuerdo, sin huella. El paso de quedarse al lado se repasa con su propia recompensa, que no tiene dolor (la mordida llega en el paso siguiente). El dolor solo podría llegarle por V del estado siguiente, y el crítico propio no ve al predador (sus unidades del estado no tienen nada del vecindario). Lo que falta es que el crítico pueda anticipar el peligro, no repasar más.
 ### CRITICO_VECINDARIO: el crítico propio ve lo que hay alrededor (2026-11-29)
 
-El crítico propio (alor) solo sumaba las unidades del estado, que no tienen nada del vecindario: no podía anticipar que tener al predador al lado anuncia dolor, y por eso el dolor no le llega al paso de quedarse. Llave: un término aparte del crítico, 16 rasgos genéricos (hay algo de tipo k a distancia 1 / 2, para cualquier tipo; algo que se movió a 1 / 2), sacados de las unidades de un átomo activas ("qué hay en el destino" y "me acerco a esto a distancia 2"). Entra en alor(), así que lo usan el TD despierto y el repaso del sueño por igual; aprende con el mismo δ y su propia huella, con el paso dividido por unidades + rasgos; con CRITICO_PROPIO='tabla' no hace nada. Guardado opcional (ecindario); etomar IDÉNTICO. Revisada por tres revisores adversariales (identidad, TD, reglas): la primera versión tenía el repaso ciego al término, el paso sin normalizar y deriva con 'tabla'; corregidas antes de medir.
+El crítico propio (alor) solo sumaba las unidades del estado, que no tienen nada del vecindario: no podía anticipar que tener al predador al lado anuncia dolor, y por eso el dolor no le llega al paso de quedarse. Llave: un término aparte del crítico, 16 rasgos genéricos (hay algo de tipo k a distancia 1 / 2, para cualquier tipo; algo que se movió a 1 / 2), sacados de las unidades de un átomo activas ("qué hay en el destino" y "me acerco a esto a distancia 2"). Entra en alor(), así que lo usan el TD despierto y el repaso del sueño por igual; aprende con el mismo δ y su propia huella, con el paso dividido por unidades + rasgos; con CRITICO_PROPIO='tabla' no hace nada. Guardado opcional (ecindario); 
+etomar IDÉNTICO. Revisada por tres revisores adversariales (identidad, TD, reglas): la primera versión tenía el repaso ciego al término, el paso sin normalizar y deriva con 'tabla'; corregidas antes de medir.
 
 24 vidas × 1 M: p(quedarse) con el predador al lado 0,39 → 0,36 / 0,38 (con MOVIL_PROPIA), malestar 0,248 → 0,257 / 0,260, heridas 92 → 99 / 101, mordidas 60 → 54 / 52. **No aprende a huir y empeora el resto: apagada.**
 
