@@ -3008,6 +3008,18 @@ fuego de cada destino) y el crítico y las unidades de movimiento, que aprendier
 comida a dos pasos y empujan a pasar por encima de las espinas. Imaginar bien no alcanza si quien lo juzga no
 aprendió a juzgar lo imaginado.
 
+### Etapa 19, paso e: aprender cuánto creerle a lo imaginado (2026-12-06, apagado)
+
+`IMAGINA_CONFIA = r` (con `IMAGINA=1 IMAGINA_CORRE=True`): lo imaginado ya no entra entero, sino multiplicado por
+una confianza que empieza en 0 y se aprende sola: después de cada paso, regresión (ritmo r, entre 0 y 1) de la
+sorpresa del paso (δ) sobre lo que había imaginado de ese paso respecto de los otros. En vidas cortas llega a
+~0,12: lo imaginado anticipa algo, bastante menos de lo que le creía. 256 pares × 1M contra `MODELO_MUNDO=2` solo
+(Actions, corrida 47681458708), r = 0,01: malestar igual (z −0,2), hambre −0,1 (z −0,3), heridas igual (z −0,1),
+heridas por tick expuesta +8 % (z 2,6), mordidas, sed y desmayos igual. Borra el daño del paso d pero no gana
+nada: **apagada**. Con poca confianza lo imaginado casi no pesa; lo que imagina a un paso no le dice nada que
+sus unidades de movimiento no supieran ya. Para que imaginar sirva tendría que mirar más lejos (varios pasos) o
+imaginar lo que no ve.
+
 ## Leer lo que piensa (2026-12-04)
 
 El visor tiene un panel nuevo, **Lo que piensa**, armado solo con sus números (`angri vivir` agrega a la foto un
