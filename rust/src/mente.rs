@@ -648,6 +648,9 @@ impl Ganglios {
             if c.vale_la_pena > 0.0 {
                 p.mirar_detras(vista, cuerpo, ncuerpo, n, clima, &mut h, c);
             }
+            if c.imagina_corre {
+                p.imaginar_corrido(vista, cuerpo, ncuerpo, n, clima, &mut h, c);
+            }
         }
         let mut tm = c.temperatura_malestar * malestar;
         if c.temperatura_malestar_tope > 0.0 {
@@ -755,6 +758,7 @@ impl Ganglios {
         let at2 = match &mut self.propia {
             None => None,
             Some(p) => {
+                if c.imagina_corre { p.aprender_corre(self.a, vista); }
                 let vm;
                 let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, false, c); p.fijar_visto(); &vm } else { vista };
                 let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, 4, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);

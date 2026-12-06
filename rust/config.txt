@@ -293,6 +293,8 @@ IMAGINA = 0                   # (etapa 19 paso b) con MODELO_MUNDO: antes de ele
                               # movimiento y le suma a cada uno IMAGINA × (lo que vale eso − el promedio). 0 = apagado
 IMAGINA_ALREDEDOR = False     # (etapa 19 paso c) el modelo predice también lo que va a tener alrededor (átomos de cada
                               # movimiento) y lo imaginado se valora con lo que predicen sus unidades de movimiento allá
+IMAGINA_CORRE = False         # (etapa 19 paso d) con IMAGINA: aprende una sola vez cuánto se corre todo el paisaje con
+                              # cada movimiento (25 corrimientos), imagina lo que va a ver y lo valora como IMAGINA_ALREDEDOR
 PENSAR_REF = 360              # activas por tick "de referencia" (el promedio despierta), para que la suba media no cambie
 UMBRAL_DESPERTAR = 0.08
 CORTISOL_SUBE = 0.02
