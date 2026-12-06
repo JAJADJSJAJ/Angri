@@ -652,11 +652,11 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                     let (mx, my) = crate::mente::MOVIMIENTOS[a];
                     bien += ((i as i64 % 5 - 2, i as i64 / 5 - 2) == (mx, my)) as i64;
                     claro += t[i] / t[25].max(1.0) / 5.0;
-                    f(&format!("dg corre elige {a}"), i.to_string());
                 }
             }
             f("dg corre bien de 5", bien.to_string());
             f("dg corre coincide %", num(100.0 * claro));
+            f("dg confia", num(p.confia));
         }
         if let Some(p) = &a.mente.propia {
             // qué tan bien predice cómo le cambia el cuerpo (R², 1 = perfecto, 0 = como adivinar el promedio)

@@ -160,6 +160,10 @@ pub struct Propia {
     pub corre: Vec<f64>,
     /// (IMAGINA_CORRE, no se guarda: se pisa en cada elección) la vista con que eligió
     pub vista_ant: Option<Vista>,
+    /// (IMAGINA_CONFIA) cuánto le cree a lo imaginado: aprende sola, empieza en 0
+    pub confia: f64,
+    /// (IMAGINA_CONFIA, no se guarda: se pisa en cada elección) lo imaginado de cada movimiento − el promedio
+    pub imag_d: [f64; 5],
 }
 
 #[inline]
@@ -369,7 +373,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2], corre: vec![], vista_ant: None,
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2], corre: vec![], vista_ant: None, confia: 0.0, imag_d: [0.0; 5],
         }
     }
 
@@ -621,7 +625,12 @@ impl Propia {
             }
         }
         let m = v.iter().sum::<f64>() / 5.0;
-        for a in 0..5 { h[a] += c.imagina * (v[a] - m); }
+        for a in 0..5 {
+            self.imag_d[a] = v[a] - m;
+            // (IMAGINA_CONFIA) le cree a lo imaginado solo lo que aprendió a creerle
+            let k = if c.imagina_confia > 0.0 { self.confia } else { 1.0 };
+            h[a] += c.imagina * k * (v[a] - m);
+        }
     }
 
     /// (VALE_LA_PENA) mirar un paso más allá de cada espina vecina: lo que las unidades ya aprendidas dirían del
@@ -1050,6 +1059,12 @@ impl Propia {
         if c.modelo_mundo > 0.0 && a < 5 {
             self.aprender_modelo(a, c);
         }
+        if c.imagina_confia > 0.0 && c.imagina_corre && a < 5 {
+            // (IMAGINA_CONFIA) ¿lo que imaginó de este paso anunciaba lo que pasó? la sorpresa (δ) es lo que el
+            // paso dio de más o de menos; se ajusta por regresión cuánto lo imaginado la predice (nunca negativo)
+            let d = self.imag_d[a];
+            self.confia = (self.confia + c.imagina_confia * (delta - self.confia * d) * d).clamp(0.0, 1.0);
+        }
         if a < 5 && c.duda_propia > 0.0 {
             let t = self.t;
             for &(u, m) in &self.activas {
@@ -1476,6 +1491,10 @@ impl crate::guardar::Pieza for Propia {
             e.campo("modelo");
             crate::guardar::Pieza::guardar(&p.modelo, e);
         }
+        if p.confia != 0.0 {
+            e.campo("confia");
+            crate::guardar::Pieza::guardar(&p.confia, e);
+        }
         if !p.corre.is_empty() {
             e.campo("corre");
             crate::guardar::Pieza::guardar(&p.corre, e);
@@ -1492,13 +1511,14 @@ impl crate::guardar::Pieza for Propia {
         let ((sueno_cand, sueno), (sueno_r, sueno_n, sueno_dolor)) = if l.campo_opcional("sueno") { crate::guardar::Pieza::cargar(l) } else { ((None, None), (0.0, 0, 0.0)) };
         let (vec_w, vec_e, vec_s) = if l.campo_opcional("vecindario") { crate::guardar::Pieza::cargar(l) } else { (vec![0.0; N_VEC], vec![0.0; N_VEC], vec![]) };
         let modelo = if l.campo_opcional("modelo") { crate::guardar::Pieza::cargar(l) } else { vec![] };
+        let confia: f64 = if l.campo_opcional("confia") { crate::guardar::Pieza::cargar(l) } else { 0.0 };
         let corre: Vec<f64> = if l.campo_opcional("corre") { crate::guardar::Pieza::cargar(l) } else { vec![] };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2], corre, vista_ant: None,
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2], corre, vista_ant: None, confia, imag_d: [0.0; 5],
         }
     }
 }

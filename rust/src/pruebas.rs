@@ -171,6 +171,7 @@ fn retomar_corre() {
 MODELO_MUNDO = 2
 IMAGINA = 1
 IMAGINA_CORRE = True
+IMAGINA_CONFIA = 0.01
 ";
     let c = Config::leer(&t);
     for (semilla, ticks, corte) in [(0, 12000, 6000), (3, 9000, 7777)] {
