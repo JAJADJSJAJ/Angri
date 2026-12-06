@@ -599,29 +599,43 @@ impl Propia {
         }
         let act = self.activas.clone();
         let mut v = [0.0; 5];
+        let pasos = c.imagina_pasos.max(1);
         for a in 0..5 {
-            let t = &self.corre[a * 26..(a + 1) * 26];
-            let mut mejor = 12;
-            for i in 0..25 { if t[i] > t[mejor] { mejor = i; } }
-            let (sx, sy) = (mejor as i64 % 5 - 2, mejor as i64 / 5 - 2);
-            let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - sx, y - sy), k)).collect(),
-                             movil: vista.movil.iter().map(|&(x, y)| (x - sx, y - sy)).collect(),
-                             mayor: vista.mayor.map(|((x, y), d)| ((x - sx, y - sy), d)) };
-            let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
-            // el cuerpo: lo que predice el modelo si lo hay; si no, el de ahora
-            s2.estado = if !self.modelo.is_empty() { Self::imaginar(&self.predecir_estado(&act, a)).estado } else { self.ahora.estado.clone() };
-            let act2 = self.activas_de(&s2);
-            v[a] = self.valor(&act2, c);
-            if c.predice_actor > 0.0 {
+            // (IMAGINA_PASOS) imagina `pasos` pasos seguidos: el primero es `a`; los siguientes, lo que ella
+            // haría allá (lo que más le tiran sus unidades de movimiento imaginadas). Suma lo que vale cada lugar
+            // imaginado, descontado como el crítico (serotonina), y al final lo mejor que predicen allá
+            let (mut vis, mut ac, mut b, mut desc) = (vista.clone(), act.clone(), a, 1.0);
+            for paso in 0..pasos {
+                let t = &self.corre[b * 26..(b + 1) * 26];
+                let mut mejor = 12;
+                for i in 0..25 { if t[i] > t[mejor] { mejor = i; } }
+                let (sx, sy) = (mejor as i64 % 5 - 2, mejor as i64 / 5 - 2);
+                vis = Vista { v: vis.v.iter().map(|&((x, y), k)| ((x - sx, y - sy), k)).collect(),
+                              movil: vis.movil.iter().map(|&(x, y)| (x - sx, y - sy)).collect(),
+                              mayor: vis.mayor.map(|((x, y), d)| ((x - sx, y - sy), d)) };
+                let mut s2 = sentir(&vis, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+                // el cuerpo: lo que predice el modelo si lo hay; si no, el de ahora
+                s2.estado = if !self.modelo.is_empty() { Self::imaginar(&self.predecir_estado(&ac, b)).estado } else { self.ahora.estado.clone() };
+                let act2 = self.activas_de(&s2);
+                v[a] += desc * self.valor(&act2, c);
                 let mut xa = [0.0f64; 5];
+                let mut pref = [0.0f64; 5];
                 for &(u, m) in &act2 {
                     if m != DEL_ESTADO {
                         let un = &self.unidades[u as usize];
-                        let x: f64 = (0..2 * npred(c)).map(|i| gusto[i] * un.q[i]).sum::<f64>() * c.predice_actor;
-                        for b in 0..5 { if m >> b & 1 == 1 { xa[b] += x; } }
+                        let x: f64 = if c.predice_actor > 0.0 { (0..2 * npred(c)).map(|i| gusto[i] * un.q[i]).sum::<f64>() * c.predice_actor } else { 0.0 };
+                        for k in 0..5 { if m >> k & 1 == 1 { xa[k] += x; pref[k] += x + un.w[0]; } }
                     }
                 }
-                v[a] += GAMMA_PRED * xa.iter().cloned().fold(f64::MIN, f64::max);
+                if paso + 1 == pasos {
+                    if c.predice_actor > 0.0 {
+                        v[a] += desc * GAMMA_PRED * xa.iter().cloned().fold(f64::MIN, f64::max);
+                    }
+                } else {
+                    b = (0..5).fold(0, |m, k| if pref[k] > pref[m] { k } else { m });
+                    ac = act2;
+                    desc *= c.serotonina;
+                }
             }
         }
         let m = v.iter().sum::<f64>() / 5.0;
