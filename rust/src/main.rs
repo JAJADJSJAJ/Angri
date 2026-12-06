@@ -641,6 +641,23 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
                 f("dg alrededor sigue igual", num(p.dg_alrededor[1] / n));
             }
         }
+        if let (Some(p), true) = (&a.mente.propia, c.imagina_corre) {
+            // (IMAGINA_CORRE) de los 4 pasos y quedarse, en cuántos el corrimiento aprendido es el de verdad,
+            // y qué tan claro (coincidencia media del elegido)
+            let (mut bien, mut claro) = (0, 0.0);
+            if !p.corre.is_empty() {
+                for a in 0..5 {
+                    let t = &p.corre[a * 26..(a + 1) * 26];
+                    let i = (0..25).fold(12, |m, i| if t[i] > t[m] { i } else { m });
+                    let (mx, my) = crate::mente::MOVIMIENTOS[a];
+                    bien += ((i as i64 % 5 - 2, i as i64 / 5 - 2) == (mx, my)) as i64;
+                    claro += t[i] / t[25].max(1.0) / 5.0;
+                    f(&format!("dg corre elige {a}"), i.to_string());
+                }
+            }
+            f("dg corre bien de 5", bien.to_string());
+            f("dg corre coincide %", num(100.0 * claro));
+        }
         if let Some(p) = &a.mente.propia {
             // qué tan bien predice cómo le cambia el cuerpo (R², 1 = perfecto, 0 = como adivinar el promedio)
             let d = &p.dg_pred;

@@ -155,6 +155,11 @@ pub struct Propia {
     pub dg_modelo: [f64; 5],
     /// (dg, no se guarda) errores en lo de alrededor: del modelo, de "sigue igual"
     pub dg_alrededor: [f64; 2],
+    /// (IMAGINA_CORRE, etapa 19 paso d) por movimiento, cuánto coincidió el paisaje nuevo con el viejo corrido en
+    /// cada uno de los 25 corrimientos (−2..2)²: el corrimiento se aprende una sola vez para todo el paisaje
+    pub corre: Vec<f64>,
+    /// (IMAGINA_CORRE, no se guarda: se pisa en cada elección) la vista con que eligió
+    pub vista_ant: Option<Vista>,
 }
 
 #[inline]
@@ -364,7 +369,7 @@ impl Propia {
             ev: vec![0.0; n], ew: vec![[0.0; NACC]; n], marca: vec![false; n], huella: vec![],
             cuenta: vec![0; N_ATOMOS], ahora: Sentir::default(), activas: vec![], elegida: 4, vs: 0.0, salida: 0,
             t: 0, nacidas: 0, reiniciadas: 0, molde: Sentir::default(), molde_a: 4, molde_d: 0.0,
-            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2],
+            activas2: vec![], cuerpo_antes: [f64::NAN; 7], probada: vec![0; n], vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc: [0.0; NPRED], ventana_a: NACC, visto: vec![], visto_t: -2, visto_nuevo: vec![], sueno_cand: None, sueno: None, sueno_r: 0.0, sueno_n: 0, sueno_dolor: 0.0, vec_w: vec![0.0; N_VEC], vec_e: vec![0.0; N_VEC], vec_s: vec![], dg_pred: [0.0; 25], modelo: vec![], dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2], corre: vec![], vista_ant: None,
         }
     }
 
@@ -510,7 +515,7 @@ impl Propia {
         }
         self.salida = if c.salida_propia > 0 { self.salida_de(&act, cuerpo, c) } else { 0 };
         self.vs = self.valor(&act, c);
-        if c.imagina > 0.0 && !self.modelo.is_empty() && na >= 5 {
+        if c.imagina > 0.0 && !c.imagina_corre && !self.modelo.is_empty() && na >= 5 {
             // (IMAGINA, etapa 19) para cada movimiento se imagina lo que va a sentir con el modelo del mundo y se
             // valora: el crítico, y (IMAGINA_ALREDEDOR) lo mejor que predicen sus unidades de movimiento allá (el
             // cambio del cuerpo que esperaría del mejor paso siguiente). La diferencia con el promedio empuja.
@@ -545,6 +550,78 @@ impl Propia {
         }
         self.ahora = s;
         self.activas = act;
+    }
+
+    /// (IMAGINA_CORRE) aprende cuánto se corrió el paisaje: de la vista con que eligió `a` vino `nueva`
+    pub fn aprender_corre(&mut self, a: usize, nueva: &Vista) {
+        let vieja = match self.vista_ant.take() { Some(v) => v, None => return };
+        if a >= 5 { return; }
+        if self.corre.is_empty() { self.corre = vec![0.0; 5 * 26]; }
+        let (r, g) = grilla(&vieja);
+        let ld = 2 * r + 1;
+        // solo cuentan las celdas que se ven en las dos vistas (las que entran al borde no se pueden comparar)
+        let mut ok = [0.0; 25];
+        let mut n = [0.0f64; 25];
+        for &((x, y), k) in &nueva.v {
+            for i in 0..25 {
+                let (sx, sy) = (i as i64 % 5 - 2, i as i64 / 5 - 2);
+                let (px, py) = (x + sx + r, y + sy + r);
+                if px >= 0 && py >= 0 && px < ld && py < ld {
+                    let k0 = g[(py * ld + px) as usize];
+                    if k0 != 255 {
+                        n[i] += 1.0;
+                        ok[i] += (k0 == k) as i64 as f64;
+                    }
+                }
+            }
+        }
+        if n[12] == 0.0 { return; }
+        let t = &mut self.corre[a * 26..(a + 1) * 26];
+        for i in 0..25 { t[i] += ok[i] / n[i].max(1.0); }
+        t[25] += 1.0;
+    }
+
+    /// (IMAGINA_CORRE) imagina lo que va a ver con cada movimiento (la vista corrida como aprendió) y lo valora
+    /// como IMAGINA_ALREDEDOR: el crítico y lo mejor que predicen sus unidades de movimiento allá
+    pub fn imaginar_corrido(&mut self, vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, clima: u8,
+                            h: &mut [f64; NACC], c: &Config) {
+        self.vista_ant = Some(vista.clone());
+        if c.imagina <= 0.0 || self.corre.is_empty() { return; }
+        let mut gusto = [0.0; NPRED];
+        for (j, &k) in PREDICE[..npred(c)].iter().enumerate() {
+            let falta = c.peso[k] * gusto_lejos(c.equilibrio[k] - cuerpo[k], c);
+            gusto[2 * j] = falta;
+            gusto[2 * j + 1] = -falta;
+        }
+        let act = self.activas.clone();
+        let mut v = [0.0; 5];
+        for a in 0..5 {
+            let t = &self.corre[a * 26..(a + 1) * 26];
+            let mut mejor = 12;
+            for i in 0..25 { if t[i] > t[mejor] { mejor = i; } }
+            let (sx, sy) = (mejor as i64 % 5 - 2, mejor as i64 / 5 - 2);
+            let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - sx, y - sy), k)).collect(),
+                             movil: vista.movil.iter().map(|&(x, y)| (x - sx, y - sy)).collect(),
+                             mayor: vista.mayor.map(|((x, y), d)| ((x - sx, y - sy), d)) };
+            let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+            // el cuerpo: lo que predice el modelo si lo hay; si no, el de ahora
+            s2.estado = if !self.modelo.is_empty() { Self::imaginar(&self.predecir_estado(&act, a)).estado } else { self.ahora.estado.clone() };
+            let act2 = self.activas_de(&s2);
+            v[a] = self.valor(&act2, c);
+            if c.predice_actor > 0.0 {
+                let mut xa = [0.0f64; 5];
+                for &(u, m) in &act2 {
+                    if m != DEL_ESTADO {
+                        let un = &self.unidades[u as usize];
+                        let x: f64 = (0..2 * npred(c)).map(|i| gusto[i] * un.q[i]).sum::<f64>() * c.predice_actor;
+                        for b in 0..5 { if m >> b & 1 == 1 { xa[b] += x; } }
+                    }
+                }
+                v[a] += GAMMA_PRED * xa.iter().cloned().fold(f64::MIN, f64::max);
+            }
+        }
+        let m = v.iter().sum::<f64>() / 5.0;
+        for a in 0..5 { h[a] += c.imagina * (v[a] - m); }
     }
 
     /// (VALE_LA_PENA) mirar un paso más allá de cada espina vecina: lo que las unidades ya aprendidas dirían del
@@ -1399,6 +1476,10 @@ impl crate::guardar::Pieza for Propia {
             e.campo("modelo");
             crate::guardar::Pieza::guardar(&p.modelo, e);
         }
+        if !p.corre.is_empty() {
+            e.campo("corre");
+            crate::guardar::Pieza::guardar(&p.corre, e);
+        }
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let g = Guardada::cargar(l);
@@ -1411,12 +1492,13 @@ impl crate::guardar::Pieza for Propia {
         let ((sueno_cand, sueno), (sueno_r, sueno_n, sueno_dolor)) = if l.campo_opcional("sueno") { crate::guardar::Pieza::cargar(l) } else { ((None, None), (0.0, 0, 0.0)) };
         let (vec_w, vec_e, vec_s) = if l.campo_opcional("vecindario") { crate::guardar::Pieza::cargar(l) } else { (vec![0.0; N_VEC], vec![0.0; N_VEC], vec![]) };
         let modelo = if l.campo_opcional("modelo") { crate::guardar::Pieza::cargar(l) } else { vec![] };
+        let corre: Vec<f64> = if l.campo_opcional("corre") { crate::guardar::Pieza::cargar(l) } else { vec![] };
         let forma = g.unidades.iter().map(Forma::de).collect();
         Propia {
             rng: g.rng, unidades: g.unidades, indice: g.indice, forma, previa: None, ev: g.ev, ew: g.ew, marca: g.marca,
             huella: g.huella, cuenta: g.cuenta, ahora: g.ahora, activas: g.activas, elegida: g.elegida, vs: g.vs, salida: 0,
             t: g.t, nacidas: g.nacidas, reiniciadas: g.reiniciadas, molde: g.molde, molde_a: g.molde_a,
-            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2],
+            molde_d: g.molde_d, activas2: g.activas2, cuerpo_antes: g.cuerpo_antes, probada, vale: [false; 5], costo: [0.0; 5], choco: false, choco_ev: false, sin_mover: false, ventana_acc, ventana_a, visto, visto_t, visto_nuevo: vec![], sueno_cand, sueno, sueno_r, sueno_n, sueno_dolor, vec_w, vec_e, vec_s, dg_pred: [0.0; 25], modelo, dg_modelo: [0.0; 5], dg_alrededor: [0.0; 2], corre, vista_ant: None,
         }
     }
 }
@@ -1424,4 +1506,13 @@ impl crate::guardar::Pieza for Propia {
 /// (GUSTO_TOPE) cuánto pesa la distancia de una necesidad a su equilibrio en el gusto del actor, con tope ±G
 fn gusto_lejos(d: f64, c: &Config) -> f64 {
     if c.gusto_tope > 0.0 { d.clamp(-c.gusto_tope, c.gusto_tope) } else { d }
+}
+
+/// (IMAGINA_CORRE) la vista en una grilla (radio r + 2 de margen), 255 = no se ve
+fn grilla(v: &Vista) -> (i64, Vec<u8>) {
+    let r = v.v.iter().map(|&((x, y), _)| x.abs().max(y.abs())).max().unwrap_or(0) + 2;
+    let ld = 2 * r + 1;
+    let mut g = vec![255u8; (ld * ld) as usize];
+    for &((x, y), k) in &v.v { g[((y + r) * ld + x + r) as usize] = k; }
+    (r, g)
 }
