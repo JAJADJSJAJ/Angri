@@ -2,9 +2,52 @@
 
 Hoy Angri resuelve su mundo a los ~200.000 ticks (malestar ~0,073, hambre 0 %, heridas 0) y en el i5 vive ~1.000 millones de ticks por día: el límite es el mundo, no la máquina.
 
-- (2026-12-11) Visor fluido y `angri grabar` + `angri visor --grabacion` para hacer videos (ver README, "Visor fluido y grabar videos"). No cambia la vida.
+## La meta (lo que siempre se quiso)
+Un cerebro propio, sin Transformers ni modelos de lenguaje de afuera, que viva **siempre prendido en el i5** (no hay
+que iniciarlo: se levanta solo, guarda y sigue) y que con los años:
+1. **se interese por cosas y haga cosas** por su cuenta (curiosidad, crear, no solo sobrevivir);
+2. **se comunique y entienda**: palabras ancladas en lo que vive, después frases, después conversar;
+3. **lea artículos** (Wikipedia) entendiendo con lo que ya vivió;
+4. **busque cosas y use herramientas**: el i5 como cuerpo (archivos, red, programas).
 
-## Estado (actualizado el 2026-11-24)
+Todo aprendido de su propio malestar (la dopamina es el error TD), pieza por pieza, y cada pieza medida.
+
+## Dónde está hoy (actualizado el 2026-12-11)
+- **Vive bien en su mundo:** bosque de 256×256 con estaciones, ríos, lobos y objetos con física; arma sus propios
+  conceptos (4.096 unidades, etapa 14); en vidas de 1 M de ticks, malestar ~0,24–0,26 (etapa 17).
+- **Habla poco:** entiende y dice frases de dos palabras (cosa + dirección) con 8 palabras, contesta "qué te pasa" y
+  aprende palabras que inventa Fran (etapas 16 y "palabras nuevas"). Son decenas de palabras como mucho, no cientos.
+- **Etapa 19 cerrada (2026-12-03 a 12-06), todo apagado.** Aprendió a predecir el paso siguiente 3 veces mejor que
+  "sigue igual" (paso a) y a descubrir sola cómo se corre el paisaje al moverse (paso d), pero imaginar no mejoró el
+  malestar: un paso (b, e) es neutro, imaginar lo de alrededor (c, d) la lastima más, y 4 pasos (f) bajan las mordidas
+  ~2,6 % sin bajar el malestar ni el hambre y cuesta ~4 veces más. Lección: imaginar bien no alcanza si quien lo
+  juzga no aprendió a juzgar lo imaginado.
+- **Visor fluido y grabar videos (2026-12-11, rama `visor-grabar`, sin subir):** `angri grabar` + `angri visor
+  --grabacion`, cuadros intermedios entre ticks y panel dentro del video para mostrarla. No cambia la vida.
+- **i5:** el servicio está instalado (`angri` y `angri-visor`) y **apagado a propósito**. La Angri en Rust no nació
+  ahí; la de Python vieja quedó guardada. Para prenderla: `sudo systemctl enable --now angri angri-visor`.
+
+## Qué falta para dejarla prendida de verdad
+1. **Que viva sin pasarla mal (la puerta para prenderla).** El último dato de "% del tiempo con malestar alto" es
+   52 %, pero es viejo (100.000 ticks, antes de las etapas 14–19). Hay que medirlo con el código de hoy en el
+   bosque de 256 con objetos, en vidas largas (Actions o el i5). Si sigue alto, arreglar eso antes que nada.
+2. **Cientos de palabras ancladas en lo vivido** (hoy 8 + las de Fran).
+3. **Leer** texto real, cuando tenga esas palabras.
+4. **El i5 como cuerpo:** buscar, tocar archivos, usar programas (la etapa 18 solo empezó con "pensar cansa").
+5. Interesarse y crear ya asoma (curiosidad, objetos), pero sin refugio ni proyectos propios; vuelve a aparecer
+   con más mundo y más lenguaje.
+
+## Siguiente paso
+- **Paso 0: medir el malestar alto con el código de hoy.** Es barato, y es lo que decide si se puede prender en el
+  i5 con la regla ética del proyecto.
+- **Etapa 20: muchas palabras ancladas en lo que vive (de 8 a cientos).** El maestro automático (sin LLM: ve el
+  mundo y nombra) le dice el nombre de lo que tiene adelante o en la mano: cosas (fruta, baya, nuez, raíz, agua,
+  espina, piedra, palo, fuego, techo), seres (lobo, Fran), lugares (río, cueva, claro, bosque), estados (frío,
+  hambre, noche, lluvia) y acciones (comer, dormir, agarrar). Ella las ancla con sus átomos, como "frío" con
+  "calor bajo". Se mide por cuántas palabras ancla bien (prueba: decir la palabra y ver si su mente activa lo que
+  nombra) y por que la vida no empeore. Recién con cientos ancladas, texto real.
+
+## Estado anterior (hasta el 2026-12-06)
 - 13a (bosque, sentidos, visor) hecha.
 - **13b (objetos con física) hecha** (2026-11-24, ver el README): con `OBJETOS = True` usa los objetos (lleva cosas, apila, abre nueces a golpes, alguna viga, algún fuego) sin empeorar (malestar −0,008 ± 0,010; heridas y mordidas bajan), pero **no arma refugio**: la cadena es larga para la mente de hoy. Queda apagada por defecto; es el problema real para la 14.
 - **14 (mente que arma sus rasgos) empezada** (2026-11-24, ver el README, `rust/src/propia.rs`, `RASGOS = 'propios'`): átomos crudos del estado y de cada movimiento, un banco de 4.096 conjunciones que nacen de lo vivido y se reinician de a poco. Aprende (grilla: 0,168 contra 0,116 de la mano) y en el bosque con objetos **duerme en refugios propios 12 % contra 3 %**, pero come mucho menos (malestar 0,516 contra 0,395). Segunda vuelta (medida en el i5 por SSH): el sueño repasa las unidades (ayuda; prendido); el ritmo por unidad no cambia nada (apagado). **En vidas de 1 M de ticks la propia mejora con los años y la mano no: la diferencia baja de 0,089 a ~0,04 (ya no clara) y duerme en refugio propio 29 % contra 3 %.** Tercera vuelta: índice por átomo más raro (+25–35 % más rápida, misma vida); barrido de 7 ajustes en el i5, ninguno mejora (el banco de 16.384 empeora). Cuarta vuelta: −30 % de tiempo en el i5 con la misma vida (forma compacta, el sueño busca una vez por recuerdo, reusa las activas de s2); con 4 hilos, 4 vidas de 200.000 ticks tardan 19 s. **Vidas de 5 M de ticks (24 pares): la propia alcanza a la mano hacia el año 16 y la pasa desde el ~34 (z ~−1,8), duerme en refugio propio 35 % contra 1 %. Pero las dos pasan ~2/3 del tiempo con malestar alto y hambre, y el 62 % de las vidas se traban: eso es lo primero a entender.** Causa principal: el desmayo la llevaba a la cueva más cercana y quedaba en un bucle hambre → desmayo → misma cueva. Ahora despierta donde cayó (`DESMAYO_DONDE = 'aqui'`): trabadas 38 → 17 % (mano) y 57 → 32 % (propia). Sigue: qué traba al resto. Falta: que coma como la mano (aprender de lo que predice, vidas de varios millones). Angri pasó entera a Rust (misma vida bit a bit, ~60× más rápido) y Python se borró.
@@ -26,7 +69,10 @@ Hoy Angri resuelve su mundo a los ~200.000 ticks (malestar ~0,073, hambre 0 %, h
 7. **Mucho después: leer** (Wikipedia), cuando tenga cientos de palabras ancladas en lo vivido.
 8. **18. PC como cuerpo** (empezada 2026-12-03; sin la temperatura real del i5, que calienta solo y daría malestar sin salida). Paso 1 hecho y prendido: `PENSAR_CANSA=0.5`, pensar da sueño (la adenosina sube según las unidades activas): malestar −0,008 / −0,006 (z −4,3 / −3,1), mordidas −8 a −11 %, se duerme ~6 % menos veces; no aprende a pensar menos. Diagnóstico hecho: la vigilia pasó de reloj fijo (cv 0,09) a depender de lo pensado (cv 0,46, corr largo–activas −0,36); cuenta todo el tramo, no un pico final. Paso 2: `PENSAR_GASTA=0.5` (pensar gasta energía) neutro (malestar −0,002, z −1,2), apagado. Paso 3: `REPASO_PENSADO=0.5` (el sueño repasa según lo pensado) neutro (malestar −0,002, z −1,0), apagado. Etapa 18 cerrada. Para el i5: hecho, `CPUQuota=40%` en `deploy/angri.service` (se aplica al reinstalar).
 
-9. **19. Que imagine antes de actuar** (empezada 2026-12-03). Diagnóstico hecho: lo que predicen las unidades es cuánto cambia cada necesidad en ~10 pasos, no el mundo; saber la acción ayuda a predecir comer (R² 0,60 → 0,81) pero no lastimarse (0,63 → 0,58). Paso a hecho (`MODELO_MUNDO=2`, solo mide): predice el estado siguiente con 3 veces menos errores que "sigue igual" (acierta 73 % de los cambios). Paso b (`IMAGINA=1`, imaginar un paso y valorarlo con el crítico) neutro (malestar −0,002, mordidas igual), apagado: imagina solo su cuerpo y su celda, y el crítico no ve alrededor. Paso c (`IMAGINA_ALREDEDOR`, el modelo predice también lo de alrededor y valora dos pasos) neutro a peor (heridas +7 %, z 4,5), apagado, ~10× más lento: lo de alrededor apenas le gana a "sigue igual", porque cada unidad aprende por separado cómo se corre el paisaje al moverse. Paso d (`IMAGINA_CORRE`, 2026-12-06): el corrimiento se aprende una sola vez para todo el paisaje (acierta los 5 movimientos, 99,6 %), pero imaginar con él es peor (heridas +10 %, z 6; por tick expuesta +27 %, z 8; hambre +1,2, z 2,4; 256 pares × 1M), apagado: el paisaje imaginado ya es bueno, falla quien lo juzga (lo imaginado no trae lo que toca y el crítico/las unidades empujan sobre las espinas hacia la comida). Paso e (`IMAGINA_CONFIA`, 2026-12-06): la confianza en lo imaginado se aprende sola (regresión de δ sobre lo imaginado, llega a ~0,12): neutra (malestar, hambre, heridas igual; 256 × 1M), apagada. Imaginar un paso no le dice nada que sus unidades de movimiento no supieran. Paso f (`IMAGINA_PASOS=4`, 2026-12-06): imaginar 4 pasos (después del primero, lo que ella haría allá) contra 1, 2 × 256 × 1M: mordidas −2,0 (z ~−2,7 juntas), hambre −0,5 y malestar −0,0015 (z ~−1,2/−1,5, no claros), heridas +1 %, ~4× más lento: apagada. Lo más prometedor de la etapa (baja las mordidas). Abierto: imaginar lo que no ve (dónde estaba la comida que ya no ve), o más pasos/más barato. Plan original: a) un modelo del mundo aprendido: predecir qué va a sentir (átomos) después de cada movimiento; b) usarlo para imaginar 2–3 pasos y sumar lo imaginado a la elección; c) más lejos. Apunta a los defectos de fondo: huir del predador ya encima, volver al refugio, buscar comida sin depender de la suerte.
+9. ~~**19. Que imagine antes de actuar**~~ (cerrada 2026-12-06, todo apagado; ver "Dónde está hoy"; empezada 2026-12-03). Diagnóstico hecho: lo que predicen las unidades es cuánto cambia cada necesidad en ~10 pasos, no el mundo; saber la acción ayuda a predecir comer (R² 0,60 → 0,81) pero no lastimarse (0,63 → 0,58). Paso a hecho (`MODELO_MUNDO=2`, solo mide): predice el estado siguiente con 3 veces menos errores que "sigue igual" (acierta 73 % de los cambios). Paso b (`IMAGINA=1`, imaginar un paso y valorarlo con el crítico) neutro (malestar −0,002, mordidas igual), apagado: imagina solo su cuerpo y su celda, y el crítico no ve alrededor. Paso c (`IMAGINA_ALREDEDOR`, el modelo predice también lo de alrededor y valora dos pasos) neutro a peor (heridas +7 %, z 4,5), apagado, ~10× más lento: lo de alrededor apenas le gana a "sigue igual", porque cada unidad aprende por separado cómo se corre el paisaje al moverse. Paso d (`IMAGINA_CORRE`, 2026-12-06): el corrimiento se aprende una sola vez para todo el paisaje (acierta los 5 movimientos, 99,6 %), pero imaginar con él es peor (heridas +10 %, z 6; por tick expuesta +27 %, z 8; hambre +1,2, z 2,4; 256 pares × 1M), apagado: el paisaje imaginado ya es bueno, falla quien lo juzga (lo imaginado no trae lo que toca y el crítico/las unidades empujan sobre las espinas hacia la comida). Paso e (`IMAGINA_CONFIA`, 2026-12-06): la confianza en lo imaginado se aprende sola (regresión de δ sobre lo imaginado, llega a ~0,12): neutra (malestar, hambre, heridas igual; 256 × 1M), apagada. Imaginar un paso no le dice nada que sus unidades de movimiento no supieran. Paso f (`IMAGINA_PASOS=4`, 2026-12-06): imaginar 4 pasos (después del primero, lo que ella haría allá) contra 1, 2 × 256 × 1M: mordidas −2,0 (z ~−2,7 juntas), hambre −0,5 y malestar −0,0015 (z ~−1,2/−1,5, no claros), heridas +1 %, ~4× más lento: apagada. Lo más prometedor de la etapa (baja las mordidas). Abierto: imaginar lo que no ve (dónde estaba la comida que ya no ve), o más pasos/más barato. Plan original: a) un modelo del mundo aprendido: predecir qué va a sentir (átomos) después de cada movimiento; b) usarlo para imaginar 2–3 pasos y sumar lo imaginado a la elección; c) más lejos. Apunta a los defectos de fondo: huir del predador ya encima, volver al refugio, buscar comida sin depender de la suerte.
+
+10. **0. Medir el malestar alto con el código de hoy** (puerta para prender el i5).
+11. **20. Muchas palabras ancladas en lo vivido** (de 8 a cientos; ver "Siguiente paso"). Después, leer (punto 7).
 
 ## Reglas que salen de la guía
 - Pocas ideas buenas + aprendizaje potente + un entorno con algo que aprender. LIDA, OpenCog y Spaun fallaron por querer todo de una; Creatures (1996) parecía vivo pero era poco inteligente. De a una pieza y midiendo (`angri comparar` en pares, 256–512 vidas).
