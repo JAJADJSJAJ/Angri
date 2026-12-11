@@ -2,6 +2,8 @@
 
 Hoy Angri resuelve su mundo a los ~200.000 ticks (malestar ~0,073, hambre 0 %, heridas 0) y en el i5 vive ~1.000 millones de ticks por día: el límite es el mundo, no la máquina.
 
+- (2026-12-11) Visor fluido y `angri grabar` + `angri visor --grabacion` para hacer videos (ver README, "Visor fluido y grabar videos"). No cambia la vida.
+
 ## Estado (actualizado el 2026-11-24)
 - 13a (bosque, sentidos, visor) hecha.
 - **13b (objetos con física) hecha** (2026-11-24, ver el README): con `OBJETOS = True` usa los objetos (lleva cosas, apila, abre nueces a golpes, alguna viga, algún fuego) sin empeorar (malestar −0,008 ± 0,010; heridas y mordidas bajan), pero **no arma refugio**: la cadena es larga para la mente de hoy. Queda apagada por defecto; es el problema real para la 14.

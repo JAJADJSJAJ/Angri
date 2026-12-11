@@ -196,3 +196,129 @@ pub fn panel(a: &Angri, c: &Config) -> String {
     // borrar la pantalla con ANSI (Windows 10+ y Linux)
     format!("\x1b[2J\x1b[H{}", l.join("\n"))
 }
+
+/// (grabar) lo que no cambia de un cuadro al siguiente, para mandar solo las diferencias
+#[derive(Default)]
+pub struct Previo {
+    grilla: Vec<u8>,
+    comida: std::collections::BTreeSet<String>,
+    pilas: Vec<String>,
+    fuegos: String,
+    lleva: String,
+}
+
+/// (grabar) cabecera de una grabación: el tamaño, el terreno, la grilla entera y el largo del día.
+pub fn cabecera(a: &Angri, c: &Config, semilla: u64, desde: i64) -> String {
+    let (w, _) = a.mundo.ancho_alto();
+    let terreno: Vec<String> = match &a.mundo {
+        Mundo::B(b) => filas(&b.zona, w, |z| (z as char).to_string()),
+        Mundo::G(_) => filas(a.mundo.celdas(), w, |_| "l".to_string()),
+    };
+    let grilla = filas(a.mundo.celdas(), w, |x| CELDAS[x as usize].to_string());
+    let (ancho, alto) = a.mundo.ancho_alto();
+    format!("{{\"cab\":1,\"semilla\":{semilla},\"desde\":{desde},\"dia\":{},\"ancho\":{ancho},\"alto\":{alto},\"bosque\":{},\
+             \"terreno\":{},\"grilla\":{}}}",
+            c.dia, matches!(a.mundo, Mundo::B(_)), lista(&terreno.iter().map(|s| texto(s)).collect::<Vec<_>>()),
+            lista(&grilla.iter().map(|s| texto(s)).collect::<Vec<_>>()))
+}
+
+/// (grabar) un cuadro por tick. Solo mira: no toca la vida. La grilla va como cambios [índice, símbolo]
+/// y la comida, las pilas, los fuegos y lo que lleva solo cuando cambian (si faltan, siguen como antes).
+pub fn cuadro(a: &Angri, c: &Config, p: &mut Previo) -> String {
+    let mut o = String::with_capacity(512);
+    let cu = &a.cuerpo;
+    let cuerpo: Vec<String> = (0..cu.n).map(|k| format!("\"{}\":{}", NOMBRES[k], redondo(cu.v[k], 3))).collect();
+    let q = &a.quimica;
+    let m = &a.mente;
+    let probs: Vec<String> = m.probs_ahora().iter().map(|x| format!("{:.3}", x)).collect();
+    let (v, activas) = match &m.propia {
+        Some(pr) => (if pr.vs.is_finite() { pr.vs } else { 0.0 }, pr.activas_ahora().len()),
+        None => (0.0, 0),
+    };
+    let lugares: Vec<String> = m.lugares.iter().map(|l| l.v.len().to_string()).collect();
+    o += &format!(
+        "{{\"t\":{},\"pos\":[{},{}],\"mira\":{},\"desp\":{},\"ev\":{},\"suenos\":{},\"mal\":{},\"foco\":{},\"cu\":{{{}}},\
+         \"q\":[{},{},{},{}],\"td\":{},\"probs\":[{}],\"v\":{},\"activas\":{},\"lugares\":[{}]",
+        a.edad, a.x, a.y, a.mira, a.despierto, texto(evento_texto(a.evento)), a.suenos, redondo(cu.malestar(c), 4),
+        texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(q.adenosina, 3), redondo(q.cortisol, 3),
+        redondo(q.dopamina, 3), redondo(q.noradrenalina, 3), redondo(if a.vieja.is_some() { 0.0 } else { m.dopamina }, 3),
+        probs.join(","), redondo(v, 3), activas, lugares.join(","));
+    let celdas = a.mundo.celdas();
+    if p.grilla.len() != celdas.len() {
+        p.grilla = celdas.to_vec();
+    }
+    let cambios: Vec<String> = celdas.iter().enumerate().filter(|(i, x)| p.grilla[*i] != **x)
+        .map(|(i, x)| format!("[{i},{}]", texto(CELDAS[*x as usize]))).collect();
+    if !cambios.is_empty() {
+        o += &format!(",\"g\":{}", lista(&cambios));
+        p.grilla.copy_from_slice(celdas);
+    }
+    let lleva = match a.lleva {
+        None => "null".to_string(),
+        Some(ob) => format!("[{},{},{},{}]", ob.largo, ob.flexible as u8, (ob.dureza > 0.6) as u8, ob.arde as u8),
+    };
+    if lleva != p.lleva {
+        o += &format!(",\"lleva\":{lleva}");
+        p.lleva = lleva;
+    }
+    match &a.mundo {
+        Mundo::B(b) => {
+            let (w, h) = a.mundo.ancho_alto();
+            let hora = b.tiempo.rem_euclid(c.dia) as f64 / c.dia as f64;
+            let mut preds = vec![format!("[{},{},{}]", b.predador.0, b.predador.1, (b.harto > 0) as u8)];
+            preds.extend(b.otros.iter().map(|((x, y), hh, _)| format!("[{x},{y},{}]", (*hh > 0) as u8)));
+            o += &format!(",\"hora\":{},\"noche\":{},\"est\":{},\"lluvia\":{},\"crecida\":{},\"pred\":{}",
+                          redondo(hora, 4), b.noche(c), b.estacion(c), b.lluvia != 0, b.crecida != 0, lista(&preds));
+            let comida: Vec<String> = b.comida.iter().map(|((x, y), t, _)| format!("[{x},{y},{t}]")).collect();
+            // comida: la que aparece ("com+") y la que se va ("com-")
+            let ahora: std::collections::BTreeSet<String> = comida.into_iter().collect();
+            let mas: Vec<String> = ahora.difference(&p.comida).cloned().collect();
+            let menos: Vec<String> = p.comida.difference(&ahora).cloned().collect();
+            if !mas.is_empty() {
+                o += &format!(",\"com+\":{}", lista(&mas));
+            }
+            if !menos.is_empty() {
+                o += &format!(",\"com-\":{}", lista(&menos));
+            }
+            p.comida = ahora;
+            if b.objetos {
+                // pilas: solo las celdas que cambian (altura 0 y sin techo = ya no hay nada)
+                if p.pilas.len() != (w * h) as usize {
+                    p.pilas = vec![String::new(); (w * h) as usize];
+                }
+                let mut cambios = vec![];
+                for y in 0..h {
+                    for x in 0..w {
+                        let i = (y * w + x) as usize;
+                        let pl = &b.pilas[i];
+                        let s = if !pl.is_empty() || b.techo[i] > 0 {
+                            let (l, fl, du, ar) = pl.last().map_or((0, false, false, false),
+                                |ob| (ob.largo, ob.flexible, ob.dureza > 0.6, ob.arde));
+                            format!("[{x},{y},{},{},{l},{},{},{}]", pl.len(), (b.techo[i] > 0) as u8,
+                                    fl as u8, du as u8, ar as u8)
+                        } else {
+                            String::new()
+                        };
+                        if s != p.pilas[i] {
+                            cambios.push(if s.is_empty() { format!("[{x},{y},0,0,0,0,0,0]") } else { s.clone() });
+                            p.pilas[i] = s;
+                        }
+                    }
+                }
+                if !cambios.is_empty() {
+                    o += &format!(",\"pil\":{}", lista(&cambios));
+                }
+                let fuegos = lista(&b.fuegos.iter().map(|f| format!("[{},{}]", f.0 .0, f.0 .1)).collect::<Vec<_>>());
+                if fuegos != p.fuegos {
+                    o += &format!(",\"fue\":{fuegos}");
+                    p.fuegos = fuegos;
+                }
+            }
+        }
+        Mundo::G(g) => {
+            o += &format!(",\"hora\":{},\"noche\":false,\"est\":-1,\"lluvia\":false,\"crecida\":false,\"pred\":[]",
+                          redondo(g.tiempo.rem_euclid(c.dia) as f64 / c.dia as f64, 4));
+        }
+    }
+    o + "}"
+}

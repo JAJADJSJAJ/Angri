@@ -916,7 +916,7 @@ fn main() {
         Some("comparar") => return medir::comparar(resto),
         Some("juntar") => return medir::juntar(resto),
         Some("visor") => return visor::visor(resto),
-        Some("vida" | "traza" | "foto" | "velocidad" | "retomar") if args.len() >= 4 => {}
+        Some("vida" | "traza" | "foto" | "grabar" | "velocidad" | "retomar") if args.len() >= 4 => {}
         _ => {
             eprintln!("{}", AYUDA);
             std::process::exit(1);
@@ -954,6 +954,25 @@ fn main() {
                 }
             }
         }
+        "grabar" => {
+            // (visor) un cuadro por tick para mirarla fluida y exportar video; [DESDE]: vive antes sin grabar
+            let desde: i64 = sueltos.first().map_or(0, |x| x.parse().expect("desde"));
+            let mut a = Angri::new(semilla, &c);
+            for _ in 0..desde {
+                a.evento = Evento::Nada;
+                a.tick(&c);
+            }
+            use std::io::Write;
+            let mut sal = std::io::BufWriter::new(std::io::stdout().lock());
+            let _ = writeln!(sal, "{}", foto::cabecera(&a, &c, semilla, desde));
+            let mut previo = foto::Previo::default();
+            let _ = writeln!(sal, "{}", foto::cuadro(&a, &c, &mut previo));
+            for _ in 0..ticks {
+                a.evento = Evento::Nada;
+                a.tick(&c);
+                let _ = writeln!(sal, "{}", foto::cuadro(&a, &c, &mut previo));
+            }
+        }
         "retomar" => {
             if !retomar(semilla, ticks, &c) {
                 std::process::exit(1);
@@ -973,9 +992,10 @@ fn main() {
 
 const AYUDA: &str = "uso: angri vivir [--carpeta DIR] [--ticks N] [--semilla S] [--ventana W] [--guardar G]
                    [--panel] [--foto S] [--estado] [CLAVE=VALOR ...]
-     angri visor [--carpeta DIR] [--puerto P] [--host H]
+     angri visor [--carpeta DIR] [--puerto P] [--host H] [--grabacion VIDA.jsonl]
      angri medir [TICKS] [N] [azar|reflejos] [CLAVE=VALOR ...] [-j J]
      angri comparar TICKS N \"AJUSTES A\" \"AJUSTES B\" [-j J] [--desde K] [--crudo SALIDA.tsv]
      angri juntar CRUDO.tsv ...
      angri vida|traza|foto|velocidad|retomar SEMILLA TICKS [CLAVE=VALOR ...]
+     angri grabar SEMILLA TICKS [DESDE] [CLAVE=VALOR ...] > vida.jsonl  (mirarla con angri visor --grabacion)
   (todos aceptan --config ARCHIVO; la de por defecto es rust/config.txt)";

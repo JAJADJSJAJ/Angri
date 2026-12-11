@@ -1,6 +1,7 @@
 //! Visor web (antes visor.py): mirar a Angri vivir desde el navegador.
 //!
 //!   angri visor [--carpeta DIR] [--puerto P] [--host H]   -> http://H:P (127.0.0.1:8080)
+//!   angri visor --grabacion VIDA.jsonl                   -> reproduce lo que grabó `angri grabar`, fluido
 //!
 //! No toca la mente: solo lee DIR/foto.json, que `angri vivir` escribe cada
 //! tanto. Con `angri vivir --fran`, el visor también maneja el avatar de Fran: las
@@ -13,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 const PAGINA: &str = include_str!("visor.html");
 
-fn responder(mut s: TcpStream, foto: &Path, entrada: &Path) {
+fn responder(mut s: TcpStream, foto: &Path, entrada: &Path, grabacion: Option<&Path>) {
     let _ = s.set_read_timeout(Some(std::time::Duration::from_secs(5)));
     let mut buf = [0u8; 4096];
     let mut pedido = Vec::new();
@@ -56,6 +57,11 @@ fn responder(mut s: TcpStream, foto: &Path, entrada: &Path) {
         ("405 Method Not Allowed", "text/plain; charset=utf-8", b"solo GET".to_vec())
     } else if ruta == "/" || ruta == "/index.html" {
         ("200 OK", "text/html; charset=utf-8", PAGINA.as_bytes().to_vec())
+    } else if ruta == "/grabacion.jsonl" {
+        match grabacion.map(std::fs::read) {
+            Some(Ok(b)) => ("200 OK", "application/x-ndjson; charset=utf-8", b),
+            _ => ("404 Not Found", "text/plain; charset=utf-8", b"sin grabacion".to_vec()),
+        }
     } else if ruta == "/foto.json" {
         match std::fs::read(foto) {
             Ok(b) => ("200 OK", "application/json; charset=utf-8", b),
@@ -85,6 +91,7 @@ fn orden_valida(o: &str) -> bool {
 pub fn visor(args: &[String]) {
     let mut carpeta = PathBuf::from(std::env::var("ANGRI_DATOS").unwrap_or_else(|_| "datos-rust".into()));
     let (mut puerto, mut host) = (8080u16, "127.0.0.1".to_string());
+    let mut grabacion: Option<PathBuf> = None;
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).cloned().unwrap_or_default();
@@ -92,6 +99,7 @@ pub fn visor(args: &[String]) {
             "--carpeta" => carpeta = PathBuf::from(v),
             "--puerto" => puerto = v.parse().expect("--puerto"),
             "--host" => host = v,
+            "--grabacion" => grabacion = Some(PathBuf::from(v)),
             o => {
                 eprintln!("opción desconocida: {o}");
                 std::process::exit(1);
@@ -105,9 +113,12 @@ pub fn visor(args: &[String]) {
         eprintln!("no puedo escuchar en {host}:{puerto} ({e})");
         std::process::exit(1)
     });
-    println!("Visor en http://{host}:{puerto} leyendo {}", foto.display());
+    match &grabacion {
+        Some(g) => println!("Visor en http://{host}:{puerto} reproduciendo {}", g.display()),
+        None => println!("Visor en http://{host}:{puerto} leyendo {}", foto.display()),
+    }
     for s in l.incoming().flatten() {
-        let (f, e) = (foto.clone(), entrada.clone());
-        std::thread::spawn(move || responder(s, &f, &e));
+        let (f, e, gr) = (foto.clone(), entrada.clone(), grabacion.clone());
+        std::thread::spawn(move || responder(s, &f, &e, gr.as_deref()));
     }
 }
