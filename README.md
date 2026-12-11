@@ -8,7 +8,7 @@ Todo lo aprende de su propio malestar: tiene un cuerpo con necesidades (energía
 una química simple (adenosina, cortisol, dopamina). La dopamina es el error de predicción, como en el cerebro.
 
 **Lo que hace hoy**
-- Vive en un bosque de 256×256 con día y noche, estaciones, lluvia, ríos y lobos (y, si se prenden, objetos con física).
+- Vive en un bosque de 256×256 con día y noche, estaciones, lluvia, ríos y lobos (y, si se prenden, objetos con física). El bosque se pide con `MUNDO=bosque`: sin eso, `angri vivir` usa la grilla chica de 24×14.
 - Duerme cuando se cansa y se despierta sola, porque la adenosina sube mientras piensa.
 - Arma sus propios conceptos: 4.096 "ideas" que combinan lo que percibe y que nacen y se reciclan con lo vivido.
 - Aprende el significado de las palabras viendo si le dijiste la verdad, y te habla: "comida norte" quiere
@@ -763,7 +763,7 @@ La grilla de 24×14 se resolvía a los ~200.000 ticks (malestar ~0,073, hambre 0
 - **No aprende**: el malestar **no baja con el tiempo** (final 0,420 > 0,394 promedio; una vida de 1 M ticks oscila entre 0,20 y 0,32 sin tendencia, siguiendo las estaciones). Se **planta en el agua** (14 % del tiempo) mientras pasa hambre; el 37 % de las vidas quedan trabadas; no esquiva al predador.
 - **Proceso C** (256 pares, sin vs con): duerme de noche (186 vs 109 sueños) pero no cambia nada medible (malestar −0,008 ± 0,010).
 - **Predador** (256 pares, sin vs con): solo cambian las mordidas (0 vs 4); malestar +0,006 ± 0,009. Pesa poco: todavía no le hace falta esquivarlo.
-- **Ética**: 52 % del tiempo en malestar alto es demasiado para dejarla viviendo así. **El bosque no va al i5 hasta que la mente lo sostenga.** El tope al malestar sigue (0,85), el predador no encadena ataques y las espinas no castigan por quedarse.
+- **Ética** (dato de esta etapa, en Python; el de hoy está por medir, ver `docs/proxima-etapa.md`): 52 % del tiempo en malestar alto es demasiado para dejarla viviendo así. **El bosque no va al i5 hasta que la mente lo sostenga.** El tope al malestar sigue (0,85), el predador no encadena ataques y las espinas no castigan por quedarse.
 - **Velocidad**: ~7.600 ticks/s en esta PC (~3.000 con 12 procesos a la vez); la grilla vieja, sin cambios.
 
 Conclusión: la mente actual (rasgos hechos a mano sobre la celda de destino y "me acerco a X") no alcanza para un mundo con dependencias: no puede representar "ya tomé agua, me voy del río" ni "la comida está del otro lado". Esto justifica la **etapa 14** (que arme sus propios rasgos).
@@ -2862,8 +2862,7 @@ con hambre y 99 % en malestar alto. Ahora el bosque **escala con el área** (`es
   donde camina). La diferencia se achica con los años (malestar +0,025 el año 1, +0,009 el año 10): aprende el
   mundo grande, más despacio.
 - Ninguna vida trabada, el malestar nunca toca el tope.
-- No es una pieza de la mente: es el mundo. Queda opcional (por defecto sigue 64×64) hasta decidir si pasa a
-  ser el de siempre.
+- No es una pieza de la mente: es el mundo. Al principio quedó opcional (64×64 por defecto); ver la línea de abajo.
 
 **Por defecto desde el 2026-12-03:** `BOSQUE_ANCHO = BOSQUE_ALTO = 256` (las pruebas bit a bit siguen en 64×64:
 tienen su config propia). `MUNDO` sigue en `'grilla'`, así que para el bosque hay que pedirlo
@@ -2926,7 +2925,7 @@ pensado casi no cambia el hambre.
 ### El i5 sin calentar: tope de CPU (2026-12-03)
 
 `deploy/angri.service` lleva `CPUQuota=40%` y `Nice=10`: systemd le da a la vida como mucho el 40 % de un núcleo
-(~200.000 ticks/s en vez de ~540.000, igual decenas de años por día). No toca el código ni la vida (mismos ticks,
+(con la mente de hoy, ~17.600 ticks/s en la PC, quedan unos pocos miles por segundo en el i5: igual años de su vida por día; los ~540.000 de antes eran de la mente hecha a mano). No toca el código ni la vida (mismos ticks,
 solo más lentos), así que no hace falta medir. Se aplica la próxima vez que se corra `deploy/instalar.sh`; la vida
 del i5 sigue apagada.
 

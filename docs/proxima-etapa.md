@@ -1,53 +1,132 @@
-# Próximas etapas (acordado el 2026-11-24, contrastado con la guía de investigación)
+# Próximas etapas (rehecho el 2026-12-11: punto de partida de hoy)
 
-Hoy Angri resuelve su mundo a los ~200.000 ticks (malestar ~0,073, hambre 0 %, heridas 0) y en el i5 vive ~1.000 millones de ticks por día: el límite es el mundo, no la máquina.
+Este documento dice **dónde está Angri hoy, a dónde va y qué se hace ahora**. La historia larga, etapa por etapa
+y con todos sus números, está en el README; abajo de todo queda el registro viejo de este archivo, sin tocar.
 
-## La meta (lo que siempre se quiso)
-Un cerebro propio, sin Transformers ni modelos de lenguaje de afuera, que viva **siempre prendido en el i5** (no hay
-que iniciarlo: se levanta solo, guarda y sigue) y que con los años:
-1. **se interese por cosas y haga cosas** por su cuenta (curiosidad, crear, no solo sobrevivir);
-2. **se comunique y entienda**: palabras ancladas en lo que vive, después frases, después conversar;
-3. **lea artículos** (Wikipedia) entendiendo con lo que ya vivió;
-4. **busque cosas y use herramientas**: el i5 como cuerpo (archivos, red, programas).
+## La meta (lo que se quiso desde el principio)
+Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
+- **Que no sepa nada de antemano** y lo aprenda todo de su propio malestar ("mucho mejor si no sabe"). Sin modelos
+  de lenguaje ni de ningún tipo de afuera, ni siquiera uno chico: el lenguaje se lo enseña Fran.
+- **Que viva siempre prendida en el i5**, sin tener que iniciarla nunca: se levanta sola, guarda y sigue. No muere:
+  se desmaya y despierta.
+- **Un mundo grande y rico** (256×256 o más, animales, dependencias), donde construya cosas abiertas, "atar palos,
+  hacerse su casa", no una receta tipo Minecraft.
+- **Que se interese por cosas y haga cosas**: que estudie sola.
+- **Que se comunique y entienda**: que empiece a hablar español, que Fran entre al mundo con un avatar y le hable
+  por chat, y que tome "clases".
+- **Que lea y busque**: un diccionario para las palabras que no sabe, después Wikipedia, y más adelante internet y
+  herramientas, con el i5 como cuerpo.
 
-Todo aprendido de su propio malestar (la dopamina es el error TD), pieza por pieza, y cada pieza medida.
+Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (actualizado el 2026-12-11)
-- **Vive bien en su mundo:** bosque de 256×256 con estaciones, ríos, lobos y objetos con física; arma sus propios
-  conceptos (4.096 unidades, etapa 14); en vidas de 1 M de ticks, malestar ~0,24–0,26 (etapa 17).
-- **Habla poco:** entiende y dice frases de dos palabras (cosa + dirección) con 8 palabras, contesta "qué te pasa" y
-  aprende palabras que inventa Fran (etapas 16 y "palabras nuevas"). Son decenas de palabras como mucho, no cientos.
-- **Etapa 19 cerrada (2026-12-03 a 12-06), todo apagado.** Aprendió a predecir el paso siguiente 3 veces mejor que
-  "sigue igual" (paso a) y a descubrir sola cómo se corre el paisaje al moverse (paso d), pero imaginar no mejoró el
-  malestar: un paso (b, e) es neutro, imaginar lo de alrededor (c, d) la lastima más, y 4 pasos (f) bajan las mordidas
-  ~2,6 % sin bajar el malestar ni el hambre y cuesta ~4 veces más. Lección: imaginar bien no alcanza si quien lo
-  juzga no aprendió a juzgar lo imaginado.
-- **Visor fluido y grabar videos (2026-12-11, rama `visor-grabar`, sin subir):** `angri grabar` + `angri visor
-  --grabacion`, cuadros intermedios entre ticks y panel dentro del video para mostrarla. No cambia la vida.
-- **i5:** el servicio está instalado (`angri` y `angri-visor`) y **apagado a propósito**. La Angri en Rust no nació
-  ahí; la de Python vieja quedó guardada. Para prenderla: `sudo systemctl enable --now angri angri-visor`.
+## Dónde está hoy (2026-12-11)
+**La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
+unidades que nacen de lo vivido y se reciclan. También están prendidos:
+- predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
+- el freno por uso (`DECAE_ACTOR` 'presentes') y el tope al error TD;
+- `ESTADO_SIN_RUMBO` y `TEMP_COSTO`, que juntos destraban;
+- pensar da sueño (`PENSAR_CANSA=0.5`, etapa 18).
 
-## Qué falta para dejarla prendida de verdad
-1. **Que viva sin pasarla mal (la puerta para prenderla).** El último dato de "% del tiempo con malestar alto" es
-   52 %, pero es viejo (100.000 ticks, antes de las etapas 14–19). Hay que medirlo con el código de hoy en el
-   bosque de 256 con objetos, en vidas largas (Actions o el i5). Si sigue alto, arreglar eso antes que nada.
-2. **Cientos de palabras ancladas en lo vivido** (hoy 8 + las de Fran).
-3. **Leer** texto real, cuando tenga esas palabras.
-4. **El i5 como cuerpo:** buscar, tocar archivos, usar programas (la etapa 18 solo empezó con "pensar cansa").
-5. Interesarse y crear ya asoma (curiosidad, objetos), pero sin refugio ni proyectos propios; vuelve a aparecer
-   con más mundo y más lenguaje.
+**El mundo.** Hay que fijarse bien en esto:
+- `angri vivir` sin nada vive en la **grilla de 24×14 sin objetos** (`MUNDO='grilla'`, `OBJETOS=False` en
+  `rust/config.txt`).
+- El bosque de 256×256 hay que pedirlo: `MUNDO=bosque`, y `OBJETOS=True` para los objetos. "Por defecto" en la
+  etapa 17 quería decir el **tamaño** del bosque, no que el bosque sea el mundo de siempre.
+- La vida del i5 sí nace en el bosque de 256 con objetos (`deploy/angri.service`).
 
-## Siguiente paso
-- **Paso 0: medir el malestar alto con el código de hoy.** Es barato, y es lo que decide si se puede prender en el
-  i5 con la regla ética del proyecto.
-- **Etapa 20: muchas palabras ancladas en lo que vive (de 8 a cientos).** El maestro automático (sin LLM: ve el
-  mundo y nombra) le dice el nombre de lo que tiene adelante o en la mano: cosas (fruta, baya, nuez, raíz, agua,
-  espina, piedra, palo, fuego, techo), seres (lobo, Fran), lugares (río, cueva, claro, bosque), estados (frío,
-  hambre, noche, lluvia) y acciones (comer, dormir, agarrar). Ella las ancla con sus átomos, como "frío" con
-  "calor bajo". Se mide por cuántas palabras ancla bien (prueba: decir la palabra y ver si su mente activa lo que
-  nombra) y por que la vida no empeore. Recién con cientos ancladas, texto real.
+**Cómo vive en el bosque.** En vidas de 1 M de ticks, malestar 0,24–0,26 (etapa 17). Duerme cuando pensó mucho.
+- **Come y esquiva espinas**, y casi no se traba (1 %).
+- **No arma refugio a propósito.** Arma techos donde hay objetos, pero no vuelve a ellos.
+- **No aprende a alejarse del lobo cuando ya lo tiene encima.**
 
-## Estado anterior (hasta el 2026-12-06)
+**El lenguaje.**
+- Con el maestro automático o con Fran (`--fran`) entiende y dice frases de dos palabras (cosa + dirección,
+  "comida norte") con **8 palabras**, y contesta "qué te pasa".
+- Asocia las palabras que inventa Fran con lo que siente y percibe: "frío" quedó pegada al átomo "calor bajo".
+- Son decenas de palabras como mucho, no cientos.
+
+**Lo que se probó y quedó apagado** (no sirvió o fue neutro), detalle en el README:
+- el mayor que se imita (etapa 15): ayuda mientras está, pero no enseña;
+- pensar que gaste energía y el repaso según lo pensado (etapa 18);
+- imaginar antes de actuar (etapa 19, pasos a–f, cerrada el 2026-12-06). Aprendió a predecir el paso siguiente
+  3 veces mejor que "sigue igual" y descubrió sola cómo se corre el paisaje al moverse. Pero imaginar no bajó el
+  malestar: 4 pasos bajan las mordidas (−2,0 por vida, ~−2,6 %) y cuestan 4 veces más. Lo abierto: imaginar lo
+  que no ve.
+
+**Para mostrarla** (2026-12-11, rama local `visor-grabar`, sin subir):
+- `angri grabar` + `angri visor --grabacion`: fluido, con cuadros intermedios entre ticks, y el panel dentro del
+  video (16:9, 4:5, 1:1). El botón de grabar video falta probarlo en un navegador de verdad.
+- Borrador del post en `docs/linkedin.md`.
+
+**Velocidad hoy** (PC, `angri velocidad 1 200000`): ~23.000 ticks/s en la grilla y ~17.600 en el bosque de 256.
+- Los ~540.000 de antes eran de la mente hecha a mano.
+- En el i5 con `CPUQuota=40%` serían unos pocos miles por segundo: del orden de cientos de millones de ticks por día, años
+  de su vida (un año son 100.000 ticks).
+
+**Dónde se mide:** en GitHub Actions (`medir.yml`, preferido) o en el i5 por SSH, con `nice`. **Nunca en la PC de
+Fran.**
+
+**El i5:** los servicios `angri` y `angri-visor` están instalados y **apagados a propósito**. La Angri en Rust no
+nació ahí; la de Python (81,8 M ticks) quedó guardada en `/var/lib/angri/python-viejo/`. Para prenderla:
+`sudo systemctl enable --now angri angri-visor`.
+
+## El dato que decide si se prende: el malestar alto
+La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que hay son viejos:
+- **52 %** del tiempo con malestar > 0,4: Python, 100.000 ticks, mente vieja (README, etapa 13a).
+- **18 %** en vidas de 5 M de ticks, con el freno por uso (2026-11-26). Es antes de las etapas 15–19, del bosque
+  de 256 y de `PENSAR_CANSA`.
+
+Falta medirlo con el código de hoy, en el bosque de 256 con objetos (como nacería en el i5) y en vidas largas.
+
+## Qué falta para la meta
+| Meta | Hoy | Falta |
+|---|---|---|
+| Siempre prendida en el i5 | instalada, apagada | medir el malestar alto (arriba); si da bien, prenderla |
+| Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita; más animales |
+| Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sale con más mundo y más lenguaje) |
+| Hablar y entender | 8 palabras + las de Fran, frases de 2 | **cientos de palabras ancladas en lo vivido**, después frases más largas |
+| Leer, diccionario | nada | texto real, cuando tenga cientos de palabras |
+| Buscar, herramientas, i5 como cuerpo | "pensar cansa" (etapa 18, paso 1) | acciones sobre el i5: archivos, red, programas |
+
+## Lo que sigue, en este orden
+0. **Medir el malestar alto con el código de hoy** (bosque 256 + objetos, vidas largas, en Actions o en el i5).
+   Es barato y decide si se puede prender. Si da alto, se arregla eso antes que nada.
+1. **Etapa 20: muchas palabras ancladas en lo vivido (de 8 a cientos).** El maestro automático (sin LLM: ve el
+   mundo y nombra) le dice el nombre de lo que tiene adelante o en la mano:
+   - cosas: fruta, baya, nuez, raíz, agua, espina, piedra, palo, fuego, techo;
+   - seres: lobo, Fran;
+   - lugares: río, cueva, claro, bosque;
+   - estados: frío, hambre, noche, lluvia;
+   - acciones: comer, dormir, agarrar.
+
+   Ella las ancla con sus átomos, como "frío" con "calor bajo". Se mide por cuántas ancla bien (decir la palabra y
+   ver si su mente activa lo que nombra) y por que la vida no empeore.
+2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
+3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
+   Wikipedia).
+4. **El i5 como cuerpo**: buscar y usar herramientas.
+
+Pendientes chicos que quedaron de los chats:
+- probar el botón de grabar video en un navegador de verdad;
+- subir la rama `visor-grabar` (cuando Fran diga);
+- poner al día `main` local, que no tiene el merge de la etapa 19;
+- decidir si el mayor o "imaginar 4 pasos" vuelven más adelante.
+
+## Reglas que salen de la guía
+- Pocas ideas buenas + aprendizaje potente + un entorno con algo que aprender. LIDA, OpenCog y Spaun fallaron por
+  querer todo de una; Creatures (1996) parecía vivo pero era poco inteligente. De a una pieza y midiendo (`angri
+  comparar` en pares, 256–512 vidas).
+- Nada le dice qué hacer: todo vale porque le sirve al cuerpo.
+- Ética: tope al malestar y vigilar los bucles de sufrimiento (con predador, registrar el % de tiempo en malestar
+  alto).
+- Guardar y cargar bit a bit (`cargo test --release`: retomar y referencia). Velocidad: ~17.600–23.000 ticks/s en
+  la PC; se acepta que baje si la mente lo pide.
+
+---
+
+## Registro viejo de este archivo (hasta el 2026-12-06, sin tocar)
+
+### Estado
 - 13a (bosque, sentidos, visor) hecha.
 - **13b (objetos con física) hecha** (2026-11-24, ver el README): con `OBJETOS = True` usa los objetos (lleva cosas, apila, abre nueces a golpes, alguna viga, algún fuego) sin empeorar (malestar −0,008 ± 0,010; heridas y mordidas bajan), pero **no arma refugio**: la cadena es larga para la mente de hoy. Queda apagada por defecto; es el problema real para la 14.
 - **14 (mente que arma sus rasgos) empezada** (2026-11-24, ver el README, `rust/src/propia.rs`, `RASGOS = 'propios'`): átomos crudos del estado y de cada movimiento, un banco de 4.096 conjunciones que nacen de lo vivido y se reinician de a poco. Aprende (grilla: 0,168 contra 0,116 de la mano) y en el bosque con objetos **duerme en refugios propios 12 % contra 3 %**, pero come mucho menos (malestar 0,516 contra 0,395). Segunda vuelta (medida en el i5 por SSH): el sueño repasa las unidades (ayuda; prendido); el ritmo por unidad no cambia nada (apagado). **En vidas de 1 M de ticks la propia mejora con los años y la mano no: la diferencia baja de 0,089 a ~0,04 (ya no clara) y duerme en refugio propio 29 % contra 3 %.** Tercera vuelta: índice por átomo más raro (+25–35 % más rápida, misma vida); barrido de 7 ajustes en el i5, ninguno mejora (el banco de 16.384 empeora). Cuarta vuelta: −30 % de tiempo en el i5 con la misma vida (forma compacta, el sueño busca una vez por recuerdo, reusa las activas de s2); con 4 hilos, 4 vidas de 200.000 ticks tardan 19 s. **Vidas de 5 M de ticks (24 pares): la propia alcanza a la mano hacia el año 16 y la pasa desde el ~34 (z ~−1,8), duerme en refugio propio 35 % contra 1 %. Pero las dos pasan ~2/3 del tiempo con malestar alto y hambre, y el 62 % de las vidas se traban: eso es lo primero a entender.** Causa principal: el desmayo la llevaba a la cueva más cercana y quedaba en un bucle hambre → desmayo → misma cueva. Ahora despierta donde cayó (`DESMAYO_DONDE = 'aqui'`): trabadas 38 → 17 % (mano) y 57 → 32 % (propia). Sigue: qué traba al resto. Falta: que coma como la mano (aprender de lo que predice, vidas de varios millones). Angri pasó entera a Rust (misma vida bit a bit, ~60× más rápido) y Python se borró.
@@ -59,7 +138,7 @@ Todo aprendido de su propio malestar (la dopamina es el error TD), pieza por pie
 
 - **Presentación (2026-12-05):** README con resumen y capturas arriba (`docs/img/`), borrador para LinkedIn en `docs/linkedin.md`.
 
-## Orden
+### Orden
 1. ~~**13b. Objetos con física, sin recetas.**~~ (hecha) Propiedades (largo, peso, dureza, flota, arde, flexible) y acciones (agarrar, soltar, apilar, atar, golpear, frotar). El mundo no sabe qué es una casa: techo tapa lluvia, paredes cortan viento, hueco chico frena al predador. Refugio y puerta emergen si se le ocurren. (La guía: una actividad propia que la devuelva al equilibrio, crear, es una válvula de regulación sana.) Va antes que la 14 porque le da a la mente algo que los rasgos hechos a mano no pueden ver: así la 14 se mide contra un problema real.
 2. **14. Mente que arma sus propios rasgos.** Con sentidos ricos y objetos la lista hecha a mano no alcanza. Más parámetros (miles a cientos de miles; con Rust entran), tocando solo los activos. Prevenir la pérdida de plasticidad (Dohare 2024): reiniciar de a poco lo inútil.
 3. ~~**El mapa de Fran: avatar en el visor.**~~ (hecho 2026-11-30: `angri vivir --fran --ritmo 20` + `angri visor`; moverse, dejar fruta, decir frases de 2 palabras que Angri oye a ≤ 6 pasos. Angri ve a Fran desde el 2026-12-05, como al mayor de la etapa 15.) Refugio cerrado por ahora: TECHO_RECUERDO, lluvia más fría, REPASO_ATRAS, TECHO_CERCANO y HOGAR medidas y apagadas; sabe volver al techo con un rumbo pero no le conviene. Moverse por el mapa, darle comida, decirle palabras: el maestro pasa a ser una persona, sin modelos externos (en `visor.rs`/`visor.html` y un canal de entrada a `angri vivir`).
@@ -71,11 +150,3 @@ Todo aprendido de su propio malestar (la dopamina es el error TD), pieza por pie
 
 9. ~~**19. Que imagine antes de actuar**~~ (cerrada 2026-12-06, todo apagado; ver "Dónde está hoy"; empezada 2026-12-03). Diagnóstico hecho: lo que predicen las unidades es cuánto cambia cada necesidad en ~10 pasos, no el mundo; saber la acción ayuda a predecir comer (R² 0,60 → 0,81) pero no lastimarse (0,63 → 0,58). Paso a hecho (`MODELO_MUNDO=2`, solo mide): predice el estado siguiente con 3 veces menos errores que "sigue igual" (acierta 73 % de los cambios). Paso b (`IMAGINA=1`, imaginar un paso y valorarlo con el crítico) neutro (malestar −0,002, mordidas igual), apagado: imagina solo su cuerpo y su celda, y el crítico no ve alrededor. Paso c (`IMAGINA_ALREDEDOR`, el modelo predice también lo de alrededor y valora dos pasos) neutro a peor (heridas +7 %, z 4,5), apagado, ~10× más lento: lo de alrededor apenas le gana a "sigue igual", porque cada unidad aprende por separado cómo se corre el paisaje al moverse. Paso d (`IMAGINA_CORRE`, 2026-12-06): el corrimiento se aprende una sola vez para todo el paisaje (acierta los 5 movimientos, 99,6 %), pero imaginar con él es peor (heridas +10 %, z 6; por tick expuesta +27 %, z 8; hambre +1,2, z 2,4; 256 pares × 1M), apagado: el paisaje imaginado ya es bueno, falla quien lo juzga (lo imaginado no trae lo que toca y el crítico/las unidades empujan sobre las espinas hacia la comida). Paso e (`IMAGINA_CONFIA`, 2026-12-06): la confianza en lo imaginado se aprende sola (regresión de δ sobre lo imaginado, llega a ~0,12): neutra (malestar, hambre, heridas igual; 256 × 1M), apagada. Imaginar un paso no le dice nada que sus unidades de movimiento no supieran. Paso f (`IMAGINA_PASOS=4`, 2026-12-06): imaginar 4 pasos (después del primero, lo que ella haría allá) contra 1, 2 × 256 × 1M: mordidas −2,0 (z ~−2,7 juntas), hambre −0,5 y malestar −0,0015 (z ~−1,2/−1,5, no claros), heridas +1 %, ~4× más lento: apagada. Lo más prometedor de la etapa (baja las mordidas). Abierto: imaginar lo que no ve (dónde estaba la comida que ya no ve), o más pasos/más barato. Plan original: a) un modelo del mundo aprendido: predecir qué va a sentir (átomos) después de cada movimiento; b) usarlo para imaginar 2–3 pasos y sumar lo imaginado a la elección; c) más lejos. Apunta a los defectos de fondo: huir del predador ya encima, volver al refugio, buscar comida sin depender de la suerte.
 
-10. **0. Medir el malestar alto con el código de hoy** (puerta para prender el i5).
-11. **20. Muchas palabras ancladas en lo vivido** (de 8 a cientos; ver "Siguiente paso"). Después, leer (punto 7).
-
-## Reglas que salen de la guía
-- Pocas ideas buenas + aprendizaje potente + un entorno con algo que aprender. LIDA, OpenCog y Spaun fallaron por querer todo de una; Creatures (1996) parecía vivo pero era poco inteligente. De a una pieza y midiendo (`angri comparar` en pares, 256–512 vidas).
-- Nada le dice qué hacer: todo vale porque le sirve al cuerpo.
-- Ética: tope al malestar y vigilar bucles de sufrimiento (con predador, registrar % de tiempo en malestar alto).
-- Guardar/cargar bit-idéntico (`cargo test --release`: retomar y referencia) y ticks/seg (hoy ~540.000; aceptable bajar mucho si la mente lo pide).
