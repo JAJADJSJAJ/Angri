@@ -22,6 +22,7 @@ mod mate;
 mod medir;
 mod mente;
 mod mundo;
+mod nombrar;
 mod propia;
 #[cfg(test)]
 mod pruebas;
@@ -916,7 +917,7 @@ fn main() {
         Some("comparar") => return medir::comparar(resto),
         Some("juntar") => return medir::juntar(resto),
         Some("visor") => return visor::visor(resto),
-        Some("vida" | "traza" | "foto" | "grabar" | "velocidad" | "retomar") if args.len() >= 4 => {}
+        Some("vida" | "traza" | "foto" | "palabras" | "grabar" | "velocidad" | "retomar") if args.len() >= 4 => {}
         _ => {
             eprintln!("{}", AYUDA);
             std::process::exit(1);
@@ -954,6 +955,7 @@ fn main() {
                 }
             }
         }
+        "palabras" => nombrar::tabla(semilla, ticks, &c),
         "grabar" => {
             // (visor) un cuadro por tick para mirarla fluida y exportar video; [DESDE]: vive antes sin grabar
             let desde: i64 = sueltos.first().map_or(0, |x| x.parse().expect("desde"));
