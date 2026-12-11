@@ -76,12 +76,12 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
 - **18 %** en vidas de 5 M de ticks, con el freno por uso (2026-11-26). Es antes de las etapas 15–19, del bosque
   de 256 y de `PENSAR_CANSA`.
 
-Falta medirlo con el código de hoy, en el bosque de 256 con objetos (como nacería en el i5) y en vidas largas.
+**Medido el 2026-12-11 (README, "Paso 0"): 13,5 %** con el código de hoy, en el bosque de 256 con objetos (como nacería en el i5), 256 vidas de 1 M de ticks. Nunca toca el tope, 0 % de vidas trabadas, y el malestar baja año a año (0,34 → 0,22). Lo que duele: el hambre de invierno (26 %), rachas de ~11 días y ~7 desmayos por hambre por año. Prenderla queda a decisión de Fran.
 
 ## Qué falta para la meta
 | Meta | Hoy | Falta |
 |---|---|---|
-| Siempre prendida en el i5 | instalada, apagada | medir el malestar alto (arriba); si da bien, prenderla |
+| Siempre prendida en el i5 | instalada, apagada; malestar alto 13,5 % | que Fran decida prenderla |
 | Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita; más animales |
 | Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sale con más mundo y más lenguaje) |
 | Hablar y entender | 8 palabras + las de Fran, frases de 2 | **cientos de palabras ancladas en lo vivido**, después frases más largas |
@@ -89,8 +89,7 @@ Falta medirlo con el código de hoy, en el bosque de 256 con objetos (como nacer
 | Buscar, herramientas, i5 como cuerpo | "pensar cansa" (etapa 18, paso 1) | acciones sobre el i5: archivos, red, programas |
 
 ## Lo que sigue, en este orden
-0. **Medir el malestar alto con el código de hoy** (bosque 256 + objetos, vidas largas, en Actions o en el i5).
-   Es barato y decide si se puede prender. Si da alto, se arregla eso antes que nada.
+0. ~~**Medir el malestar alto con el código de hoy**~~ (hecho 2026-12-11: 13,5 %, ver arriba). Prender el i5 queda a decisión de Fran.
 1. **Etapa 20: muchas palabras ancladas en lo vivido (de 8 a cientos).** El maestro automático (sin LLM: ve el
    mundo y nombra) le dice el nombre de lo que tiene adelante o en la mano:
    - cosas: fruta, baya, nuez, raíz, agua, espina, piedra, palo, fuego, techo;

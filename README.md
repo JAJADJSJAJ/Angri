@@ -3195,3 +3195,35 @@ target/release/angri visor --grabacion vida.jsonl                           # ht
   está hasta el final, con un reloj fijo de 60 cuadros por segundo.
 
 El visor en vivo (`angri vivir` + `angri visor`) usa el mismo dibujo, y la parte de Fran sigue igual.
+
+## Paso 0: el malestar alto con el código de hoy (2026-12-11)
+
+¿Se puede dejar viviendo en el i5 sin que la pase mal? El 52 % del README era de la época de Python. Lo medí de
+nuevo en GitHub Actions (corrida 48850814481): 256 pares de 1 M de ticks (10 años de su vida), con el código de hoy.
+
+| | A: como nacería en el i5 (bosque 256 + objetos) | B: bosque 256 sin objetos |
+|---|---|---|
+| % del tiempo con malestar alto (> 0,4) | **13,5 %** | 11,9 % |
+| malestar promedio / último 20 % | 0,251 / 0,223 | 0,243 / 0,213 |
+| % del tiempo en el tope (0,85) | 0 % | 0 % |
+| racha más larga de malestar alto (promedio) | ~10.900 ticks (~11 días) | ~7.700 |
+| % hambre / % sed / % frío | 16,3 / 12,4 / 23,5 | 14,0 / 11,9 / 24,3 |
+| desmayos en 10 años | 69 | 59 |
+| vidas trabadas | 0 % | 0 % |
+| malestar por año (1 → 10) | 0,344 → 0,221 | 0,342 → 0,212 |
+
+**Qué dice:**
+- Pasa mal ~1 de cada 7–8 horas, contra la mitad del tiempo que daba la mente vieja.
+- Nunca llega al tope.
+- No hay vidas trabadas, así que no hay bucles de sufrimiento.
+- El malestar **baja año a año**: aprende.
+
+**Lo que todavía duele:**
+- **El invierno**: 26 % del tiempo con hambre.
+- **Las rachas largas**: en promedio la peor dura ~11 días.
+- **Los desmayos por hambre**: ~7 por año.
+
+Con objetos le va un poco peor que sin ellos (+1,7 puntos de malestar alto, z 4,1): los usa, pero todavía no le
+rinden.
+
+**Para decidir:** el dato ya no es un freno como el 52 %. Prenderla en el i5 queda a decisión de Fran.
