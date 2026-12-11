@@ -1,0 +1,87 @@
+# (etapa 20) Mide el nombrador en muchas vidas: `angri palabras SEMILLA TICKS` en el bosque con objetos,
+# 64 vidas en 16 runners, y junta el AUC de cada palabra (media y en cuántas vidas quedó anclada).
+# Se dispara al subir este archivo a la rama etapa20-palabras (un workflow nuevo no se puede lanzar a mano
+# hasta que está en main), o a mano después.
+name: palabras
+
+on:
+  push:
+    branches: [etapa20-palabras]
+    paths: [.github/workflows/palabras.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TICKS: "1000000"
+  AJUSTES: "MUNDO=bosque OBJETOS=True"
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        working-directory: rust
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: angri
+          path: rust/target/release/angri
+          retention-days: 1
+
+  vidas:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        p: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: angri
+          path: bin
+      - name: 4 vidas
+        working-directory: rust
+        run: |
+          chmod +x ../bin/angri
+          for k in 0 1 2 3; do
+            s=$(( ${{ matrix.p }} * 4 + k ))
+            ( ../bin/angri palabras $s $TICKS $AJUSTES > ../vida-$s.txt ) &
+          done
+          wait
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vidas-${{ matrix.p }}
+          path: vida-*.txt
+          retention-days: 30
+
+  juntar:
+    needs: vidas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vidas-*
+          path: vidas
+          merge-multiple: true
+      - name: Juntar
+        run: |
+          awk 'FNR>1 && $1!="ancladas" { n[$1]++; d[$1]+=$2; if ($3!="-") { m[$1]++; s[$1]+=$3; if ($3>=0.8) a[$1]++ } if (!($1 in o)) { o[$1]=++k; w[k]=$1 } }
+               END { printf "%-10s %9s %8s %9s %8s\n", "palabra", "dichas/v", "medible", "AUC media", "anclada";
+                     for (i=1;i<=k;i++) { p=w[i]; printf "%-10s %9.0f %5d/%-2d %9s %5d/%-2d\n", p, d[p]/n[p], m[p], n[p], (m[p]? sprintf("%.3f", s[p]/m[p]) : "-"), a[p], m[p] } }' vidas/vida-*.txt > tabla.txt
+          grep -h ancladas vidas/vida-*.txt | awk '{ an+=$5; me+=$7; n++ } END { printf "por vida: %.1f ancladas de %.1f medibles (%d vidas)\n", an/n, me/n, n }' >> tabla.txt
+          cat tabla.txt
+          { echo '```'; cat tabla.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tabla
+          path: |
+            tabla.txt
+            vidas/
+          retention-days: 90
