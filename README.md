@@ -3020,6 +3020,27 @@ nada: **apagada**. Con poca confianza lo imaginado casi no pesa; lo que imagina 
 sus unidades de movimiento no supieran ya. Para que imaginar sirva tendría que mirar más lejos (varios pasos) o
 imaginar lo que no ve.
 
+### Etapa 19, paso f: imaginar varios pasos seguidos (2026-12-06, apagado)
+
+`IMAGINA_PASOS = n` (con `IMAGINA_CORRE` y `IMAGINA_CONFIA=0.01`): para cada movimiento imagina n pasos; después del
+primero, el que ella haría allá (lo que más le tiran sus unidades de movimiento imaginadas), corriendo el paisaje
+cada vez. Suma lo que vale cada lugar imaginado, descontado con la serotonina, y al final lo mejor que predicen
+allá. Con n = 1 da la misma vida que el paso e. 4 pasos contra 1, 256 pares × 1M, dos tandas (Actions, corridas
+47685592291 y 47690962261, semillas 0 y 100000):
+
+| | tanda 1 | tanda 2 | juntas (512) |
+|---|---|---|---|
+| malestar | −0,002 (z −1,1) | −0,001 (z −0,6) | −0,0015 (z ~−1,2) |
+| hambre | −0,6 (z −1,2) | −0,4 (z −0,9) | −0,5 (z ~−1,5) |
+| mordidas | −1,4 (z −1,2) | −2,7 (z −2,6) | −2,0 (z ~−2,7) |
+| heridas | +0,5 (z 0,3) | +2,0 (z 1,0) | +1,2 (z ~0,9) |
+| confianza en lo imaginado | 0,14 → 0,10 | 0,15 → 0,10 | |
+
+Primera vez en la etapa que imaginar va al lado bueno en casi todo, y **las mordidas bajan de verdad (~−2,6 %)**:
+pensar varios pasos le sirve justo con el predador, el defecto que la etapa buscaba. Pero el malestar y el hambre
+no mejoran claro, y cuesta ~4 veces más por tick: **apagada** por la regla. Curioso: con 4 pasos le cree menos a
+lo imaginado (0,10 contra 0,14) y le va algo mejor.
+
 ## Leer lo que piensa (2026-12-04)
 
 El visor tiene un panel nuevo, **Lo que piensa**, armado solo con sus números (`angri vivir` agrega a la foto un

@@ -297,6 +297,8 @@ IMAGINA_CORRE = False         # (etapa 19 paso d) con IMAGINA: aprende una sola 
                               # cada movimiento (25 corrimientos), imagina lo que va a ver y lo valora como IMAGINA_ALREDEDOR
 IMAGINA_CONFIA = 0            # (etapa 19 paso e) con IMAGINA_CORRE: cuánto le cree a lo imaginado lo aprende sola (empieza en 0):
                               # regresión de la sorpresa del paso (δ) sobre lo imaginado de ese paso; este es el ritmo. 0 = le cree todo
+IMAGINA_PASOS = 1             # (etapa 19 paso f) con IMAGINA_CORRE: cuántos pasos seguidos imagina (después del primero,
+                              # lo que ella haría allá). 1 = un paso, como el paso d
 PENSAR_REF = 360              # activas por tick "de referencia" (el promedio despierta), para que la suba media no cambie
 UMBRAL_DESPERTAR = 0.08
 CORTISOL_SUBE = 0.02
