@@ -92,7 +92,7 @@ impl Angri {
             oido: Oido::new(c), mundo, x, y, despierto: true, edad: 0, suenos: 0, desmayos: 0,
             causas: [0; 4], malestar, evento: Evento::Nace,
             lleva: None, mira: 1, hechos: [0; 10],
-            nombra: if c.nombra { let mut n = crate::nombrar::Nombrador::new(4); n.pide = c.pide_palabra; n.modo_meta = c.nombra_meta; n.aparte = c.meta_aparte; Some(n) } else { None },
+            nombra: if c.nombra { let mut n = crate::nombrar::Nombrador::new(4); n.pide = c.pide_palabra; n.modo_meta = c.nombra_meta; n.aparte = c.meta_aparte; n.lugar = c.meta_lugar; Some(n) } else { None },
         }
     }
 
@@ -206,7 +206,7 @@ impl Angri {
                 }
                 None => {
                     let palabras = if c.frase { self.oido.palabras() } else { vec![] };
-                    let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar)) } else { None };
+                    let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar, (self.x, self.y))) } else { None };
                     self.mente.elegir(&sentida, &self.cuerpo.v, necesidad, (self.x, self.y),
                                       self.quimica.noradrenalina, self.malestar, &palabras, dicha,
                                       meta.as_deref(),
@@ -341,7 +341,7 @@ impl Angri {
             };
             let tacto = self.tacto(c);
             let clima = self.clima(c);
-            let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar)) } else { None };
+            let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar, (self.x, self.y))) } else { None };
             self.mente.aprender(recompensa, &sentida, &self.cuerpo.v, foco, (self.x, self.y), tacto.as_ref(),
                                 clima, self.cuerpo.n, fin.is_some(), choco, meta.as_deref(), c);
             if let Some(t) = &mut self.talamo {

@@ -126,6 +126,11 @@ pub struct Nombrador {
     pub modo_meta: bool,
     /// (META_APARTE) la meta entra por su propio casillero (34) y se mantiene la señal de un tick (42)
     pub aparte: bool,
+    /// (META_LUGAR) la palabra lleva a un lugar recordado: dónde estuvo al lado de cada cosa (los últimos 8) y
+    /// el destino de la palabra que tiene en la cabeza
+    pub lugar: bool,
+    recuerdos: Vec<Vec<(i64, i64)>>,
+    destino: (i64, i64),
     pub meta: Option<(usize, i64)>,
     azar_w: Vec<f64>,
     pub llegadas: i64,
@@ -153,7 +158,7 @@ impl Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
-            modo_meta: false, aparte: false, meta: None, azar_w: vec![], llegadas: 0, metas: 0 }
+            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0 }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -161,6 +166,7 @@ impl Nombrador {
     pub fn paso(&mut self, a: &Angri, c: &Config, ticks: i64) {
         if let Some((k, t)) = self.meta {
             let llego = donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs() <= 1);
+            let llego = llego || (self.lugar && (self.destino.0 - a.x).abs() + (self.destino.1 - a.y).abs() <= 1);
             self.llegadas += llego as i64;
             self.meta = if llego || t <= 1 { None } else { Some((k, t - 1)) };
         }
@@ -193,6 +199,19 @@ impl Nombrador {
             }
         }
         if toca {
+            if self.lugar {
+                // (META_LUGAR) dónde estuvo al lado de cada cosa: ahí oyó su nombre
+                for k in 0..8 {
+                    if donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs() <= 1) {
+                        let r = &mut self.recuerdos[k];
+                        r.retain(|&p| p != (a.x, a.y));
+                        r.push((a.x, a.y));
+                        if r.len() > 8 {
+                            r.remove(0);
+                        }
+                    }
+                }
+            }
             let verdad: Vec<usize> = (0..N).filter(|&i| v[i]).collect();
             if !verdad.is_empty() {
                 let i = verdad[((a.edad / self.cada) as usize).wrapping_mul(2654435761) % verdad.len()];
@@ -208,6 +227,21 @@ impl Nombrador {
                         self.meta = Some((k, c.meta_ticks));
                         self.metas += 1;
                         let mut h = (a.edad as u64).wrapping_mul(0x9E3779B97F4A7C15) | 1;
+                        if self.lugar {
+                            // el destino: el lugar recordado más cercano donde estuvo al lado de eso (en el control, uno al azar)
+                            let (x, y) = (a.x, a.y);
+                            let r = &self.recuerdos[k];
+                            self.destino = if c.nombra_azar || r.is_empty() {
+                                let g = h.wrapping_mul(0xBF58476D1CE4E5B9);
+                                (x + (g % 31) as i64 - 15, y + ((g >> 20) % 31) as i64 - 15)
+                            } else {
+                                *r.iter().min_by_key(|p| (p.0 - x).abs() + (p.1 - y).abs()).unwrap()
+                            };
+                            if !c.nombra_azar && r.is_empty() {
+                                self.meta = None; // no recuerda dónde hay: la palabra no la lleva a ningún lado
+                                self.metas -= 1;
+                            }
+                        }
                         self.azar_w = (0..=crate::propia::N_MOVER).map(|_| {
                             h ^= h << 13; h ^= h >> 7; h ^= h << 17;
                             (h >> 11) as f64 / (1u64 << 53) as f64 - 0.5
@@ -448,6 +482,10 @@ impl crate::guardar::Pieza for Nombrador {
         if self.modo_meta {
             e.campo("meta");
             ((self.meta, self.aparte), (self.azar_w.clone(), (self.llegadas, self.metas))).guardar(e);
+            if self.lugar {
+                e.campo("lugar");
+                (self.recuerdos.clone(), self.destino).guardar(e);
+            }
         }
         if self.pide {
             e.campo("pide");
@@ -464,6 +502,10 @@ impl crate::guardar::Pieza for Nombrador {
         if l.campo_opcional("meta") {
             n.modo_meta = true;
             ((n.meta, n.aparte), (n.azar_w, (n.llegadas, n.metas))) = crate::guardar::Pieza::cargar(l);
+            if l.campo_opcional("lugar") {
+                n.lugar = true;
+                (n.recuerdos, n.destino) = crate::guardar::Pieza::cargar(l);
+            }
         }
         if l.campo_opcional("pide") {
             n.pide = true;
@@ -521,7 +563,15 @@ impl Nombrador {
 
 impl Nombrador {
     /// (etapa 23) los pesos de la palabra que tiene en la cabeza (o al azar, en el control)
-    pub fn meta_pesos(&self, azar: bool) -> Option<Vec<f64>> {
+    pub fn meta_pesos(&self, azar: bool, pos: (i64, i64)) -> Option<Vec<f64>> {
+        if self.lugar {
+            // (META_LUGAR) para dónde queda el destino desde acá: [dirección, casillero]
+            return self.meta.map(|_| {
+                let (dx, dy) = (self.destino.0 - pos.0, self.destino.1 - pos.1);
+                let d = if dx.abs() >= dy.abs() { if dx > 0 { 3 } else { 2 } } else if dy > 0 { 1 } else { 0 };
+                vec![d as f64, if self.aparte { 34.0 } else { 42.0 }]
+            });
+        }
         self.meta.map(|(k, _)| {
             let mut w = if azar { self.azar_w.clone() } else { self.dir[k].clone() };
             w.push(if self.aparte { 34.0 } else { 42.0 }); // por qué casillero entra

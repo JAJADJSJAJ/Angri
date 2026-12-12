@@ -1558,6 +1558,14 @@ pub fn con_meta(s: &mut Sentir, w: &[f64]) {
     let puntaje = |r: &Vec<u16>| -> f64 {
         crate::mente::psum(r.iter().map(|&j| j as usize - N_ESTADO).filter(|&k| k < N_MOVER && k != 42 && k != 34).map(|k| w[k])) + w[N_MOVER]
     };
+    if w.len() == 2 {
+        // (META_LUGAR) ya viene la dirección al destino recordado
+        let d = w[0] as usize;
+        s.mover[d].push((N_ESTADO + w[1] as usize) as u16);
+        s.mover[d].sort_unstable();
+        s.mover[d].dedup();
+        return;
+    }
     let casillero = w.get(N_MOVER + 1).map_or(42, |&x| x as usize);
     let d = (0..4).fold(0, |m, d| if puntaje(&s.mover[d]) > puntaje(&s.mover[m]) { d } else { m });
     s.mover[d].push((N_ESTADO + casillero) as u16);
