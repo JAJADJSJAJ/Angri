@@ -57,6 +57,7 @@ pub struct Config {
     pub aprende_escucha: f64, pub temperatura_escucha: f64, pub umbral_escucha: f64,
     pub escucha_oido: bool, pub escucha_alivio: bool, pub ventana_alivio: i64, pub umbral_alivio: f64,
     // objetos con fÃ­sica (etapa 13b)
+    pub nombra: bool,
     pub objetos: bool, pub objetos_iniciales: i64, pub objetos_maximo: i64, pub prob_objeto: f64,
     pub fuerza: f64, pub calor_fuego: f64, pub corta_viento: f64, pub prob_prender: f64, pub fuego_ticks: i64,
     // mente que arma sus rasgos (etapa 14)
@@ -288,6 +289,7 @@ impl Config {
             umbral_escucha: c.f("UMBRAL_ESCUCHA"), escucha_oido: c.b("ESCUCHA_OIDO"),
             escucha_alivio: c.b("ESCUCHA_ALIVIO"), ventana_alivio: c.i("VENTANA_ALIVIO"),
             umbral_alivio: c.f("UMBRAL_ALIVIO"),
+            nombra: c.0.contains_key("NOMBRA") && c.b("NOMBRA") && c.txt("MUNDO") == "bosque", // opcional: las configs de prueba no la tienen
             objetos: c.b("OBJETOS") && c.txt("MUNDO") == "bosque", objetos_iniciales: c.i("OBJETOS_INICIALES"),
             objetos_maximo: c.i("OBJETOS_MAXIMO"), prob_objeto: c.f("PROB_OBJETO"), fuerza: c.f("FUERZA"),
             calor_fuego: c.f("CALOR_FUEGO"), corta_viento: c.f("CORTA_VIENTO"),

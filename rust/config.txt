@@ -67,6 +67,7 @@ MALESTAR_ALTO = 0.4           # para medir el % del tiempo en malestar alto (ét
 # una celda necesita otro apoyo en la punta o se cae. Las paredes al lado cortan el viento.
 # Frotar dos cosas que arden puede prender fuego: calienta y espanta al predador; quema al pisarlo.
 OBJETOS = False               # apagado: la vida de siempre, bit a bit
+NOMBRA = False                # (etapa 20) un nombrador le nombra y le señala lo que hay cerca; lo que entiende va a su mente como dirección dicha (solo bosque)
 OBJETOS_INICIALES = 90
 OBJETOS_MAXIMO = 160
 PROB_OBJETO = 0.01            # por tick: cae una rama, rueda una piedra (si hay lugar)

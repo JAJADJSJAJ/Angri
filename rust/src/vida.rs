@@ -57,6 +57,8 @@ pub struct Angri {
     pub lleva: Option<Objeto>,
     pub mira: usize, // hacia dónde se movió la última vez (0..4 de MOVIMIENTOS)
     pub hechos: [i64; 10],
+    // (etapa 20, NOMBRA) el nombrador: le nombra y le señala lo que hay cerca
+    pub nombra: Option<crate::nombrar::Nombrador>,
 }
 
 impl Angri {
@@ -90,6 +92,7 @@ impl Angri {
             oido: Oido::new(c), mundo, x, y, despierto: true, edad: 0, suenos: 0, desmayos: 0,
             causas: [0; 4], malestar, evento: Evento::Nace,
             lleva: None, mira: 1, hechos: [0; 10],
+            nombra: if c.nombra { Some(crate::nombrar::Nombrador::new(4)) } else { None },
         }
     }
 
@@ -181,6 +184,11 @@ impl Angri {
                 h.decidir(necesidad, &vista, self.edad, &self.cuerpo.v, c);
             }
             let dicha = if c.lexico { self.oido.direccion_dicha(c) } else { 4 };
+            // (etapa 20, NOMBRA) si nadie le dijo otra cosa: hacia dónde la lleva la última palabra que le señalaron
+            let dicha = match (&mut self.nombra, self.mente.propia.as_ref()) {
+                (Some(n), Some(p)) if dicha == 4 => n.usar(p.ahora()),
+                _ => dicha,
+            };
             let tacto = self.tacto(c);
             let clima = self.clima(c);
             let accion = match &mut self.vieja {
@@ -363,6 +371,10 @@ impl Angri {
         self.quimica.actualizar(self.despierto, malestar, self.cuerpo.v[ESTRES], sorpresa, piensa, c);
         self.regular_sueno(c);
         self.edad += 1;
+        if let Some(mut n) = self.nombra.take() {
+            n.paso(self, c, 0);
+            self.nombra = Some(n);
+        }
     }
 
     fn interactuar(&mut self, aqui: u8) {
@@ -606,9 +618,31 @@ impl Angri {
     }
 }
 
-crate::pieza!(Angri { cuerpo, quimica, mente, vieja, corteza, hipocampo, talamo, maestro, habla, oido,
-                     mundo, x, y, despierto, edad, suenos, desmayos, causas, malestar, evento,
-                     lleva, mira, hechos });
+macro_rules! campos_angri {
+    ($m:ident) => { $m!(cuerpo, quimica, mente, vieja, corteza, hipocampo, talamo, maestro, habla, oido,
+                       mundo, x, y, despierto, edad, suenos, desmayos, causas, malestar, evento,
+                       lleva, mira, hechos) };
+}
+
+// los campos de siempre, y al final `nombra` solo si existe (así las vidas sin nombrador se guardan igual que antes)
+impl crate::guardar::Pieza for Angri {
+    fn guardar(&self, e: &mut crate::guardar::Escritor) {
+        macro_rules! g { ($($f:ident),*) => { $( e.campo(stringify!($f)); crate::guardar::Pieza::guardar(&self.$f, e); )* } }
+        campos_angri!(g);
+        if let Some(n) = &self.nombra {
+            e.campo("nombra");
+            n.guardar(e);
+        }
+    }
+    fn cargar(l: &mut crate::guardar::Lector) -> Self {
+        macro_rules! c { ($($f:ident),*) => { Angri { $( $f: { l.campo(stringify!($f)); crate::guardar::Pieza::cargar(l) }, )* nombra: None } } }
+        let mut a = campos_angri!(c);
+        if l.campo_opcional("nombra") {
+            a.nombra = Some(crate::guardar::Pieza::cargar(l));
+        }
+        a
+    }
+}
 
 impl crate::guardar::Pieza for Evento {
     fn guardar(&self, e: &mut crate::guardar::Escritor) {
