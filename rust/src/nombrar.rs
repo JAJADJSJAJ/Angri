@@ -101,6 +101,9 @@ pub struct Nombrador {
     cada: i64,
     /// momentos guardados: lo que asocia cada palabra y qué palabras eran verdad (un bit por palabra)
     muestras: Vec<(Vec<f64>, u32)>,
+    /// (paso b) por palabra con lugar: veces que se probó, veces que la dirección que más asocia acercaba, y
+    /// la suma de lo que daría el azar (fracción de direcciones que acercan)
+    pub comp: [(u32, u32, f64); 8],
     pub dichas: [i64; N],
 }
 
@@ -119,7 +122,7 @@ pub fn rivales(i: usize) -> u32 {
 impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
-        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N] }
+        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8] }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -139,6 +142,7 @@ impl Nombrador {
         if mide {
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
             let mask = (0..N).fold(0u32, |m, i| if v[i] { m | 1 << i } else { m });
+            self.comprender(a);
             let k = (a.edad / paso_m) as usize;
             if self.muestras.len() < MUESTRAS {
                 self.muestras.push((s, mask));
@@ -211,6 +215,12 @@ pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     }
     let (an, me) = n.ancladas();
     println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
+    for (k, &i) in CON_LUGAR.iter().enumerate() {
+        let (n_, ok, az) = n.comp[k];
+        if n_ > 0 {
+            println!("entiende {:<8} {:>5} {:.3} {:.3}", PALABRAS[i], n_, ok as f64 / n_ as f64, az / n_ as f64);
+        }
+    }
 }
 
 
@@ -221,4 +231,73 @@ fn rasgo(k: usize) -> String {
         return NEC[k].to_string();
     }
     format!("átomo {}", k - 7)
+}
+
+/// (paso b) palabras que nombran algo que está en un lugar: para la prueba de comprensión
+pub const CON_LUGAR: [usize; 8] = [0, 1, 2, 3, 4, 6, 7, 12];
+
+/// dónde está lo que nombra la palabra i, cerca (Manhattan ≤ 8): las posiciones, para ver si una dirección acerca
+fn donde(a: &Angri, i: usize) -> Vec<(i64, i64)> {
+    let b = match &a.mundo {
+        Mundo::B(b) => b,
+        Mundo::G(_) => return vec![],
+    };
+    let (x, y) = (a.x, a.y);
+    let cerca = |p: &(i64, i64)| (p.0 - x).abs() + (p.1 - y).abs() <= 8;
+    match i {
+        0..=3 => b.comida.iter().filter(|c| c.1 as usize == i).map(|c| c.0).filter(cerca).collect(),
+        12 => std::iter::once(b.predador).chain(b.otros.iter().map(|o| o.0)).filter(cerca).collect(),
+        _ => {
+            let (w, h) = a.mundo.ancho_alto();
+            let mut o = vec![];
+            for cy in (y - 8).max(0)..=(y + 8).min(h - 1) {
+                for cx in (x - 8).max(0)..=(x + 8).min(w - 1) {
+                    let g = a.mundo.en(cx, cy);
+                    let es = match i {
+                        4 => g == AGUA,
+                        6 => g == PELIGRO && b.zona_en(cx, cy) != b'r',
+                        7 => g == ROCA,
+                        _ => false,
+                    };
+                    if es && cerca(&(cx, cy)) {
+                        o.push((cx, cy));
+                    }
+                }
+            }
+            o
+        }
+    }
+}
+
+impl Nombrador {
+    /// (paso b) ¿entiende? Para cada palabra con lugar, si lo que nombra está cerca pero no al lado: hacia qué
+    /// dirección la lleva la palabra (la que, por lo que percibiría yendo ahí, más se parece a la palabra) y si
+    /// esa dirección la acerca. Solo mira.
+    fn comprender(&mut self, a: &Angri) {
+        let s = match a.mente.propia.as_ref() {
+            Some(p) => p.ahora(),
+            None => return,
+        };
+        for (k, &i) in CON_LUGAR.iter().enumerate() {
+            let t = donde(a, i);
+            let dist = |x: i64, y: i64| t.iter().map(|p| (p.0 - x).abs() + (p.1 - y).abs()).min().unwrap_or(i64::MAX);
+            let d0 = dist(a.x, a.y);
+            if t.is_empty() || d0 < 2 {
+                continue;
+            }
+            let w = &self.voc.assoc[i];
+            let puntaje = |d: usize| crate::mente::psum(s.mover[d].iter().map(|&j| w[7 + j as usize]));
+            let acerca: Vec<bool> = (0..4).map(|d| {
+                let (dx, dy) = crate::mente::MOVIMIENTOS[d];
+                dist(a.x + dx, a.y + dy) < d0
+            }).collect();
+            let elegida = (0..4).fold(0, |m, d| if puntaje(d) > puntaje(m) { d } else { m });
+            let e = &mut self.comp[k];
+            e.0 += 1;
+            if acerca[elegida] {
+                e.1 += 1;
+            }
+            e.2 += acerca.iter().filter(|&&v| v).count() as f64 / 4.0;
+        }
+    }
 }

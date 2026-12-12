@@ -1,4 +1,4 @@
-# (etapa 20, con la prueba de a pares) Mide el nombrador en muchas vidas: `angri palabras SEMILLA TICKS` en el bosque con objetos,
+# (etapa 20, con pares y comprensión) Mide el nombrador en muchas vidas: `angri palabras SEMILLA TICKS` en el bosque con objetos,
 # 64 vidas en 16 runners, y junta el AUC de cada palabra (media y en cuántas vidas quedó anclada).
 # Se dispara al subir este archivo a la rama etapa20-palabras (un workflow nuevo no se puede lanzar a mano
 # hasta que está en main), o a mano después.
@@ -72,10 +72,11 @@ jobs:
           merge-multiple: true
       - name: Juntar
         run: |
-          awk 'FNR>1 && $1!="ancladas" { n[$1]++; d[$1]+=$2; if ($3!="-") { m[$1]++; s[$1]+=$3; if ($3>=0.8) a[$1]++ } if ($4!="-") { pm[$1]++; ps[$1]+=$4; if ($4>=0.8) pa[$1]++ } if (!($1 in o)) { o[$1]=++k; w[k]=$1 } }
+          awk 'FNR>1 && $1!="ancladas" && $1!="entiende" { n[$1]++; d[$1]+=$2; if ($3!="-") { m[$1]++; s[$1]+=$3; if ($3>=0.8) a[$1]++ } if ($4!="-") { pm[$1]++; ps[$1]+=$4; if ($4>=0.8) pa[$1]++ } if (!($1 in o)) { o[$1]=++k; w[k]=$1 } }
                END { printf "%-10s %9s %8s %9s %8s %7s %8s\n", "palabra", "dichas/v", "medible", "AUC media", "anclada", "pares", "par>=.8";
                      for (i=1;i<=k;i++) { p=w[i]; printf "%-10s %9.0f %5d/%-2d %9s %5d/%-2d %7s %5d/%-2d\n", p, d[p]/n[p], m[p], n[p], (m[p]? sprintf("%.3f", s[p]/m[p]) : "-"), a[p], m[p], (pm[p]? sprintf("%.3f", ps[p]/pm[p]) : "-"), pa[p], pm[p] } }' vidas/vida-*.txt > tabla.txt
           grep -h ancladas vidas/vida-*.txt | awk '{ an+=$5; me+=$7; n++ } END { printf "por vida: %.1f ancladas de %.1f medibles (%d vidas)\n", an/n, me/n, n }' >> tabla.txt
+          grep -h "^entiende" vidas/vida-*.txt | awk '{ n[$2]+=$3; ok[$2]+=$3*$4; az[$2]+=$3*$5; if ($4>$5) g[$2]++; v[$2]++ } END { print ""; print "entiende: casos, acierto, azar, vidas sobre el azar"; for (p in n) printf "%-8s %7d %.3f %.3f %d/%d\n", p, n[p], ok[p]/n[p], az[p]/n[p], g[p], v[p] }' >> tabla.txt
           cat tabla.txt
           { echo '```'; cat tabla.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
