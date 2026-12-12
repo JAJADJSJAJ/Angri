@@ -3396,3 +3396,13 @@ entre valores chicos. Agua sí la pide mucho, y es lo que más atienden (~6.500)
 usa el *contenido* de `dicha`, solo que llegó algo. Antes de seguir con palabras para orientarse hay que mirar
 eso: cómo entra `dicha` a la mente propia y si alguna vez la empuja a moverse para ese lado.
 `PIDE_PALABRA = False` (apagada).
+
+### ¿Sigue la dirección que le llega? (2026-12-12)
+Diagnóstico directo (`dg % sigue dicha`): de las veces que le llega una dirección por `dicha` (~51.000 por vida),
+en cuántas se mueve justo para ese lado. 64 vidas × 1M (run 48975329248): **19,9 %** con la dirección que
+entiende, **18,1 %** con una al azar. Moverse para un lado cualquiera ya da ~20 %: **no la sigue**. La diferencia
+chica (z −6) es porque la dirección buena suele coincidir con para dónde iba igual. Explica las etapas 20–22: su
+mente no usa el contenido de `dicha`. El átomo "me dijeron por acá" entra en cada dirección, pero llega un tick
+cada tanto y llegar a lo nombrado lleva varios pasos: la recompensa queda lejos y no se le pega.
+Siguiente (a decidir): que la dirección dure hasta llegar o hasta que cambie, o que llegue por otra entrada (por
+ejemplo, como un lugar al que quiere ir, igual que el hogar), y volver a medir el control al azar.

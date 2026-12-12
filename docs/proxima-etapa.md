@@ -120,7 +120,8 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    **Etapa 22 (2026-12-12), pedir:** apagada. Pide la palabra de lo que le alivia y la orienta lo que entiende:
    no mejora (malestar z 0,9) y con dirección al azar da igual. Su mente no usa para dónde dice `dicha`, solo que
    llegó algo. Siguiente: mirar cómo entra `dicha` a la mente propia antes de más palabras para orientarse.
-2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
+   **Diagnóstico:** sigue la dirección dicha 19,9 % (al azar 18,1 %, moverse cualquiera ~20 %): no la usa. Llega
+   un tick cada tanto y la recompensa queda lejos. A decidir: que la dirección dure, o que entre como lugar meta.2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
 4. **El i5 como cuerpo**: buscar y usar herramientas.
