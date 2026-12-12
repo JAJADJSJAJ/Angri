@@ -3301,3 +3301,49 @@ suele estar del lado de la orilla que ya pisó.
 **No se prendió** que la palabra mueva su conducta: con esta comprensión no la ayudaría, así que no hay nada
 que medir en el malestar todavía. Siguiente: que lo que asocia tenga dirección (aprender la palabra sobre lo que
 percibe *en cada dirección*, no sobre la unión), y volver a esta prueba.
+
+### Paso c: que la palabra sepa *para dónde* (2026-12-12)
+El nombrador, además de nombrar, **señala**: cada 4 ticks elige (rotando, sin azar) una de las cosas con lugar
+que están a 2–8 casillas y, para cada una de las 4 direcciones, le enseña si esa dirección la acerca o no. La
+palabra aprende con la regla delta sobre lo que Angri percibiría yendo en esa dirección (los átomos de
+movimiento de esa dirección, aparte; `Nombrador::dir`). Es como un padre que dice "agua, por allá": no le dice
+qué hacer, le dice dónde está. Misma prueba de comprensión, 64 vidas × 1M (run 48914998856):
+
+| palabra | junta (paso b) | por dirección (paso c) | azar | vidas sobre el azar |
+|---|---|---|---|---|
+| agua | 0,24 | **0,97** | 0,39 | 64/64 |
+| raíz | 0,42 | **0,85** | 0,44 | 64/64 |
+| fruta | 0,53 | **0,82** | 0,44 | 64/64 |
+| nuez | 0,41 | **0,82** | 0,45 | 64/64 |
+| baya | 0,33 | **0,80** | 0,45 | 64/64 |
+| piedra | 0,51 | **0,78** | 0,42 | 64/64 |
+| espina | 0,50 | **0,72** | 0,46 | 64/64 |
+| lobo | 0,40 | **0,67** | 0,45 | 63/64 |
+
+Ahora sí entiende para dónde queda lo que se nombra. Lobo es la más floja (se mueve).
+
+### Paso d: que la use (`NOMBRA`, 2026-12-12)
+Con `NOMBRA=True` el nombrador vive dentro de Angri (se guarda con ella; retomar da idéntico). Cuando le señala
+algo, el tick siguiente lo que **ella** entiende de esa palabra (la dirección que más se parece) entra a su mente
+por la misma puerta que las palabras de dirección del maestro (`dicha`), si el maestro no le dijo nada. No hay
+regla de "andá para allá": su mente aprende por TD si hacerle caso le sirve. 256 pares × 1M en el bosque con
+objetos (run 48914947428), A sin, B con:
+
+| métrica | A | B | B−A | z |
+|---|---|---|---|---|
+| malestar | 0,251 | 0,244 | −0,008 | **−4,4** |
+| % mal alto | 13,54 | 12,14 | −1,40 | **−3,3** |
+| % hambre | 16,26 | 14,03 | −2,23 | **−4,8** |
+| desmayos | 68,8 | 61,4 | −7,4 | −2,6 |
+| comidas | 4747 | 4832 | +85 | +2,2 |
+| racha alta | 10.931 | 9.819 | −1.112 | −1,1 |
+| mal tope, trabadas | 0 | 0 | | |
+
+Malestar menor desde el año 2 hasta el 10; menos hambre en las cuatro estaciones. Sed, frío, mordidas: igual.
+**Queda prendida** (`NOMBRA = True` en `config.txt`; solo actúa con `MUNDO=bosque`, así que la vida por defecto
+y `pruebas/referencia.txt` no cambian). Falta un control: señalar una dirección al azar en vez de la que
+entiende, para saber si ayuda el entender o solo que le hablen.
+
+**Etapa 20 cerrada.** 30 palabras ancladas en lo vivido (24,6 de 25,3 medibles por vida), distingue comidas,
+entiende para dónde queda lo nombrado y usarlo le baja el malestar. Flojas: lobo, come; fuego y techo casi
+nunca pasan.
