@@ -189,7 +189,11 @@ impl Angri {
                 (Some(n), Some(p)) if dicha == 4 => {
                     let d = n.usar(p.ahora());
                     // (NOMBRA_AZAR, control) misma frecuencia y mismo canal, pero la dirección no sale de entender
-                    if c.nombra_azar && d < 4 { ((self.edad as u64).wrapping_mul(0x9E3779B97F4A7C15) >> 62) as usize } else { d }
+                    let d = if c.nombra_azar && d < 4 { ((self.edad as u64).wrapping_mul(0x9E3779B97F4A7C15) >> 62) as usize } else { d };
+                    if d < 4 {
+                        n.dada = Some((d, self.x, self.y)); // (diagnóstico) para ver si la sigue
+                    }
+                    d
                 }
                 _ => dicha,
             };

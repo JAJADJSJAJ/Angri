@@ -119,6 +119,10 @@ pub struct Nombrador {
     previa: [f64; 7],
     pub pedidas: [i64; 8],
     pub atendidas: [i64; 8],
+    /// (diagnóstico, no se guarda) la última dirección que le llegó y desde dónde; cuántas llegaron y cuántas siguió
+    pub dada: Option<(usize, i64, i64)>,
+    pub dadas: i64,
+    pub seguidas: i64,
     pub dichas: [i64; N],
 }
 
@@ -138,12 +142,18 @@ impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
-            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], pedidas: [0; 8], atendidas: [0; 8] }
+            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0 }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
     /// va rotando con la edad, así no toca el azar de la vida). En la segunda mitad guarda momentos para medir.
     pub fn paso(&mut self, a: &Angri, c: &Config, ticks: i64) {
+        if let Some((d, x, y)) = self.dada.take() {
+            self.dadas += 1;
+            if (a.x - x, a.y - y) == crate::mente::MOVIMIENTOS[d] {
+                self.seguidas += 1;
+            }
+        }
         if !a.despierto {
             return;
         }
