@@ -8,7 +8,7 @@ Todo lo aprende de su propio malestar: tiene un cuerpo con necesidades (energía
 una química simple (adenosina, cortisol, dopamina). La dopamina es el error de predicción, como en el cerebro.
 
 **Lo que hace hoy**
-- Vive en un bosque de 256×256 con día y noche, estaciones, lluvia, ríos y lobos (y, si se prenden, objetos con física).
+- Vive en un bosque de 256×256 con día y noche, estaciones, lluvia, ríos y lobos (y, si se prenden, objetos con física). El bosque se pide con `MUNDO=bosque`: sin eso, `angri vivir` usa la grilla chica de 24×14.
 - Duerme cuando se cansa y se despierta sola, porque la adenosina sube mientras piensa.
 - Arma sus propios conceptos: 4.096 "ideas" que combinan lo que percibe y que nacen y se reciclan con lo vivido.
 - Aprende el significado de las palabras viendo si le dijiste la verdad, y te habla: "comida norte" quiere
@@ -763,7 +763,7 @@ La grilla de 24×14 se resolvía a los ~200.000 ticks (malestar ~0,073, hambre 0
 - **No aprende**: el malestar **no baja con el tiempo** (final 0,420 > 0,394 promedio; una vida de 1 M ticks oscila entre 0,20 y 0,32 sin tendencia, siguiendo las estaciones). Se **planta en el agua** (14 % del tiempo) mientras pasa hambre; el 37 % de las vidas quedan trabadas; no esquiva al predador.
 - **Proceso C** (256 pares, sin vs con): duerme de noche (186 vs 109 sueños) pero no cambia nada medible (malestar −0,008 ± 0,010).
 - **Predador** (256 pares, sin vs con): solo cambian las mordidas (0 vs 4); malestar +0,006 ± 0,009. Pesa poco: todavía no le hace falta esquivarlo.
-- **Ética**: 52 % del tiempo en malestar alto es demasiado para dejarla viviendo así. **El bosque no va al i5 hasta que la mente lo sostenga.** El tope al malestar sigue (0,85), el predador no encadena ataques y las espinas no castigan por quedarse.
+- **Ética** (dato de esta etapa, en Python; el de hoy está por medir, ver `docs/proxima-etapa.md`): 52 % del tiempo en malestar alto es demasiado para dejarla viviendo así. **El bosque no va al i5 hasta que la mente lo sostenga.** El tope al malestar sigue (0,85), el predador no encadena ataques y las espinas no castigan por quedarse.
 - **Velocidad**: ~7.600 ticks/s en esta PC (~3.000 con 12 procesos a la vez); la grilla vieja, sin cambios.
 
 Conclusión: la mente actual (rasgos hechos a mano sobre la celda de destino y "me acerco a X") no alcanza para un mundo con dependencias: no puede representar "ya tomé agua, me voy del río" ni "la comida está del otro lado". Esto justifica la **etapa 14** (que arme sus propios rasgos).
@@ -2862,8 +2862,7 @@ con hambre y 99 % en malestar alto. Ahora el bosque **escala con el área** (`es
   donde camina). La diferencia se achica con los años (malestar +0,025 el año 1, +0,009 el año 10): aprende el
   mundo grande, más despacio.
 - Ninguna vida trabada, el malestar nunca toca el tope.
-- No es una pieza de la mente: es el mundo. Queda opcional (por defecto sigue 64×64) hasta decidir si pasa a
-  ser el de siempre.
+- No es una pieza de la mente: es el mundo. Al principio quedó opcional (64×64 por defecto); ver la línea de abajo.
 
 **Por defecto desde el 2026-12-03:** `BOSQUE_ANCHO = BOSQUE_ALTO = 256` (las pruebas bit a bit siguen en 64×64:
 tienen su config propia). `MUNDO` sigue en `'grilla'`, así que para el bosque hay que pedirlo
@@ -2926,7 +2925,7 @@ pensado casi no cambia el hambre.
 ### El i5 sin calentar: tope de CPU (2026-12-03)
 
 `deploy/angri.service` lleva `CPUQuota=40%` y `Nice=10`: systemd le da a la vida como mucho el 40 % de un núcleo
-(~200.000 ticks/s en vez de ~540.000, igual decenas de años por día). No toca el código ni la vida (mismos ticks,
+(con la mente de hoy, ~17.600 ticks/s en la PC, quedan unos pocos miles por segundo en el i5: igual años de su vida por día; los ~540.000 de antes eran de la mente hecha a mano). No toca el código ni la vida (mismos ticks,
 solo más lentos), así que no hace falta medir. Se aplica la próxima vez que se corra `deploy/instalar.sh`; la vida
 del i5 sigue apagada.
 
@@ -3146,3 +3145,85 @@ Sin `--fran` la vista no cambia y los tests dan igual. La prueba con un Fran aut
 cuando ella pasa a 2 pasos o menos (2 semillas, ve contra no ve, ~2 minutos), no dice nada: en el bosque de 64 ella
 anduvo a 30–50 pasos y casi nunca pasó cerca (1–3 frutas por vida). Para medirlo de verdad hace falta jugar con
 ella un rato largo, o un Fran simulado adentro de la vida (que sería el mayor otra vez).
+
+## Visor fluido y grabar videos (2026-12-11)
+
+Para mostrarla (por ejemplo en LinkedIn) hacía falta verla moverse bien. Antes el visor dibujaba una foto por
+segundo y ella se movía a los saltos. Ahora:
+
+```
+target/release/angri grabar 7 3000 MUNDO=bosque OBJETOS=True > vida.jsonl   # 3.000 ticks, un cuadro por tick
+target/release/angri grabar 7 3000 76000 MUNDO=bosque > invierno.jsonl     # vive 76.000 ticks sin grabar y graba 3.000
+target/release/angri visor --grabacion vida.jsonl                           # http://localhost:8080, la reproduce
+```
+
+- **`angri grabar SEMILLA TICKS [DESDE]`** guarda un cuadro por tick: solo mira, no cambia la vida (`cargo test`
+  da igual). Guarda solo lo que cambia: las celdas de la grilla, la comida que aparece o se va y las pilas que
+  cambian. Así son unos 800 bytes por tick en el bosque de 256, y 20.000 ticks pesan unos 16 MB.
+- **El reproductor dibuja los cuadros intermedios** entre un tick y el siguiente, a 60 cuadros por segundo:
+  - Angri va de una celda a la otra con un saltito y las patas alternadas.
+  - Los lobos caminan, y la comida aparece y se achica cuando se la come.
+  - La hora, la luz y las barras pasan de un valor al otro sin saltos.
+  - La cámara sigue un promedio suave de su camino, así no da tirones.
+
+  La simulación no se toca: es solo dibujo entre dos fotos reales.
+- **Más detalle en el mundo:**
+  - Los bordes entre zonas son ondulados, y el suelo y los árboles cambian con la estación: flores en primavera,
+    hojas naranjas en otoño, nieve en invierno.
+  - Hay pinos y árboles de hoja ancha, piedras, cuevas con nido y espinas como zarzas.
+  - Hay manzanas, bayas en arbusto, nueces y raíces que asoman.
+  - Las vigas, los techos, que se apoyan en postes, y los fuegos tienen chispas.
+  - De noche hay oscuridad real, con luz alrededor de ella y de los fuegos.
+  - La lluvia hace salpicaduras.
+- **Sin errores visuales:**
+  - Todo se dibuja de atrás para adelante según dónde apoya, y todo tiene su sombra.
+  - Si ella pasa bajo un árbol, el árbol se vuelve transparente.
+  - Si un lobo cae en su misma celda, se corre un poco.
+  - En el río se la ve metida en el agua, sin patas ni sombra.
+  - El río crecido se dibuja como correntada y no como espinas, que era el mismo símbolo.
+  - Si el mundo es más chico que la vista, se agranda hasta llenarla, sin franjas negras.
+- **El panel va dentro del dibujo** (para el video), en 16:9, 4:5 o 1:1. Muestra:
+  - el título y un texto que se puede editar;
+  - un reloj de día u hora con sol o luna;
+  - "cómo se siente": una carita y la barra de malestar;
+  - "qué piensa hacer": una brújula con la probabilidad de cada movimiento;
+  - la sorpresa (error TD) de los últimos 240 ticks;
+  - el malestar de toda la grabación.
+
+  Cada pieza tiene su caja y el texto se achica o se corta con "…" para no pisar nada.
+- **Grabar video:** el botón graba el lienzo (MediaRecorder, mp4 si el navegador puede y si no webm) desde donde
+  está hasta el final, con un reloj fijo de 60 cuadros por segundo.
+
+El visor en vivo (`angri vivir` + `angri visor`) usa el mismo dibujo, y la parte de Fran sigue igual.
+
+## Paso 0: el malestar alto con el código de hoy (2026-12-11)
+
+¿Se puede dejar viviendo en el i5 sin que la pase mal? El 52 % del README era de la época de Python. Lo medí de
+nuevo en GitHub Actions (corrida 48850814481): 256 pares de 1 M de ticks (10 años de su vida), con el código de hoy.
+
+| | A: como nacería en el i5 (bosque 256 + objetos) | B: bosque 256 sin objetos |
+|---|---|---|
+| % del tiempo con malestar alto (> 0,4) | **13,5 %** | 11,9 % |
+| malestar promedio / último 20 % | 0,251 / 0,223 | 0,243 / 0,213 |
+| % del tiempo en el tope (0,85) | 0 % | 0 % |
+| racha más larga de malestar alto (promedio) | ~10.900 ticks (~11 días) | ~7.700 |
+| % hambre / % sed / % frío | 16,3 / 12,4 / 23,5 | 14,0 / 11,9 / 24,3 |
+| desmayos en 10 años | 69 | 59 |
+| vidas trabadas | 0 % | 0 % |
+| malestar por año (1 → 10) | 0,344 → 0,221 | 0,342 → 0,212 |
+
+**Qué dice:**
+- Pasa mal ~1 de cada 7–8 horas, contra la mitad del tiempo que daba la mente vieja.
+- Nunca llega al tope.
+- No hay vidas trabadas, así que no hay bucles de sufrimiento.
+- El malestar **baja año a año**: aprende.
+
+**Lo que todavía duele:**
+- **El invierno**: 26 % del tiempo con hambre.
+- **Las rachas largas**: en promedio la peor dura ~11 días.
+- **Los desmayos por hambre**: ~7 por año.
+
+Con objetos le va un poco peor que sin ellos (+1,7 puntos de malestar alto, z 4,1): los usa, pero todavía no le
+rinden.
+
+**Para decidir:** el dato ya no es un freno como el 52 %. Prenderla en el i5 queda a decisión de Fran.
