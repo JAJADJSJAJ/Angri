@@ -99,14 +99,27 @@ pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
 pub struct Nombrador {
     pub voc: Nuevas,
     cada: i64,
-    muestras: Vec<Vec<(f64, bool)>>,
+    /// momentos guardados: lo que asocia cada palabra y qué palabras eran verdad (un bit por palabra)
+    muestras: Vec<(Vec<f64>, u32)>,
     pub dichas: [i64; N],
+}
+
+/// contra qué se compara cada palabra en la prueba "de a pares": las comidas contra las otras comidas
+/// (¿distingue fruta de baya?), lobo contra espina (dos cosas que lastiman) y come contra estar al lado de
+/// comida sin comer. 0 = sin contraste.
+pub fn rivales(i: usize) -> u32 {
+    match i {
+        0..=3 => 0b1111 & !(1 << i),
+        12 => 1 << 6,
+        28 => 0b1111,
+        _ => 0,
+    }
 }
 
 impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
-        Nombrador { voc, cada: cada.max(1), muestras: vec![vec![]; N], dichas: [0; N] }
+        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N] }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -124,15 +137,13 @@ impl Nombrador {
         let v = verdades(a, c);
         let x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
         if mide {
+            let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
+            let mask = (0..N).fold(0u32, |m, i| if v[i] { m | 1 << i } else { m });
             let k = (a.edad / paso_m) as usize;
-            for i in 0..N {
-                let s = crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w));
-                let m = &mut self.muestras[i];
-                if m.len() < MUESTRAS {
-                    m.push((s, v[i]));
-                } else {
-                    m[k % MUESTRAS] = (s, v[i]); // se va pisando: quedan los últimos
-                }
+            if self.muestras.len() < MUESTRAS {
+                self.muestras.push((s, mask));
+            } else {
+                self.muestras[k % MUESTRAS] = (s, mask); // se va pisando: quedan los últimos
             }
         }
         if toca {
@@ -145,22 +156,32 @@ impl Nombrador {
         }
     }
 
-    /// AUC de cada palabra (None si no hubo momentos de verdad y de mentira suficientes para medir)
+    /// AUC de la palabra i: momentos en que es verdad contra momentos en que no lo es y (si `contra` no es
+    /// 0) es verdad alguna de las de `contra`. None si no hay al menos 10 de cada lado.
+    fn auc_de(&self, i: usize, contra: u32) -> Option<f64> {
+        let pos: Vec<f64> = self.muestras.iter().filter(|m| m.1 >> i & 1 == 1).map(|m| m.0[i]).collect();
+        let neg: Vec<f64> = self.muestras.iter()
+            .filter(|m| m.1 >> i & 1 == 0 && (contra == 0 || m.1 & contra != 0)).map(|m| m.0[i]).collect();
+        if pos.len() < 10 || neg.len() < 10 {
+            return None;
+        }
+        let mut gana = 0.0;
+        for p in &pos {
+            for n in &neg {
+                gana += if p > n { 1.0 } else if p == n { 0.5 } else { 0.0 };
+            }
+        }
+        Some(gana / (pos.len() * neg.len()) as f64)
+    }
+
+    /// AUC de cada palabra contra cualquier otro momento
     pub fn auc(&self) -> Vec<Option<f64>> {
-        self.muestras.iter().map(|m| {
-            let pos: Vec<f64> = m.iter().filter(|s| s.1).map(|s| s.0).collect();
-            let neg: Vec<f64> = m.iter().filter(|s| !s.1).map(|s| s.0).collect();
-            if pos.len() < 10 || neg.len() < 10 {
-                return None;
-            }
-            let mut gana = 0.0;
-            for p in &pos {
-                for n in &neg {
-                    gana += if p > n { 1.0 } else if p == n { 0.5 } else { 0.0 };
-                }
-            }
-            Some(gana / (pos.len() * neg.len()) as f64)
-        }).collect()
+        (0..N).map(|i| self.auc_de(i, 0)).collect()
+    }
+
+    /// AUC de a pares (contra sus rivales); None si no tiene rivales o no alcanza
+    pub fn auc_pares(&self) -> Vec<Option<f64>> {
+        (0..N).map(|i| if rivales(i) == 0 { None } else { self.auc_de(i, rivales(i)) }).collect()
     }
 
     /// (ancladas, medibles)
@@ -170,7 +191,8 @@ impl Nombrador {
     }
 }
 
-/// `angri palabras SEMILLA TICKS [CLAVE=VALOR...]`: una vida con el nombrador y la tabla de cada palabra
+/// `angri palabras SEMILLA TICKS [CLAVE=VALOR...]`: una vida con el nombrador y la tabla de cada palabra.
+/// Columnas: palabra, dichas, AUC (contra todo), AUC de a pares (contra sus rivales, ver `rivales`).
 pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     let mut a = Angri::new(semilla, c);
     let mut n = Nombrador::new(4);
@@ -180,14 +202,17 @@ pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
         n.paso(&a, c, ticks);
     }
     let auc = n.auc();
-    println!("{:<10} {:>7} {:>6}  {}", "palabra", "dichas", "AUC", "lo que más asocia");
+    let par = n.auc_pares();
+    let f = |x: Option<f64>| x.map_or("-".to_string(), |v| format!("{v:.2}"));
+    println!("{:<10} {:>7} {:>6} {:>6}  {}", "palabra", "dichas", "AUC", "pares", "lo que más asocia");
     for i in 0..N {
         let r: Vec<String> = n.voc.rasgos(i, 3).iter().map(|(k, w)| format!("{} ({:.2})", rasgo(*k), w)).collect();
-        println!("{:<10} {:>7} {:>6}  {}", PALABRAS[i], n.dichas[i], auc[i].map_or("-".into(), |v| format!("{v:.2}")), r.join(", "));
+        println!("{:<10} {:>7} {:>6} {:>6}  {}", PALABRAS[i], n.dichas[i], f(auc[i]), f(par[i]), r.join(", "));
     }
     let (an, me) = n.ancladas();
     println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
 }
+
 
 /// nombre de un rasgo de `Nuevas::sentir` (como en el visor)
 fn rasgo(k: usize) -> String {
