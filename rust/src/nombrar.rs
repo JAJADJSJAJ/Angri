@@ -117,6 +117,7 @@ pub struct Nombrador {
     /// (etapa 22) por necesidad y palabra con lugar: cuánto le bajó esa necesidad estando al lado de eso
     pub valor: Vec<[f64; 8]>,
     previa: [f64; 7],
+    media: [f64; 7],
     pub pedidas: [i64; 8],
     pub atendidas: [i64; 8],
     /// (diagnóstico, no se guarda) la última dirección que le llegó y desde dónde; cuántas llegaron y cuántas siguió
@@ -149,7 +150,7 @@ impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
-            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
+            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
             modo_meta: false, meta: None, azar_w: vec![], llegadas: 0, metas: 0 }
     }
 
@@ -436,7 +437,7 @@ impl crate::guardar::Pieza for Nombrador {
         }
         if self.pide {
             e.campo("pide");
-            ((self.valor.clone(), self.previa), (self.pedidas, self.atendidas)).guardar(e);
+            (((self.valor.clone(), self.previa), self.media), (self.pedidas, self.atendidas)).guardar(e);
         }
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
@@ -452,7 +453,7 @@ impl crate::guardar::Pieza for Nombrador {
         }
         if l.campo_opcional("pide") {
             n.pide = true;
-            ((n.valor, n.previa), (n.pedidas, n.atendidas)) = crate::guardar::Pieza::cargar(l);
+            (((n.valor, n.previa), n.media), (n.pedidas, n.atendidas)) = crate::guardar::Pieza::cargar(l);
         }
         n
     }
@@ -472,11 +473,14 @@ impl Nombrador {
             let (x, y) = (a.x, a.y);
             donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - x).abs() + (p.1 - y).abs() <= 1)
         }).collect();
-        for k in &al_lado {
-            for m in 0..n {
-                if self.previa[m].is_finite() {
-                    let alivio = self.previa[m] - ahora[m];
-                    self.valor[m][*k] += 0.01 * (alivio - self.valor[m][*k]);
+        // alivio por encima de lo que le baja normalmente (media de todos los momentos): si no, cualquier cosa que
+        // esté cerca mientras se recupera parece aliviar
+        for m in 0..n {
+            if self.previa[m].is_finite() {
+                let alivio = self.previa[m] - ahora[m];
+                self.media[m] += 0.001 * (alivio - self.media[m]);
+                for k in &al_lado {
+                    self.valor[m][*k] += 0.01 * (alivio - self.media[m] - self.valor[m][*k]);
                 }
             }
         }
