@@ -76,7 +76,7 @@ jobs:
                END { printf "%-10s %9s %8s %9s %8s %7s %8s\n", "palabra", "dichas/v", "medible", "AUC media", "anclada", "pares", "par>=.8";
                      for (i=1;i<=k;i++) { p=w[i]; printf "%-10s %9.0f %5d/%-2d %9s %5d/%-2d %7s %5d/%-2d\n", p, d[p]/n[p], m[p], n[p], (m[p]? sprintf("%.3f", s[p]/m[p]) : "-"), a[p], m[p], (pm[p]? sprintf("%.3f", ps[p]/pm[p]) : "-"), pa[p], pm[p] } }' vidas/vida-*.txt > tabla.txt
           grep -h ancladas vidas/vida-*.txt | awk '{ an+=$5; me+=$7; n++ } END { printf "por vida: %.1f ancladas de %.1f medibles (%d vidas)\n", an/n, me/n, n }' >> tabla.txt
-          grep -h "^entiende" vidas/vida-*.txt | awk '{ n[$2]+=$3; ok[$2]+=$3*$4; az[$2]+=$3*$5; if ($4>$5) g[$2]++; v[$2]++ } END { print ""; print "entiende: casos, acierto, azar, vidas sobre el azar"; for (p in n) printf "%-8s %7d %.3f %.3f %d/%d\n", p, n[p], ok[p]/n[p], az[p]/n[p], g[p], v[p] }' >> tabla.txt
+          grep -h "^entiende" vidas/vida-*.txt | awk '{ n[$2]+=$3; ok[$2]+=$3*$4; az[$2]+=$3*$5; od[$2]+=$3*$6; if ($4>$5) g[$2]++; if ($6>$5) gd[$2]++; v[$2]++ } END { print ""; print "entiende: casos, acierto junta, azar, vidas sobre el azar, acierto por direccion, vidas sobre el azar"; for (p in n) printf "%-8s %7d %.3f %.3f %d/%d %.3f %d/%d\n", p, n[p], ok[p]/n[p], az[p]/n[p], g[p], v[p], od[p]/n[p], gd[p], v[p] }' >> tabla.txt
           cat tabla.txt
           { echo '```'; cat tabla.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
