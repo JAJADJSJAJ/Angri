@@ -72,6 +72,7 @@ NOMBRA_AZAR = False           # (etapa 21, control) con NOMBRA: le llega una dir
 PIDE_PALABRA = False          # (etapa 22) con NOMBRA: ella pide la palabra de lo que le alivia la necesidad más urgente y la orienta lo que entiende de esa palabra
 NOMBRA_META = False           # (etapa 23) con NOMBRA: la palabra señalada queda en la cabeza (hasta llegar o META_TICKS) y su mente ve cada tick para dónde queda, al elegir y al aprender
 META_TICKS = 40               # (etapa 23) cuánto le dura la palabra en la cabeza si no llega
+META_APARTE = False           # (etapa 23) la palabra en la cabeza entra por su propio casillero (34, libre sin MAYOR) y se mantiene la señal de un tick
 OBJETOS_INICIALES = 90
 OBJETOS_MAXIMO = 160
 PROB_OBJETO = 0.01            # por tick: cae una rama, rueda una piedra (si hay lugar)
