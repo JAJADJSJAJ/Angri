@@ -3227,3 +3227,48 @@ Con objetos le va un poco peor que sin ellos (+1,7 puntos de malestar alto, z 4,
 rinden.
 
 **Para decidir:** el dato ya no es un freno como el 52 %. Prenderla en el i5 queda a decisión de Fran.
+
+## Etapa 20, paso a: muchas palabras ancladas en lo vivido (2026-12-11/12)
+**Qué es.** Un "nombrador" (`rust/src/nombrar.rs`) hace de maestro sin lenguaje: ve el mundo y, cada 4 ticks
+despierta, le dice a Angri **una** palabra que es verdad en ese momento (cuál, la elige rotando con la edad, sin
+tocar el azar de la vida). Son 30: comidas (fruta, baya, nuez, raíz), terreno (agua, río, espina, piedra),
+lugares (cueva, bosque, claro, llano), lobo, fuego, techo, palo, tiempo (noche, día, lluvia, las cuatro
+estaciones), cuerpo (frío, hambre, sed, cansada, dolor) y hechos (come, bebe). Ella no sabe qué es ninguna: cada
+palabra aprende, con la misma regla de las palabras de Fran (`Nuevas`, regla delta), cuánto se parece lo que
+siente y percibe a cuando la oyó.
+
+**Solo mira.** No toca la mente ni el azar: la vida es la misma bit a bit (tests sin regenerar la referencia).
+
+**Cómo se mide.** En la segunda mitad de la vida se guardan 2000 momentos repartidos. Para cada palabra, AUC:
+qué tan bien lo que asocia separa los momentos en que es verdad de los que no. Anclada = AUC ≥ 0,8. Y una prueba
+**de a pares**, más dura: cada comida contra momentos con *otra* comida al lado (¿distingue fruta de baya?), lobo
+contra espina, y "come" contra estar al lado de comida sin comer. `angri palabras SEMILLA TICKS MUNDO=bosque
+OBJETOS=True` da la tabla de una vida; `.github/workflows/palabras.yml` corre 64 vidas × 1M (runs 48875031653 y
+48911950515).
+
+| palabra | AUC media | anclada | de a pares | anclada de a pares |
+|---|---|---|---|---|
+| fruta / baya / nuez / raíz | 0,89 / 0,90 / 0,89 / 0,89 | 63 / 64 / 64 / 63 de 64 | 0,87 / 0,89 / 0,88 / 0,88 | 59 / 61 / 63 / 63 de 64 |
+| agua, río, piedra, llano, claro, bosque | 0,90–0,95 | 64/64 | | |
+| espina | 0,86 | 59/64 | | |
+| noche, día, lluvia, estaciones | 0,96–0,98 | 64/64 | | |
+| frío, hambre, sed, cansada, dolor | 0,91–0,97 | 64/64 | | |
+| cueva | 0,99 | 13/13 medibles | | |
+| palo | 0,90 | 53/56 | | |
+| bebe | 0,89 | 18/21 | | |
+| **lobo** | **0,76** | **10/21** | **0,75** (contra espina) | 10/21 |
+| **come** | **0,79** | **18/39** | **0,76** (contra estar al lado) | 11/39 |
+| fuego, techo | – | casi nunca pasan (3 y 0 veces por vida) | | |
+
+**Por vida: 24,6 palabras ancladas de 25,3 medibles.**
+
+**Qué quiere decir.**
+- Lo que más cambia lo que siente y percibe se ancla casi perfecto: el tiempo, el cuerpo, los lugares abiertos.
+- **Distingue una comida de otra** (0,87–0,89 de a pares). Ojo: puede ser por *dónde* está cada una (las bayas
+  en los claros, las nueces en el bosque) y no por la comida en sí; con lo que hay no se puede separar.
+- Las estaciones salen casi perfectas quizás por lo que traen (frío, qué comida hay, lluvia), no porque sienta
+  "la estación".
+- **Lobo** no se ancla: se nombra a 3 casillas y a esa distancia no siempre lo percibe; contra espina casi no lo
+  separa (las dos son "algo que lastima"). **Come** dura un tick y se parece a estar al lado de la comida.
+- Siguiente: que esto sirva para algo (que las use: decir la palabra y ver si su mente busca lo que nombra), y
+  después medir con el nombrador prendido que la vida no empeore. Lobo y come, para más adelante.
