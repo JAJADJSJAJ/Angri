@@ -3347,3 +3347,28 @@ entiende, para saber si ayuda el entender o solo que le hablen.
 **Etapa 20 cerrada.** 30 palabras ancladas en lo vivido (24,6 de 25,3 medibles por vida), distingue comidas,
 entiende para dónde queda lo nombrado y usarlo le baja el malestar. Flojas: lobo, come; fuego y techo casi
 nunca pasan.
+
+## Etapa 21, control: ¿ayuda entender o solo que le hablen? (2026-12-12)
+`NOMBRA_AZAR=True`: con el nombrador prendido, cuando le señalan algo le llega una dirección **al azar** (un hash
+de la edad, sin tocar su azar) en vez de la que entiende de la palabra. Misma frecuencia, mismo canal. 256 pares
+× 1M en el bosque (run 48929194070), A = entiende (etapa 20), B = al azar:
+
+| métrica | A | B | B−A | z |
+|---|---|---|---|---|
+| malestar | 0,244 | 0,245 | +0,001 | 0,5 |
+| % mal alto | 12,14 | 12,11 | −0,03 | −0,1 |
+| % hambre | 14,03 | 14,32 | +0,29 | 0,7 |
+| desmayos | 61,4 | 61,1 | −0,3 | −0,1 |
+| comidas | 4832 | 4829 | −3 | −0,1 |
+| % huye | 29,9 | 24,5 | −5,4 | −2,5 |
+
+**Lo que dice: no ayuda entender.** Con una dirección al azar le va igual. La mejora de la etapa 20 (malestar
+alto 13,5 → 12,1 %) no viene de que entienda la palabra sino de algo más simple: la señal llega solo cuando hay
+algo con lugar a 2–8 casillas (casi siempre comida o agua), así que su mente la usa como "hay algo cerca", sin
+importar para dónde. Corrige lo que se dijo al cerrar la etapa 20: entiende para dónde (paso c, eso sigue en
+pie), pero *usarlo* todavía no le sirve. `NOMBRA` queda prendido (mejora contra no tenerlo); la frase "usarlo le
+baja el malestar" pasa a "que le hablen le baja el malestar".
+
+Por qué no le sirve, probablemente: la dirección llega por la misma puerta que las palabras del maestro, que su
+mente usa poco, y dura un tick. Para que entender importe, la palabra tendría que ser algo que ella *busca*
+(pedir "agua" cuando tiene sed y que la palabra la oriente), no algo que le dicen al pasar.
