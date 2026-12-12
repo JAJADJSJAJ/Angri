@@ -1550,3 +1550,16 @@ fn grilla(v: &Vista) -> (i64, Vec<u8>) {
     for &((x, y), k) in &v.v { g[((y + r) * ld + x + r) as usize] = k; }
     (r, g)
 }
+
+/// (etapa 23, NOMBRA_META) la palabra que tiene en la cabeza (sus pesos sobre lo que percibiría en cada dirección,
+/// N_MOVER + base): la dirección que más se le parece recibe el átomo "me dijeron por acá" (el 42 de movimiento).
+/// El 42 mismo no cuenta para elegir.
+pub fn con_meta(s: &mut Sentir, w: &[f64]) {
+    let puntaje = |r: &Vec<u16>| -> f64 {
+        crate::mente::psum(r.iter().map(|&j| j as usize - N_ESTADO).filter(|&k| k < N_MOVER && k != 42).map(|k| w[k])) + w[N_MOVER]
+    };
+    let d = (0..4).fold(0, |m, d| if puntaje(&s.mover[d]) > puntaje(&s.mover[m]) { d } else { m });
+    s.mover[d].push((N_ESTADO + 42) as u16);
+    s.mover[d].sort_unstable();
+    s.mover[d].dedup();
+}

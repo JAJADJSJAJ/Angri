@@ -120,6 +120,13 @@ pub struct Nombrador {
     pub pedidas: [i64; 8],
     pub atendidas: [i64; 8],
     /// (diagnóstico, no se guarda) la última dirección que le llegó y desde dónde; cuántas llegaron y cuántas siguió
+    /// (etapa 23, NOMBRA_META) la palabra que tiene en la cabeza (índice en CON_LUGAR) y cuántos ticks le quedan;
+    /// se borra al llegar (la cosa al lado) o al vencerse. En el control, pesos al azar en vez de los de la palabra.
+    pub modo_meta: bool,
+    pub meta: Option<(usize, i64)>,
+    azar_w: Vec<f64>,
+    pub llegadas: i64,
+    pub metas: i64,
     pub dada: Option<(usize, i64, i64)>,
     pub dadas: i64,
     pub seguidas: i64,
@@ -142,12 +149,18 @@ impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
-            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0 }
+            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
+            modo_meta: false, meta: None, azar_w: vec![], llegadas: 0, metas: 0 }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
     /// va rotando con la edad, así no toca el azar de la vida). En la segunda mitad guarda momentos para medir.
     pub fn paso(&mut self, a: &Angri, c: &Config, ticks: i64) {
+        if let Some((k, t)) = self.meta {
+            let llego = donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs() <= 1);
+            self.llegadas += llego as i64;
+            self.meta = if llego || t <= 1 { None } else { Some((k, t - 1)) };
+        }
         if let Some((d, x, y)) = self.dada.take() {
             self.dadas += 1;
             if (a.x - x, a.y - y) == crate::mente::MOVIMIENTOS[d] {
@@ -186,6 +199,18 @@ impl Nombrador {
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
                 let senalada = self.senalar(a, s, c);
                 self.senalada = if self.pide { self.pedir(a, c) } else { senalada };
+                if let (true, Some(k)) = (self.modo_meta, self.senalada) {
+                    if self.meta.is_none() {
+                        self.meta = Some((k, c.meta_ticks));
+                        self.metas += 1;
+                        let mut h = (a.edad as u64).wrapping_mul(0x9E3779B97F4A7C15) | 1;
+                        self.azar_w = (0..=crate::propia::N_MOVER).map(|_| {
+                            h ^= h << 13; h ^= h >> 7; h ^= h << 17;
+                            (h >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+                        }).collect();
+                    }
+                    self.senalada = None;
+                }
             }
         }
     }
@@ -303,7 +328,7 @@ impl Nombrador {
     /// lo que percibiría yendo en la dirección d, como rasgos de `dir` (los átomos de movimiento, más la base)
     fn rasgos_dir(s: &crate::propia::Sentir, d: usize) -> Vec<usize> {
         let mut f: Vec<usize> = s.mover[d].iter().map(|&j| j as usize - crate::propia::N_ESTADO)
-            .filter(|&k| k < crate::propia::N_MOVER).collect();
+            .filter(|&k| k < crate::propia::N_MOVER && k != 42).collect();
         f.push(crate::propia::N_MOVER);
         f
     }
@@ -386,6 +411,9 @@ impl Nombrador {
     /// (paso d) la usa: si le acaban de señalar algo, hacia dónde la lleva esa palabra según lo que entiende
     /// (0..4), y se olvida (dura un tick). 4 = nada.
     pub fn usar(&mut self, s: &crate::propia::Sentir) -> usize {
+        if self.modo_meta {
+            return 4; // (etapa 23) con la palabra en la cabeza no hay dirección de un tick
+        }
         match self.senalada.take() {
             Some(k) => self.direccion(k, s),
             None => 4,
@@ -402,6 +430,10 @@ impl crate::guardar::Pieza for Nombrador {
         self.dir.guardar(e);
         self.dichas.guardar(e);
         self.senalada.guardar(e);
+        if self.modo_meta {
+            e.campo("meta");
+            (self.meta, (self.azar_w.clone(), (self.llegadas, self.metas))).guardar(e);
+        }
         if self.pide {
             e.campo("pide");
             ((self.valor.clone(), self.previa), (self.pedidas, self.atendidas)).guardar(e);
@@ -414,6 +446,10 @@ impl crate::guardar::Pieza for Nombrador {
         n.dir = crate::guardar::Pieza::cargar(l);
         n.dichas = crate::guardar::Pieza::cargar(l);
         n.senalada = crate::guardar::Pieza::cargar(l);
+        if l.campo_opcional("meta") {
+            n.modo_meta = true;
+            (n.meta, (n.azar_w, (n.llegadas, n.metas))) = crate::guardar::Pieza::cargar(l);
+        }
         if l.campo_opcional("pide") {
             n.pide = true;
             ((n.valor, n.previa), (n.pedidas, n.atendidas)) = crate::guardar::Pieza::cargar(l);
@@ -459,5 +495,12 @@ impl Nombrador {
         } else {
             None
         }
+    }
+}
+
+impl Nombrador {
+    /// (etapa 23) los pesos de la palabra que tiene en la cabeza (o al azar, en el control)
+    pub fn meta_pesos(&self, azar: bool) -> Option<Vec<f64>> {
+        self.meta.map(|(k, _)| if azar { self.azar_w.clone() } else { self.dir[k].clone() })
     }
 }

@@ -598,6 +598,7 @@ impl Ganglios {
 
     pub fn elegir(&mut self, vista: &Vista, cuerpo: &[f64; 7], n: usize, pos: (i64, i64),
                   noradrenalina: f64, malestar: f64, palabras: &[usize], dicha: usize,
+                  meta: Option<&[f64]>,
                   tacto: Option<&Tacto>, clima: u8, ncuerpo: usize, c: &Config) -> usize {
         let dc = if c.atajo_comida { hacia(vista, COMIDA) } else { 99 };
         let d_o = match (c.foco_ciego, if c.atajo_alivia { alivia(n) } else { 255 }) {
@@ -643,7 +644,10 @@ impl Ganglios {
         if let Some(p) = &mut self.propia {
             let vm;
             let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, true, c); &vm } else { vista };
-            let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, dicha, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+            let mut at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, dicha, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+            if let (4, Some(w)) = (dicha, meta) {
+                crate::propia::con_meta(&mut at, w); // (etapa 23, NOMBRA_META) la palabra que tiene en la cabeza
+            }
             p.preferencias(at, &mut h, na, cuerpo, c);
             if c.vale_la_pena > 0.0 {
                 p.mirar_detras(vista, cuerpo, ncuerpo, n, clima, &mut h, c);
@@ -732,7 +736,7 @@ impl Ganglios {
     }
 
     pub fn aprender(&mut self, recompensa: f64, vista: &Vista, cuerpo: &[f64; 7], n: usize,
-                    pos: (i64, i64), tacto: Option<&Tacto>, clima: u8, ncuerpo: usize, fin: bool, choco: bool, c: &Config) {
+                    pos: (i64, i64), tacto: Option<&Tacto>, clima: u8, ncuerpo: usize, fin: bool, choco: bool, meta: Option<&[f64]>, c: &Config) {
         let s = match self.s { None => return, Some(s) => s };
         for l in self.lugares.iter_mut() {
             l.decaer(c.recuerdo_decae);
@@ -761,7 +765,10 @@ impl Ganglios {
                 if c.imagina_corre { p.aprender_corre(self.a, vista); }
                 let vm;
                 let vista = if c.movil_propia { vm = p.ver_movil(vista, pos, clima & 1 != 0, false, c); p.fijar_visto(); &vm } else { vista };
-                let at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, 4, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+                let mut at = crate::propia::sentir(vista, cuerpo, ncuerpo, n, dr, dt, dh, 4, tacto, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
+                if let Some(w) = meta {
+                    crate::propia::con_meta(&mut at, w); // (etapa 23) también al mirar el después: si no, nunca aprende que seguirla sirve
+                }
                 let vp2 = p.valor_de(&at, cuerpo, c);
                 Some((at, vp2))
             }

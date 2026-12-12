@@ -604,6 +604,8 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         if let Some(n) = a.nombra.as_ref() {
             f("dg % sigue dicha", num(100.0 * n.seguidas as f64 / n.dadas.max(1) as f64));
             f("dg dichas", n.dadas.to_string());
+            f("dg metas", n.metas.to_string());
+            f("dg % llega a la meta", num(100.0 * n.llegadas as f64 / n.metas.max(1) as f64));
             for k in 0..8 {
                 let w = crate::nombrar::PALABRAS[crate::nombrar::CON_LUGAR[k]];
                 f(&format!("dg pide {w}"), n.pedidas[k].to_string());
