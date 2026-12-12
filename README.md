@@ -3227,3 +3227,123 @@ Con objetos le va un poco peor que sin ellos (+1,7 puntos de malestar alto, z 4,
 rinden.
 
 **Para decidir:** el dato ya no es un freno como el 52 %. Prenderla en el i5 queda a decisión de Fran.
+
+## Etapa 20, paso a: muchas palabras ancladas en lo vivido (2026-12-11/12)
+**Qué es.** Un "nombrador" (`rust/src/nombrar.rs`) hace de maestro sin lenguaje: ve el mundo y, cada 4 ticks
+despierta, le dice a Angri **una** palabra que es verdad en ese momento (cuál, la elige rotando con la edad, sin
+tocar el azar de la vida). Son 30: comidas (fruta, baya, nuez, raíz), terreno (agua, río, espina, piedra),
+lugares (cueva, bosque, claro, llano), lobo, fuego, techo, palo, tiempo (noche, día, lluvia, las cuatro
+estaciones), cuerpo (frío, hambre, sed, cansada, dolor) y hechos (come, bebe). Ella no sabe qué es ninguna: cada
+palabra aprende, con la misma regla de las palabras de Fran (`Nuevas`, regla delta), cuánto se parece lo que
+siente y percibe a cuando la oyó.
+
+**Solo mira.** No toca la mente ni el azar: la vida es la misma bit a bit (tests sin regenerar la referencia).
+
+**Cómo se mide.** En la segunda mitad de la vida se guardan 2000 momentos repartidos. Para cada palabra, AUC:
+qué tan bien lo que asocia separa los momentos en que es verdad de los que no. Anclada = AUC ≥ 0,8. Y una prueba
+**de a pares**, más dura: cada comida contra momentos con *otra* comida al lado (¿distingue fruta de baya?), lobo
+contra espina, y "come" contra estar al lado de comida sin comer. `angri palabras SEMILLA TICKS MUNDO=bosque
+OBJETOS=True` da la tabla de una vida; `.github/workflows/palabras.yml` corre 64 vidas × 1M (runs 48875031653 y
+48911950515).
+
+| palabra | AUC media | anclada | de a pares | anclada de a pares |
+|---|---|---|---|---|
+| fruta / baya / nuez / raíz | 0,89 / 0,90 / 0,89 / 0,89 | 63 / 64 / 64 / 63 de 64 | 0,87 / 0,89 / 0,88 / 0,88 | 59 / 61 / 63 / 63 de 64 |
+| agua, río, piedra, llano, claro, bosque | 0,90–0,95 | 64/64 | | |
+| espina | 0,86 | 59/64 | | |
+| noche, día, lluvia, estaciones | 0,96–0,98 | 64/64 | | |
+| frío, hambre, sed, cansada, dolor | 0,91–0,97 | 64/64 | | |
+| cueva | 0,99 | 13/13 medibles | | |
+| palo | 0,90 | 53/56 | | |
+| bebe | 0,89 | 18/21 | | |
+| **lobo** | **0,76** | **10/21** | **0,75** (contra espina) | 10/21 |
+| **come** | **0,79** | **18/39** | **0,76** (contra estar al lado) | 11/39 |
+| fuego, techo | – | casi nunca pasan (3 y 0 veces por vida) | | |
+
+**Por vida: 24,6 palabras ancladas de 25,3 medibles.**
+
+**Qué quiere decir.**
+- Lo que más cambia lo que siente y percibe se ancla casi perfecto: el tiempo, el cuerpo, los lugares abiertos.
+- **Distingue una comida de otra** (0,87–0,89 de a pares). Ojo: puede ser por *dónde* está cada una (las bayas
+  en los claros, las nueces en el bosque) y no por la comida en sí; con lo que hay no se puede separar.
+- Las estaciones salen casi perfectas quizás por lo que traen (frío, qué comida hay, lluvia), no porque sienta
+  "la estación".
+- **Lobo** no se ancla: se nombra a 3 casillas y a esa distancia no siempre lo percibe; contra espina casi no lo
+  separa (las dos son "algo que lastima"). **Come** dura un tick y se parece a estar al lado de la comida.
+- Siguiente: que esto sirva para algo (que las use: decir la palabra y ver si su mente busca lo que nombra), y
+  después medir con el nombrador prendido que la vida no empeore. Lobo y come, para más adelante.
+
+### Paso b: ¿la palabra la lleva hacia lo que nombra? (2026-12-12)
+**Prueba de comprensión, solo mira.** Para las 8 palabras que nombran algo con lugar (fruta, baya, nuez, raíz,
+agua, espina, piedra, lobo): cuando eso está cerca (a 2–8 casillas) pero no al lado, se mira hacia qué dirección
+la "llevaría" la palabra (la dirección cuyos átomos de movimiento más se parecen a lo que asocia con la palabra) y
+si esa dirección la acerca de verdad. El azar es la fracción de direcciones que acercan. 64 vidas × 1M (run
+48913097447):
+
+| palabra | casos | acierta | azar | vidas sobre el azar |
+|---|---|---|---|---|
+| fruta | 32.613 | 0,528 | 0,442 | 58/64 |
+| piedra | 14.847 | 0,513 | 0,416 | 60/64 |
+| espina | 69.748 | 0,500 | 0,463 | 57/64 |
+| raíz | 11.751 | 0,422 | 0,441 | 24/64 |
+| nuez | 24.800 | 0,410 | 0,448 | 12/64 |
+| lobo | 3.018 | 0,402 | 0,450 | 13/64 |
+| baya | 12.185 | 0,325 | 0,448 | 0/64 |
+| **agua** | 52.297 | **0,238** | 0,389 | 3/64 |
+
+**Qué quiere decir: anclar no es entender.** Las palabras se anclan al *estado* (estoy al lado de agua, tengo
+sed, es de noche), pero no saben *dónde* está lo que nombran. Fruta, piedra y espina apenas pasan el azar (+4 a
++10 puntos); agua y baya quedan **por debajo**: la llevan para el otro lado. Por qué: lo que asocia junta los
+átomos de movimiento de las cinco direcciones en uno solo (`Nuevas::sentir` hace la unión), así que la palabra
+aprende "qué se siente cerca de agua" y no "para dónde queda el agua"; y en el río, lo que más se parece a "agua"
+suele estar del lado de la orilla que ya pisó.
+
+**No se prendió** que la palabra mueva su conducta: con esta comprensión no la ayudaría, así que no hay nada
+que medir en el malestar todavía. Siguiente: que lo que asocia tenga dirección (aprender la palabra sobre lo que
+percibe *en cada dirección*, no sobre la unión), y volver a esta prueba.
+
+### Paso c: que la palabra sepa *para dónde* (2026-12-12)
+El nombrador, además de nombrar, **señala**: cada 4 ticks elige (rotando, sin azar) una de las cosas con lugar
+que están a 2–8 casillas y, para cada una de las 4 direcciones, le enseña si esa dirección la acerca o no. La
+palabra aprende con la regla delta sobre lo que Angri percibiría yendo en esa dirección (los átomos de
+movimiento de esa dirección, aparte; `Nombrador::dir`). Es como un padre que dice "agua, por allá": no le dice
+qué hacer, le dice dónde está. Misma prueba de comprensión, 64 vidas × 1M (run 48914998856):
+
+| palabra | junta (paso b) | por dirección (paso c) | azar | vidas sobre el azar |
+|---|---|---|---|---|
+| agua | 0,24 | **0,97** | 0,39 | 64/64 |
+| raíz | 0,42 | **0,85** | 0,44 | 64/64 |
+| fruta | 0,53 | **0,82** | 0,44 | 64/64 |
+| nuez | 0,41 | **0,82** | 0,45 | 64/64 |
+| baya | 0,33 | **0,80** | 0,45 | 64/64 |
+| piedra | 0,51 | **0,78** | 0,42 | 64/64 |
+| espina | 0,50 | **0,72** | 0,46 | 64/64 |
+| lobo | 0,40 | **0,67** | 0,45 | 63/64 |
+
+Ahora sí entiende para dónde queda lo que se nombra. Lobo es la más floja (se mueve).
+
+### Paso d: que la use (`NOMBRA`, 2026-12-12)
+Con `NOMBRA=True` el nombrador vive dentro de Angri (se guarda con ella; retomar da idéntico). Cuando le señala
+algo, el tick siguiente lo que **ella** entiende de esa palabra (la dirección que más se parece) entra a su mente
+por la misma puerta que las palabras de dirección del maestro (`dicha`), si el maestro no le dijo nada. No hay
+regla de "andá para allá": su mente aprende por TD si hacerle caso le sirve. 256 pares × 1M en el bosque con
+objetos (run 48914947428), A sin, B con:
+
+| métrica | A | B | B−A | z |
+|---|---|---|---|---|
+| malestar | 0,251 | 0,244 | −0,008 | **−4,4** |
+| % mal alto | 13,54 | 12,14 | −1,40 | **−3,3** |
+| % hambre | 16,26 | 14,03 | −2,23 | **−4,8** |
+| desmayos | 68,8 | 61,4 | −7,4 | −2,6 |
+| comidas | 4747 | 4832 | +85 | +2,2 |
+| racha alta | 10.931 | 9.819 | −1.112 | −1,1 |
+| mal tope, trabadas | 0 | 0 | | |
+
+Malestar menor desde el año 2 hasta el 10; menos hambre en las cuatro estaciones. Sed, frío, mordidas: igual.
+**Queda prendida** (`NOMBRA = True` en `config.txt`; solo actúa con `MUNDO=bosque`, así que la vida por defecto
+y `pruebas/referencia.txt` no cambian). Falta un control: señalar una dirección al azar en vez de la que
+entiende, para saber si ayuda el entender o solo que le hablen.
+
+**Etapa 20 cerrada.** 30 palabras ancladas en lo vivido (24,6 de 25,3 medibles por vida), distingue comidas,
+entiende para dónde queda lo nombrado y usarlo le baja el malestar. Flojas: lobo, come; fuego y techo casi
+nunca pasan.

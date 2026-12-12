@@ -19,7 +19,7 @@ Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
 
 Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (2026-12-11)
+## Dónde está hoy (2026-12-11; etapa 20 paso a el 2026-12-12)
 **La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
 unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
@@ -90,7 +90,7 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
 
 ## Lo que sigue, en este orden
 0. ~~**Medir el malestar alto con el código de hoy**~~ (hecho 2026-12-11: 13,5 %, ver arriba). Prender el i5 queda a decisión de Fran.
-1. **Etapa 20: muchas palabras ancladas en lo vivido (de 8 a cientos).** El maestro automático (sin LLM: ve el
+1. ~~**Etapa 20: muchas palabras ancladas en lo vivido.**~~ (cerrada 2026-12-12, ver abajo y el README) El maestro automático (sin LLM: ve el
    mundo y nombra) le dice el nombre de lo que tiene adelante o en la mano:
    - cosas: fruta, baya, nuez, raíz, agua, espina, piedra, palo, fuego, techo;
    - seres: lobo, Fran;
@@ -100,6 +100,21 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
 
    Ella las ancla con sus átomos, como "frío" con "calor bajo". Se mide por cuántas ancla bien (decir la palabra y
    ver si su mente activa lo que nombra) y por que la vida no empeore.
+
+   **Paso a hecho (2026-12-12):** nombrador que solo mira, 30 palabras, 64 vidas × 1M: **24,6 ancladas de 25,3
+   medibles por vida**; distingue una comida de otra (AUC de a pares 0,87–0,89); no ancla lobo (0,76) ni come
+   (0,79). Detalle en el README. Sigue: que las use (oír la palabra y que su mente vaya a lo nombrado) y medir
+   que la vida no empeore con el nombrador prendido.
+
+   **Paso b (2026-12-12): anclar no es entender.** Prueba de comprensión (¿la palabra la lleva hacia lo que
+   nombra?), 64 vidas: fruta, piedra y espina apenas pasan el azar; agua (0,24 contra 0,39) y baya quedan por
+   debajo. Lo que asocia junta las cinco direcciones en una sola, así que no sabe *dónde*. No se prendió que la
+   palabra mueva la conducta (no ayudaría). Sigue: asociar la palabra con lo que percibe en cada dirección.
+
+   **Pasos c y d (2026-12-12), etapa cerrada.** Señalando ("agua, por allá") la palabra aprende la dirección:
+   comprensión 0,67–0,97 contra azar ~0,45, 63–64 de 64 vidas. Usarla (`NOMBRA=True`, lo que entiende va a su
+   mente como dirección dicha) baja el malestar (z −4,4), el malestar alto 13,5 → 12,1 % y el hambre 16,3 → 14,0 %.
+   Queda prendida en el bosque. Pendiente chico: control con dirección al azar.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
@@ -107,9 +122,11 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
 
 Pendientes chicos que quedaron de los chats:
 - probar el botón de grabar video en un navegador de verdad;
-- subir la rama `visor-grabar` (cuando Fran diga);
+- PR #40 (`visor-grabar`) abierto, falta que Fran lo mire;
 - poner al día `main` local, que no tiene el merge de la etapa 19;
 - decidir si el mayor o "imaginar 4 pasos" vuelven más adelante.
+- etapa 20: control con dirección al azar; mejorar lobo y come; más palabras (de 30 a cientos);
+- el i5, cuando se prenda, ya corre con `NOMBRA=True` (por defecto en el bosque).
 
 ## Reglas que salen de la guía
 - Pocas ideas buenas + aprendizaje potente + un entorno con algo que aprender. LIDA, OpenCog y Spaun fallaron por

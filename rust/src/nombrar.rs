@@ -1,0 +1,395 @@
+//! (etapa 20) Muchas palabras ancladas en lo vivido. Un "nombrador" (como el maestro: no es un modelo de
+//! lenguaje, ve el mundo y nombra) le dice a Angri, cada tanto y despierta, el nombre de algo que es verdad
+//! en ese momento: lo que tiene al lado (fruta, espina, agua…), dónde está (bosque, cueva…), el tiempo
+//! (noche, lluvia, invierno), lo que le pasa al cuerpo (frío, hambre…) y lo que hace (come, bebe).
+//! Ella no sabe qué es ninguna: cada palabra aprende, con la misma regla que las palabras de Fran
+//! (`lenguaje::Nuevas`), cuánto se parece lo que siente y percibe a cuando la oyó.
+//!
+//! Por ahora **solo mira**: no cambia la vida (no toca el azar ni la mente). Se mide cuántas palabras ancla:
+//! una palabra está anclada si lo que ella asocia separa bien los momentos en que es verdad de los que no
+//! (AUC ≥ 0,8 sobre momentos tomados de la segunda mitad de la vida). Las que no se anclan muestran qué no
+//! puede percibir (por ejemplo, fruta contra baya: para su mente las dos son "comida").
+use crate::config::Config;
+use crate::lenguaje::Nuevas;
+use crate::mundo::*;
+use crate::guardar::Pieza;
+use crate::vida::{Angri, Evento};
+
+pub const PALABRAS: [&str; 31] = [
+    "fruta", "baya", "nuez", "raiz", "agua", "rio", "espina", "piedra", "cueva", "bosque", "claro", "llano",
+    "lobo", "fuego", "techo", "palo", "noche", "dia", "lluvia", "primavera", "verano", "otono", "invierno",
+    "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe", "nada",
+];
+const N: usize = PALABRAS.len() - 1; // "nada" no se usa: queda para que la lista sea fácil de leer
+const MUESTRAS: usize = 2000; // momentos por palabra para medir el anclaje, repartidos en la segunda mitad
+pub const AUC_ANCLA: f64 = 0.8;
+
+/// qué palabras son verdad ahora (solo en el bosque; en la grilla no hay casi nada que nombrar)
+pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
+    let mut v = [false; N];
+    let b = match &a.mundo {
+        Mundo::B(b) => b,
+        Mundo::G(_) => return v,
+    };
+    let (w, h) = a.mundo.ancho_alto();
+    let (x, y) = (a.x, a.y);
+    let cerca = |d: i64| {
+        let mut o = vec![];
+        for dy in -d..=d {
+            for dx in -d..=d {
+                if dx.abs() + dy.abs() <= d {
+                    let (cx, cy) = (x + dx, y + dy);
+                    if cx >= 0 && cy >= 0 && cx < w && cy < h {
+                        o.push((cx, cy));
+                    }
+                }
+            }
+        }
+        o
+    };
+    let al_lado = cerca(1);
+    for &((cx, cy), t, _) in &b.comida {
+        if (cx - x).abs() + (cy - y).abs() <= 1 && (t as usize) < 4 {
+            v[t as usize] = true;
+        }
+    }
+    for &(cx, cy) in &al_lado {
+        let g = a.mundo.en(cx, cy);
+        let z = b.zona_en(cx, cy);
+        if g == AGUA {
+            v[4] = true;
+        }
+        if z == b'r' {
+            v[5] = true;
+        }
+        if g == PELIGRO && z != b'r' {
+            v[6] = true;
+        }
+        if g == ROCA {
+            v[7] = true;
+        }
+    }
+    match b.zona_en(x, y) {
+        b'q' => v[8] = true,
+        b'b' => v[9] = true,
+        b'c' => v[10] = true,
+        b'l' => v[11] = true,
+        _ => {}
+    }
+    let lobo = |(px, py): (i64, i64)| (px - x).abs() + (py - y).abs() <= 3;
+    v[12] = lobo(b.predador) || b.otros.iter().any(|&(p, _, _)| lobo(p));
+    v[13] = b.fuegos.iter().any(|&((fx, fy), _)| (fx - x).abs() + (fy - y).abs() <= 2);
+    v[14] = b.objetos && b.techo[(y * w + x) as usize] > 0;
+    v[15] = a.lleva.is_some();
+    let noche = b.noche(c);
+    v[16] = noche;
+    v[17] = !noche;
+    v[18] = b.lluvia != 0;
+    v[19 + (b.estacion(c).clamp(0, 3) as usize)] = true;
+    let cu = &a.cuerpo.v;
+    v[23] = cu[6] < c.equilibrio[6] - 0.15;
+    v[24] = cu[0] < 0.4;
+    v[25] = cu[5] < 0.5;
+    v[26] = cu[1] > 0.6;
+    v[27] = cu[4] < 0.8;
+    v[28] = a.evento == Evento::Come;
+    v[29] = a.evento == Evento::Bebe;
+    v
+}
+
+pub struct Nombrador {
+    pub voc: Nuevas,
+    cada: i64,
+    /// momentos guardados: lo que asocia cada palabra y qué palabras eran verdad (un bit por palabra)
+    muestras: Vec<(Vec<f64>, u32)>,
+    /// (paso b) por palabra con lugar: veces que se probó, veces que la dirección que más asocia acercaba, y
+    /// la suma de lo que daría el azar (fracción de direcciones que acercan)
+    pub comp: [(u32, u32, f64); 8],
+    /// (paso c) aciertos de la comprensión por dirección (mismos casos que comp)
+    pub comp_dir: [u32; 8],
+    /// (paso c) por palabra con lugar: pesos sobre lo que percibiría en una dirección (N_MOVER átomos + base)
+    pub dir: Vec<Vec<f64>>,
+    /// (paso d) la última palabra con lugar que señaló (índice en CON_LUGAR), para que la use
+    pub senalada: Option<usize>,
+    pub dichas: [i64; N],
+}
+
+/// contra qué se compara cada palabra en la prueba "de a pares": las comidas contra las otras comidas
+/// (¿distingue fruta de baya?), lobo contra espina (dos cosas que lastiman) y come contra estar al lado de
+/// comida sin comer. 0 = sin contraste.
+pub fn rivales(i: usize) -> u32 {
+    match i {
+        0..=3 => 0b1111 & !(1 << i),
+        12 => 1 << 6,
+        28 => 0b1111,
+        _ => 0,
+    }
+}
+
+impl Nombrador {
+    pub fn new(cada: i64) -> Nombrador {
+        let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
+        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None }
+    }
+
+    /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
+    /// va rotando con la edad, así no toca el azar de la vida). En la segunda mitad guarda momentos para medir.
+    pub fn paso(&mut self, a: &Angri, c: &Config, ticks: i64) {
+        if !a.despierto {
+            return;
+        }
+        let toca = a.edad % self.cada == 0;
+        let paso_m = (ticks / 2 / MUESTRAS as i64).max(1);
+        let mide = ticks > 0 && a.edad > ticks / 2 && a.edad % paso_m == 0;
+        if !toca && !mide {
+            return;
+        }
+        let v = verdades(a, c);
+        let x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        if mide {
+            let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
+            let mask = (0..N).fold(0u32, |m, i| if v[i] { m | 1 << i } else { m });
+            self.comprender(a);
+            let k = (a.edad / paso_m) as usize;
+            if self.muestras.len() < MUESTRAS {
+                self.muestras.push((s, mask));
+            } else {
+                self.muestras[k % MUESTRAS] = (s, mask); // se va pisando: quedan los últimos
+            }
+        }
+        if toca {
+            let verdad: Vec<usize> = (0..N).filter(|&i| v[i]).collect();
+            if !verdad.is_empty() {
+                let i = verdad[((a.edad / self.cada) as usize).wrapping_mul(2654435761) % verdad.len()];
+                self.voc.escuchar(Some(i), &x, 1.0, c);
+                self.dichas[i] += 1;
+            }
+            if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
+                self.senalada = self.senalar(a, s, c);
+            }
+        }
+    }
+
+    /// AUC de la palabra i: momentos en que es verdad contra momentos en que no lo es y (si `contra` no es
+    /// 0) es verdad alguna de las de `contra`. None si no hay al menos 10 de cada lado.
+    fn auc_de(&self, i: usize, contra: u32) -> Option<f64> {
+        let pos: Vec<f64> = self.muestras.iter().filter(|m| m.1 >> i & 1 == 1).map(|m| m.0[i]).collect();
+        let neg: Vec<f64> = self.muestras.iter()
+            .filter(|m| m.1 >> i & 1 == 0 && (contra == 0 || m.1 & contra != 0)).map(|m| m.0[i]).collect();
+        if pos.len() < 10 || neg.len() < 10 {
+            return None;
+        }
+        let mut gana = 0.0;
+        for p in &pos {
+            for n in &neg {
+                gana += if p > n { 1.0 } else if p == n { 0.5 } else { 0.0 };
+            }
+        }
+        Some(gana / (pos.len() * neg.len()) as f64)
+    }
+
+    /// AUC de cada palabra contra cualquier otro momento
+    pub fn auc(&self) -> Vec<Option<f64>> {
+        (0..N).map(|i| self.auc_de(i, 0)).collect()
+    }
+
+    /// AUC de a pares (contra sus rivales); None si no tiene rivales o no alcanza
+    pub fn auc_pares(&self) -> Vec<Option<f64>> {
+        (0..N).map(|i| if rivales(i) == 0 { None } else { self.auc_de(i, rivales(i)) }).collect()
+    }
+
+    /// (ancladas, medibles)
+    pub fn ancladas(&self) -> (usize, usize) {
+        let a = self.auc();
+        (a.iter().filter(|x| x.map_or(false, |v| v >= AUC_ANCLA)).count(), a.iter().filter(|x| x.is_some()).count())
+    }
+}
+
+/// `angri palabras SEMILLA TICKS [CLAVE=VALOR...]`: una vida con el nombrador y la tabla de cada palabra.
+/// Columnas: palabra, dichas, AUC (contra todo), AUC de a pares (contra sus rivales, ver `rivales`).
+pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
+    let mut a = Angri::new(semilla, c);
+    let mut n = Nombrador::new(4);
+    for _ in 0..ticks {
+        a.evento = Evento::Nada;
+        a.tick(c);
+        n.paso(&a, c, ticks);
+    }
+    let auc = n.auc();
+    let par = n.auc_pares();
+    let f = |x: Option<f64>| x.map_or("-".to_string(), |v| format!("{v:.2}"));
+    println!("{:<10} {:>7} {:>6} {:>6}  {}", "palabra", "dichas", "AUC", "pares", "lo que más asocia");
+    for i in 0..N {
+        let r: Vec<String> = n.voc.rasgos(i, 3).iter().map(|(k, w)| format!("{} ({:.2})", rasgo(*k), w)).collect();
+        println!("{:<10} {:>7} {:>6} {:>6}  {}", PALABRAS[i], n.dichas[i], f(auc[i]), f(par[i]), r.join(", "));
+    }
+    let (an, me) = n.ancladas();
+    println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
+    for (k, &i) in CON_LUGAR.iter().enumerate() {
+        let (n_, ok, az) = n.comp[k];
+        if n_ > 0 {
+            println!("entiende {:<8} {:>5} {:.3} {:.3} {:.3}", PALABRAS[i], n_, ok as f64 / n_ as f64, az / n_ as f64, n.comp_dir[k] as f64 / n_ as f64);
+        }
+    }
+}
+
+
+/// nombre de un rasgo de `Nuevas::sentir` (como en el visor)
+fn rasgo(k: usize) -> String {
+    const NEC: [&str; 7] = ["hambre", "cansancio", "curiosidad", "estrés", "dolor", "sed", "frío/calor"];
+    if k < 7 {
+        return NEC[k].to_string();
+    }
+    format!("átomo {}", k - 7)
+}
+
+/// (paso b) palabras que nombran algo que está en un lugar: para la prueba de comprensión
+pub const CON_LUGAR: [usize; 8] = [0, 1, 2, 3, 4, 6, 7, 12];
+
+/// dónde está lo que nombra la palabra i, cerca (Manhattan ≤ 8): las posiciones, para ver si una dirección acerca
+fn donde(a: &Angri, i: usize) -> Vec<(i64, i64)> {
+    let b = match &a.mundo {
+        Mundo::B(b) => b,
+        Mundo::G(_) => return vec![],
+    };
+    let (x, y) = (a.x, a.y);
+    let cerca = |p: &(i64, i64)| (p.0 - x).abs() + (p.1 - y).abs() <= 8;
+    match i {
+        0..=3 => b.comida.iter().filter(|c| c.1 as usize == i).map(|c| c.0).filter(cerca).collect(),
+        12 => std::iter::once(b.predador).chain(b.otros.iter().map(|o| o.0)).filter(cerca).collect(),
+        _ => {
+            let (w, h) = a.mundo.ancho_alto();
+            let mut o = vec![];
+            for cy in (y - 8).max(0)..=(y + 8).min(h - 1) {
+                for cx in (x - 8).max(0)..=(x + 8).min(w - 1) {
+                    let g = a.mundo.en(cx, cy);
+                    let es = match i {
+                        4 => g == AGUA,
+                        6 => g == PELIGRO && b.zona_en(cx, cy) != b'r',
+                        7 => g == ROCA,
+                        _ => false,
+                    };
+                    if es && cerca(&(cx, cy)) {
+                        o.push((cx, cy));
+                    }
+                }
+            }
+            o
+        }
+    }
+}
+
+impl Nombrador {
+    /// lo que percibiría yendo en la dirección d, como rasgos de `dir` (los átomos de movimiento, más la base)
+    fn rasgos_dir(s: &crate::propia::Sentir, d: usize) -> Vec<usize> {
+        let mut f: Vec<usize> = s.mover[d].iter().map(|&j| j as usize - crate::propia::N_ESTADO)
+            .filter(|&k| k < crate::propia::N_MOVER).collect();
+        f.push(crate::propia::N_MOVER);
+        f
+    }
+
+    /// cuánto se parece la dirección d a "por ahí está lo que nombra la palabra k" (k: índice en CON_LUGAR)
+    pub fn hacia(&self, k: usize, s: &crate::propia::Sentir, d: usize) -> f64 {
+        crate::mente::psum(Self::rasgos_dir(s, d).iter().map(|&j| self.dir[k][j]))
+    }
+
+    /// la dirección (0..4) a la que la lleva la palabra k, según lo que aprendió señalando
+    pub fn direccion(&self, k: usize, s: &crate::propia::Sentir) -> usize {
+        (0..4).fold(0, |m, d| if self.hacia(k, s, d) > self.hacia(k, s, m) { d } else { m })
+    }
+
+    /// para cada palabra con lugar: dónde está lo que nombra, si está a 2..8, y qué direcciones acercan
+    fn lugares(a: &Angri) -> Vec<(usize, [bool; 4])> {
+        let mut o = vec![];
+        for (k, &i) in CON_LUGAR.iter().enumerate() {
+            let t = donde(a, i);
+            let dist = |x: i64, y: i64| t.iter().map(|p| (p.0 - x).abs() + (p.1 - y).abs()).min().unwrap_or(i64::MAX);
+            let d0 = dist(a.x, a.y);
+            if t.is_empty() || d0 < 2 {
+                continue;
+            }
+            let mut acerca = [false; 4];
+            for d in 0..4 {
+                let (dx, dy) = crate::mente::MOVIMIENTOS[d];
+                acerca[d] = dist(a.x + dx, a.y + dy) < d0;
+            }
+            o.push((k, acerca));
+        }
+        o
+    }
+
+    /// (paso c) señalar: "fruta, por allá". De lo que está cerca (a 2..8), el nombrador elige uno (rotando,
+    /// sin azar) y por cada dirección le enseña si acerca o no (regla delta sobre lo que percibiría yendo ahí).
+    /// Devuelve la palabra señalada (índice en CON_LUGAR).
+    fn senalar(&mut self, a: &Angri, s: &crate::propia::Sentir, c: &Config) -> Option<usize> {
+        let l = Self::lugares(a);
+        if l.is_empty() {
+            return None;
+        }
+        let (k, acerca) = l[((a.edad / self.cada) as usize).wrapping_mul(2246822519) % l.len()];
+        for d in 0..4 {
+            let f = Self::rasgos_dir(s, d);
+            let y = if acerca[d] { 1.0 } else { 0.0 };
+            let err = y - crate::mente::psum(f.iter().map(|&j| self.dir[k][j]));
+            let paso = c.aprende_escucha * err / f.len() as f64;
+            for &j in &f {
+                self.dir[k][j] += paso;
+            }
+        }
+        Some(k)
+    }
+
+    /// (paso b y c) ¿entiende? Para cada palabra con lugar, si lo que nombra está cerca pero no al lado: hacia
+    /// qué dirección la lleva la palabra y si esa dirección la acerca. Dos maneras: con lo que asocia la palabra
+    /// (todas las direcciones juntas, paso b) y con lo que aprendió señalando (cada dirección aparte, paso c).
+    fn comprender(&mut self, a: &Angri) {
+        let s = match a.mente.propia.as_ref() {
+            Some(p) => p.ahora(),
+            None => return,
+        };
+        for (k, acerca) in Self::lugares(a) {
+            let w = &self.voc.assoc[CON_LUGAR[k]];
+            let puntaje = |d: usize| crate::mente::psum(s.mover[d].iter().map(|&j| w[7 + j as usize]));
+            let union = (0..4).fold(0, |m, d| if puntaje(d) > puntaje(m) { d } else { m });
+            let por_dir = self.direccion(k, s);
+            let azar = acerca.iter().filter(|&&v| v).count() as f64 / 4.0;
+            let e = &mut self.comp[k];
+            e.0 += 1;
+            e.1 += acerca[union] as u32;
+            e.2 += azar;
+            self.comp_dir[k] += acerca[por_dir] as u32;
+        }
+    }
+}
+
+impl Nombrador {
+    /// (paso d) la usa: si le acaban de señalar algo, hacia dónde la lleva esa palabra según lo que entiende
+    /// (0..4), y se olvida (dura un tick). 4 = nada.
+    pub fn usar(&mut self, s: &crate::propia::Sentir) -> usize {
+        match self.senalada.take() {
+            Some(k) => self.direccion(k, s),
+            None => 4,
+        }
+    }
+}
+
+// para guardar y retomar la vida con NOMBRA: lo que cambia la vida (pesos, cada, la señalada). Las muestras
+// y la comprensión son solo para medir y no se guardan.
+impl crate::guardar::Pieza for Nombrador {
+    fn guardar(&self, e: &mut crate::guardar::Escritor) {
+        self.cada.guardar(e);
+        self.voc.assoc.guardar(e);
+        self.dir.guardar(e);
+        self.dichas.guardar(e);
+        self.senalada.guardar(e);
+    }
+    fn cargar(l: &mut crate::guardar::Lector) -> Self {
+        let cada = i64::cargar(l);
+        let mut n = Nombrador::new(cada);
+        n.voc.assoc = crate::guardar::Pieza::cargar(l);
+        n.dir = crate::guardar::Pieza::cargar(l);
+        n.dichas = crate::guardar::Pieza::cargar(l);
+        n.senalada = crate::guardar::Pieza::cargar(l);
+        n
+    }
+}
