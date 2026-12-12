@@ -101,6 +101,7 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
     let (mut expuesta, mut heridas_exp, mut pred2, mut mordidas_p2, mut recorrido) = (0i64, 0i64, 0i64, 0i64, 0i64);
     let mut anio = 0.0f64;
     let mut por_anio: Vec<f64> = vec![];
+    let (mut desm_anio, mut desm_antes): (Vec<i64>, i64) = (vec![], 0); // desmayos en cada año (diagnóstico)
     let largo_anio = 4 * c.estacion_bosque;
     let (mut tardanzas, mut rondas): (Vec<i64>, Vec<i64>) = (vec![], vec![]);
     // [nueva, vieja, ticks desde el cambio, ticks cerca de la vieja]
@@ -515,6 +516,8 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
             h_est[e] += con_hambre as i64;
             if (t + 1) % largo_anio == 0 {
                 por_anio.push(anio / largo_anio as f64);
+                desm_anio.push(a.desmayos - desm_antes);
+                desm_antes = a.desmayos;
                 anio = 0.0;
             }
             if a.despierto && b.en(a.x, a.y) == AGUA && v[AGUA_N] > 0.9 {
@@ -597,6 +600,9 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         f("% huye", num(if cerca_pred != 0 { (100 * huye) as f64 / cerca_pred as f64 } else { 0.0 }));
         for (i, x) in por_anio.iter().enumerate() {
             f(&format!("mal. año {}", i + 1), num(*x));
+        }
+        for (i, x) in desm_anio.iter().enumerate() {
+            f(&format!("dg desm. año {}", i + 1), x.to_string());
         }
         if let (true, Mundo::B(b)) = (c.objetos, &a.mundo) {
             for (i, k) in vida::HECHOS.iter().enumerate() {
