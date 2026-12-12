@@ -3272,3 +3272,32 @@ OBJETOS=True` da la tabla de una vida; `.github/workflows/palabras.yml` corre 64
   separa (las dos son "algo que lastima"). **Come** dura un tick y se parece a estar al lado de la comida.
 - Siguiente: que esto sirva para algo (que las use: decir la palabra y ver si su mente busca lo que nombra), y
   después medir con el nombrador prendido que la vida no empeore. Lobo y come, para más adelante.
+
+### Paso b: ¿la palabra la lleva hacia lo que nombra? (2026-12-12)
+**Prueba de comprensión, solo mira.** Para las 8 palabras que nombran algo con lugar (fruta, baya, nuez, raíz,
+agua, espina, piedra, lobo): cuando eso está cerca (a 2–8 casillas) pero no al lado, se mira hacia qué dirección
+la "llevaría" la palabra (la dirección cuyos átomos de movimiento más se parecen a lo que asocia con la palabra) y
+si esa dirección la acerca de verdad. El azar es la fracción de direcciones que acercan. 64 vidas × 1M (run
+48913097447):
+
+| palabra | casos | acierta | azar | vidas sobre el azar |
+|---|---|---|---|---|
+| fruta | 32.613 | 0,528 | 0,442 | 58/64 |
+| piedra | 14.847 | 0,513 | 0,416 | 60/64 |
+| espina | 69.748 | 0,500 | 0,463 | 57/64 |
+| raíz | 11.751 | 0,422 | 0,441 | 24/64 |
+| nuez | 24.800 | 0,410 | 0,448 | 12/64 |
+| lobo | 3.018 | 0,402 | 0,450 | 13/64 |
+| baya | 12.185 | 0,325 | 0,448 | 0/64 |
+| **agua** | 52.297 | **0,238** | 0,389 | 3/64 |
+
+**Qué quiere decir: anclar no es entender.** Las palabras se anclan al *estado* (estoy al lado de agua, tengo
+sed, es de noche), pero no saben *dónde* está lo que nombran. Fruta, piedra y espina apenas pasan el azar (+4 a
++10 puntos); agua y baya quedan **por debajo**: la llevan para el otro lado. Por qué: lo que asocia junta los
+átomos de movimiento de las cinco direcciones en uno solo (`Nuevas::sentir` hace la unión), así que la palabra
+aprende "qué se siente cerca de agua" y no "para dónde queda el agua"; y en el río, lo que más se parece a "agua"
+suele estar del lado de la orilla que ya pisó.
+
+**No se prendió** que la palabra mueva su conducta: con esta comprensión no la ayudaría, así que no hay nada
+que medir en el malestar todavía. Siguiente: que lo que asocia tenga dirección (aprender la palabra sobre lo que
+percibe *en cada dirección*, no sobre la unión), y volver a esta prueba.

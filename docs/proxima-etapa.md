@@ -105,6 +105,11 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    medibles por vida**; distingue una comida de otra (AUC de a pares 0,87–0,89); no ancla lobo (0,76) ni come
    (0,79). Detalle en el README. Sigue: que las use (oír la palabra y que su mente vaya a lo nombrado) y medir
    que la vida no empeore con el nombrador prendido.
+
+   **Paso b (2026-12-12): anclar no es entender.** Prueba de comprensión (¿la palabra la lleva hacia lo que
+   nombra?), 64 vidas: fruta, piedra y espina apenas pasan el azar; agua (0,24 contra 0,39) y baya quedan por
+   debajo. Lo que asocia junta las cinco direcciones en una sola, así que no sabe *dónde*. No se prendió que la
+   palabra mueva la conducta (no ayudaría). Sigue: asociar la palabra con lo que percibe en cada dirección.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
