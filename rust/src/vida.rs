@@ -186,7 +186,11 @@ impl Angri {
             let dicha = if c.lexico { self.oido.direccion_dicha(c) } else { 4 };
             // (etapa 20, NOMBRA) si nadie le dijo otra cosa: hacia dónde la lleva la última palabra que le señalaron
             let dicha = match (&mut self.nombra, self.mente.propia.as_ref()) {
-                (Some(n), Some(p)) if dicha == 4 => n.usar(p.ahora()),
+                (Some(n), Some(p)) if dicha == 4 => {
+                    let d = n.usar(p.ahora());
+                    // (NOMBRA_AZAR, control) misma frecuencia y mismo canal, pero la dirección no sale de entender
+                    if c.nombra_azar && d < 4 { ((self.edad as u64).wrapping_mul(0x9E3779B97F4A7C15) >> 62) as usize } else { d }
+                }
                 _ => dicha,
             };
             let tacto = self.tacto(c);

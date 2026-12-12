@@ -115,6 +115,8 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    comprensión 0,67–0,97 contra azar ~0,45, 63–64 de 64 vidas. Usarla (`NOMBRA=True`, lo que entiende va a su
    mente como dirección dicha) baja el malestar (z −4,4), el malestar alto 13,5 → 12,1 % y el hambre 16,3 → 14,0 %.
    Queda prendida en el bosque. Pendiente chico: control con dirección al azar.
+   **Control (etapa 21, 2026-12-12):** con dirección al azar da igual (malestar z 0,5). Lo que ayuda es que le
+   hablen cuando hay algo cerca, no entender la palabra.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
@@ -125,7 +127,9 @@ Pendientes chicos que quedaron de los chats:
 - PR #40 (`visor-grabar`) abierto, falta que Fran lo mire;
 - poner al día `main` local, que no tiene el merge de la etapa 19;
 - decidir si el mayor o "imaginar 4 pasos" vuelven más adelante.
-- etapa 20: control con dirección al azar; mejorar lobo y come; más palabras (de 30 a cientos);
+- ~~etapa 20: control con dirección al azar~~ (hecho 2026-12-12: da igual que entender, ver README etapa 21);
+- etapa 20: mejorar lobo y come; más palabras (de 30 a cientos); que entender importe (que pida la palabra
+  de lo que necesita y la use para orientarse);
 - el i5, cuando se prenda, ya corre con `NOMBRA=True` (por defecto en el bosque).
 
 ## Reglas que salen de la guía
