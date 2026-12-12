@@ -601,6 +601,13 @@ fn metricas(semilla: u64, ticks: i64, c: &Config) -> Vec<(String, String)> {
         for (i, x) in por_anio.iter().enumerate() {
             f(&format!("mal. año {}", i + 1), num(*x));
         }
+        if let Some(n) = a.nombra.as_ref() {
+            for k in 0..8 {
+                let w = crate::nombrar::PALABRAS[crate::nombrar::CON_LUGAR[k]];
+                f(&format!("dg pide {w}"), n.pedidas[k].to_string());
+                f(&format!("dg atendida {w}"), n.atendidas[k].to_string());
+            }
+        }
         for (i, x) in desm_anio.iter().enumerate() {
             f(&format!("dg desm. año {}", i + 1), x.to_string());
         }

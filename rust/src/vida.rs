@@ -92,7 +92,7 @@ impl Angri {
             oido: Oido::new(c), mundo, x, y, despierto: true, edad: 0, suenos: 0, desmayos: 0,
             causas: [0; 4], malestar, evento: Evento::Nace,
             lleva: None, mira: 1, hechos: [0; 10],
-            nombra: if c.nombra { Some(crate::nombrar::Nombrador::new(4)) } else { None },
+            nombra: if c.nombra { let mut n = crate::nombrar::Nombrador::new(4); n.pide = c.pide_palabra; Some(n) } else { None },
         }
     }
 

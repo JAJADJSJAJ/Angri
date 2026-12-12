@@ -69,6 +69,7 @@ MALESTAR_ALTO = 0.4           # para medir el % del tiempo en malestar alto (ét
 OBJETOS = False               # apagado: la vida de siempre, bit a bit
 NOMBRA = True                 # (etapa 20, medido: baja el malestar alto 13,5 -> 12,1 %) un nombrador le nombra y le señala lo que hay cerca; lo que entiende va a su mente como dirección dicha (solo bosque)
 NOMBRA_AZAR = False           # (etapa 21, control) con NOMBRA: le llega una dirección al azar (sin tocar su azar) en vez de la que entiende la palabra
+PIDE_PALABRA = False          # (etapa 22) con NOMBRA: ella pide la palabra de lo que le alivia la necesidad más urgente y la orienta lo que entiende de esa palabra
 OBJETOS_INICIALES = 90
 OBJETOS_MAXIMO = 160
 PROB_OBJETO = 0.01            # por tick: cae una rama, rueda una piedra (si hay lugar)

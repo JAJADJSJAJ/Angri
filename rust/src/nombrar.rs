@@ -111,6 +111,14 @@ pub struct Nombrador {
     pub dir: Vec<Vec<f64>>,
     /// (paso d) la última palabra con lugar que señaló (índice en CON_LUGAR), para que la use
     pub senalada: Option<usize>,
+    /// (etapa 22, PIDE_PALABRA) en vez de señalarle lo que el nombrador elige, ella pide la palabra de lo que
+    /// le alivió la necesidad más urgente; el nombrador solo contesta si eso está cerca (a 2..8)
+    pub pide: bool,
+    /// (etapa 22) por necesidad y palabra con lugar: cuánto le bajó esa necesidad estando al lado de eso
+    pub valor: Vec<[f64; 8]>,
+    previa: [f64; 7],
+    pub pedidas: [i64; 8],
+    pub atendidas: [i64; 8],
     pub dichas: [i64; N],
 }
 
@@ -129,7 +137,8 @@ pub fn rivales(i: usize) -> u32 {
 impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
-        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None }
+        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
+            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], pedidas: [0; 8], atendidas: [0; 8] }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -165,7 +174,8 @@ impl Nombrador {
                 self.dichas[i] += 1;
             }
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
-                self.senalada = self.senalar(a, s, c);
+                let senalada = self.senalar(a, s, c);
+                self.senalada = if self.pide { self.pedir(a, c) } else { senalada };
             }
         }
     }
@@ -382,6 +392,10 @@ impl crate::guardar::Pieza for Nombrador {
         self.dir.guardar(e);
         self.dichas.guardar(e);
         self.senalada.guardar(e);
+        if self.pide {
+            e.campo("pide");
+            ((self.valor.clone(), self.previa), (self.pedidas, self.atendidas)).guardar(e);
+        }
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let cada = i64::cargar(l);
@@ -390,6 +404,50 @@ impl crate::guardar::Pieza for Nombrador {
         n.dir = crate::guardar::Pieza::cargar(l);
         n.dichas = crate::guardar::Pieza::cargar(l);
         n.senalada = crate::guardar::Pieza::cargar(l);
+        if l.campo_opcional("pide") {
+            n.pide = true;
+            ((n.valor, n.previa), (n.pedidas, n.atendidas)) = crate::guardar::Pieza::cargar(l);
+        }
         n
+    }
+}
+
+impl Nombrador {
+    /// (etapa 22) lo que aprende sola: estando al lado de cada cosa con lugar, cuánto le baja cada necesidad
+    /// (de un toque al siguiente). Y pide: la palabra de lo que más le alivió la necesidad más urgente. El
+    /// nombrador contesta (queda "señalada", sin decir para dónde) solo si eso está a 2..8 casillas.
+    fn pedir(&mut self, a: &Angri, c: &Config) -> Option<usize> {
+        let n = a.cuerpo.n.min(7);
+        let mut ahora = [f64::NAN; 7];
+        for k in 0..n {
+            ahora[k] = c.peso[k] * (a.cuerpo.v[k] - c.equilibrio[k]).abs();
+        }
+        let al_lado: Vec<usize> = (0..8).filter(|&k| {
+            let (x, y) = (a.x, a.y);
+            donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - x).abs() + (p.1 - y).abs() <= 1)
+        }).collect();
+        for k in &al_lado {
+            for m in 0..n {
+                if self.previa[m].is_finite() {
+                    let alivio = self.previa[m] - ahora[m];
+                    self.valor[m][*k] += 0.01 * (alivio - self.valor[m][*k]);
+                }
+            }
+        }
+        self.previa = ahora;
+        let urgente = a.cuerpo.necesidad_urgente(c);
+        let v = &self.valor[urgente.min(6)];
+        let k = (0..8).fold(0, |m, k| if v[k] > v[m] { k } else { m });
+        if v[k] <= 0.0 {
+            return None; // nada le alivió eso todavía: no pide
+        }
+        self.pedidas[k] += 1;
+        let cerca = Self::lugares(a).iter().any(|&(j, _)| j == k);
+        if cerca {
+            self.atendidas[k] += 1;
+            Some(k)
+        } else {
+            None
+        }
     }
 }
