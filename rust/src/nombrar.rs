@@ -256,6 +256,7 @@ impl Nombrador {
 pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     let mut a = Angri::new(semilla, c);
     let mut n = Nombrador::new(4);
+    n.pide = c.pide_palabra; // (solo mira: para ver qué pediría)
     for _ in 0..ticks {
         a.evento = Evento::Nada;
         a.tick(c);
@@ -268,6 +269,13 @@ pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     for i in 0..N {
         let r: Vec<String> = n.voc.rasgos(i, 3).iter().map(|(k, w)| format!("{} ({:.2})", rasgo(*k), w)).collect();
         println!("{:<10} {:>7} {:>6} {:>6}  {}", PALABRAS[i], n.dichas[i], f(auc[i]), f(par[i]), r.join(", "));
+    }
+    if n.pide {
+        println!("valor (fila: necesidad urgente; columna: palabra) y pedidas:");
+        for m in 0..7 {
+            println!("nec {m}: {}", n.valor[m].iter().map(|v| format!("{v:+.5}")).collect::<Vec<_>>().join(" "));
+        }
+        println!("pedidas: {:?}", n.pedidas);
     }
     let (an, me) = n.ancladas();
     println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
@@ -486,7 +494,10 @@ impl Nombrador {
         }
         self.previa = ahora;
         let urgente = a.cuerpo.necesidad_urgente(c);
-        let v = &self.valor[urgente.min(6)];
+        // lo que alivia la necesidad urgente, más lo que le hace al resto del cuerpo (lo que alivia una cosa
+        // y lastima otra no conviene: sin esto pedía "lobo" cuando estaba cansada)
+        let u = urgente.min(6);
+        let v: Vec<f64> = (0..8).map(|k| self.valor[u][k] + (0..n).map(|m| self.valor[m][k]).sum::<f64>()).collect();
         let k = (0..8).fold(0, |m, k| if v[k] > v[m] { k } else { m });
         if v[k] <= 0.0 {
             return None; // nada le alivió eso todavía: no pide
