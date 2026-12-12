@@ -3372,3 +3372,27 @@ baja el malestar" pasa a "que le hablen le baja el malestar".
 Por qué no le sirve, probablemente: la dirección llega por la misma puerta que las palabras del maestro, que su
 mente usa poco, y dura un tick. Para que entender importe, la palabra tendría que ser algo que ella *busca*
 (pedir "agua" cuando tiene sed y que la palabra la oriente), no algo que le dicen al pasar.
+
+## Etapa 22: que pida (`PIDE_PALABRA`, 2026-12-12) — apagada
+**Qué es.** En vez de que el nombrador elija qué señalar, ella pide. Aprende sola qué la alivia: estando al lado
+de cada cosa con lugar, cuánto le bajó cada necesidad (promedio lento). Cada 4 ticks dice la palabra de lo que
+más le alivió la necesidad más urgente; el nombrador solo contesta "hay" si eso está a 2–8 casillas, sin decir
+para dónde. La dirección sale de lo que ella entiende de la palabra (paso c) y entra por `dicha`.
+
+**Medido** (256 pares × 1M en el bosque):
+
+| | malestar | % mal alto | % hambre | % sed | desmayos |
+|---|---|---|---|---|---|
+| nombrador de la etapa 20 | 0,244 | 12,14 | 14,03 | 12,52 | 61,4 |
+| pide (run 48971913816) | 0,245 (z 0,9) | 12,26 (z 0,3) | 14,73 (z 1,7) | 12,05 (z −2,0) | 62,2 |
+| pide, dirección al azar (run 48971916495, contra pide) | 0,246 (z 0,7) | 12,42 (z 0,4) | 15,07 | 12,06 | 63,3 |
+
+**No mejora, y entender sigue sin importar** (al azar da igual). Qué pide, por vida: lobo ~78.000 veces, agua
+~28.000, piedra, fruta, raíz, espina y nuez ~15.000 cada una, baya ~11.000. Pide mucho "lobo": su promedio de
+alivio es ruido (estar al lado del lobo coincide con momentos en que algo baja por otra razón) y gana el máximo
+entre valores chicos. Agua sí la pide mucho, y es lo que más atienden (~6.500).
+
+**Por qué, probablemente.** En las tres pruebas (etapas 20, 21 y 22) da igual qué dirección le llega: su mente no
+usa el *contenido* de `dicha`, solo que llegó algo. Antes de seguir con palabras para orientarse hay que mirar
+eso: cómo entra `dicha` a la mente propia y si alguna vez la empuja a moverse para ese lado.
+`PIDE_PALABRA = False` (apagada).
