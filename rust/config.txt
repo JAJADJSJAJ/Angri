@@ -74,6 +74,7 @@ NOMBRA_META = False           # (etapa 23) con NOMBRA: la palabra señalada qued
 META_TICKS = 40               # (etapa 23) cuánto le dura la palabra en la cabeza si no llega
 META_APARTE = False           # (etapa 23) la palabra en la cabeza entra por su propio casillero (34, libre sin MAYOR) y se mantiene la señal de un tick
 META_LUGAR = False            # (etapa 23) la palabra en la cabeza lleva a un lugar recordado (donde estuvo al lado de eso), aunque no lo vea
+META_LEJOS = 0                # (etapa 24) con META_LUGAR y PIDE_PALABRA: si lo que pide no está cerca pero hay a hasta N casillas, el nombrador contesta igual y la palabra la lleva al lugar real (0 = apagada)
 OBJETOS_INICIALES = 90
 OBJETOS_MAXIMO = 160
 PROB_OBJETO = 0.01            # por tick: cae una rama, rueda una piedra (si hay lugar)
