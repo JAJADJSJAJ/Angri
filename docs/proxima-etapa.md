@@ -55,7 +55,8 @@ unidades que nacen de lo vivido y se reciclan. También están prendidos:
 
 **Para mostrarla** (2026-12-11, rama local `visor-grabar`, sin subir):
 - `angri grabar` + `angri visor --grabacion`: fluido, con cuadros intermedios entre ticks, y el panel dentro del
-  video (16:9, 4:5, 1:1). El botón de grabar video falta probarlo en un navegador de verdad.
+  video (16:9, 4:5, 1:1). El botón de grabar video quedó probado en Edge (2026-12-13): baja un MP4 (H.264) que se
+  reproduce, ~12 MB cada 7 s a 1920×1080.
 - Borrador del post en `docs/linkedin.md`.
 
 **Velocidad hoy** (PC, `angri velocidad 1 200000`): ~23.000 ticks/s en la grilla y ~17.600 en el bosque de 256.
@@ -132,8 +133,8 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
 4. **El i5 como cuerpo**: buscar y usar herramientas.
 
 Pendientes chicos que quedaron de los chats:
-- probar el botón de grabar video en un navegador de verdad;
-- PR #40 (`visor-grabar`) abierto, falta que Fran lo mire;
+- ~~probar el botón de grabar video en un navegador de verdad~~ (hecho 2026-12-13 en Edge: MP4 que se reproduce);
+- ~~PR #40 (`visor-grabar`)~~ (mergeado);
 - poner al día `main` local, que no tiene el merge de la etapa 19;
 - decidir si el mayor o "imaginar 4 pasos" vuelven más adelante.
 - ~~etapa 20: control con dirección al azar~~ (hecho 2026-12-12: da igual que entender, ver README etapa 21);

@@ -3439,3 +3439,8 @@ hablen cuando hay algo cerca.
 Por la regla, todo apagado (`NOMBRA_META`, `META_APARTE`, `META_LUGAR`, `PIDE_PALABRA` en `False`; queda
 `NOMBRA=True`). Lo que se aprende: la palabra ya puede mover la conducta; para que valga la pena tiene que nombrar
 algo que ella **no** encontraría sola (lejos, escondido, o un peligro que no ve), no lo que tiene a 2–8 casillas.
+
+### Botón de grabar video, probado (2026-12-13)
+Con `angri grabar 7 400 2000 MUNDO=bosque OBJETOS=True` y `angri visor --grabacion`, en Edge: "● grabar video"
+pasa a "■ parar" y "grabando (video/mp4)…", y al parar baja `angri-7-16x9.mp4` (12,5 MB por ~7 s a 1920×1080,
+16 Mbit/s). El MP4 se abre y se reproduce, con el panel adentro. Chrome y Edge graban MP4; Firefox cae a WebM.
