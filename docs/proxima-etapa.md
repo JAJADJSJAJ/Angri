@@ -121,7 +121,12 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    no mejora (malestar z 0,9) y con dirección al azar da igual. Su mente no usa para dónde dice `dicha`, solo que
    llegó algo. Siguiente: mirar cómo entra `dicha` a la mente propia antes de más palabras para orientarse.
    **Diagnóstico:** sigue la dirección dicha 19,9 % (al azar 18,1 %, moverse cualquiera ~20 %): no la usa. Llega
-   un tick cada tanto y la recompensa queda lejos. A decidir: que la dirección dure, o que entre como lugar meta.2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
+   un tick cada tanto y la recompensa queda lejos. A decidir: que la dirección dure, o que entre como lugar meta.
+   **Etapa 23 (2026-12-12/13), la palabra queda en la cabeza:** apagada. Por primera vez entender importa (con
+   dirección al azar: hambre +1,7 puntos, malestar z 3–5) y llega a lo nombrado 27–65 %, pero no le gana al
+   nombrador simple (malestar z −1 a +1,7; `META_LUGAR` sin casillero propio peor, z 7,6). Siguiente: que la
+   palabra nombre algo que no encontraría sola (lejos o escondido), no lo que tiene a 2–8 casillas.
+2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
 4. **El i5 como cuerpo**: buscar y usar herramientas.

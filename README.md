@@ -3406,3 +3406,36 @@ mente no usa el contenido de `dicha`. El átomo "me dijeron por acá" entra en c
 cada tanto y llegar a lo nombrado lleva varios pasos: la recompensa queda lejos y no se le pega.
 Siguiente (a decidir): que la dirección dure hasta llegar o hasta que cambie, o que llegue por otra entrada (por
 ejemplo, como un lugar al que quiere ir, igual que el hogar), y volver a medir el control al azar.
+
+## Etapa 23: la palabra queda en la cabeza (`NOMBRA_META`, 2026-12-12/13) — apagada
+**Qué es.** Para que la dirección no llegue un solo tick, la palabra señalada (o pedida) **queda en la cabeza**
+hasta llegar a eso o hasta `META_TICKS`, y su mente ve cada tick para dónde queda, al elegir y al aprender. Se
+probaron tres formas: por la entrada de `dicha` (`NOMBRA_META`), por su propio casillero (`META_APARTE`, átomo 34)
+y como un **lugar recordado** donde estuvo al lado de eso, aunque no lo vea (`META_LUGAR`). Con `PIDE_PALABRA` ella
+pide; pedir aprende el alivio por encima del normal y mira el efecto en todo el cuerpo (así deja de pedir lobo).
+
+**Medido** (256 pares × 1M en el bosque; A = nombrador simple de la etapa 20, `% llega` = llega a lo nombrado):
+
+| variante (run) | malestar B−A (z) | % mal alto | % llega | contra dirección al azar |
+|---|---|---|---|---|
+| meta, sin pedir, 12 ticks (48980416244) | +0,001 (0,6) | 11,5 → 11,9 | 19,5 | — |
+| meta + pide, 40 (48986054678 / 48991405617) | −0,001 / +0,003 (−0,5 / 1,7) | 11,5 → 11,3 / 12,1 | 50,8 / 42,5 | azar peor: malestar z 4,7 / 3,2, hambre z 4,2 |
+| meta + pide, 20 (48986060083 / 48991399514) | −0,002 / +0,002 (−1,0 / 1,1) | 11,5 → 11,0 / 11,9 | 34,0 / 27,3 | azar peor: malestar z 4,7, hambre +1,8 (z 4,7) |
+| aparte + pide, 20 (49029422651) | +0,002 (1,3) | 11,5 → 11,8 | 27,4 | azar: z 1,4 |
+| aparte, sin pedir, 20 (49029428552) | +0,005 (3,0) | 11,5 → 12,8 | — | — |
+| aparte + lugar + pide (49035436242) | +0,002 (1,2) | 11,5 → 11,9 | 62,5 | azar: z 1,6; llega 62 → 43 %, comidas −74 (z −1,9) |
+| lugar + pide, sin aparte (49035441916) | **+0,013 (7,6)** | 11,5 → **14,2** | 64,6 | — (desmayos por hambre 45 → 61, z 6,4) |
+
+**Lo que cambió: por primera vez entender importa.** Desde la etapa 20 daba igual que la dirección fuera la buena
+o una al azar. Con la palabra en la cabeza, la dirección al azar la deja con más hambre (+1,6 a +1,8 puntos, z ~4)
+y más malestar (z 3–5): ahora sí sigue para dónde queda lo que le nombran, y llega en 27–65 % de las veces.
+
+**Lo que no cambió: no le gana al nombrador simple.** Ninguna variante baja el malestar con una diferencia que se
+sostenga (las dos tandas de meta + pide se contradicen: z −0,5 contra 1,7, y −1,0 contra 1,1). Ir a lo nombrado
+le sirve tanto como lo que ya hacía sola, y el lugar recordado sin casillero propio la hace ir lejos a algo que
+ya no está: llega más (65 %), come menos y se desmaya más de hambre. Lo que ayuda del nombrador sigue siendo que le
+hablen cuando hay algo cerca.
+
+Por la regla, todo apagado (`NOMBRA_META`, `META_APARTE`, `META_LUGAR`, `PIDE_PALABRA` en `False`; queda
+`NOMBRA=True`). Lo que se aprende: la palabra ya puede mover la conducta; para que valga la pena tiene que nombrar
+algo que ella **no** encontraría sola (lejos, escondido, o un peligro que no ve), no lo que tiene a 2–8 casillas.
