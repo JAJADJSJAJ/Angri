@@ -79,6 +79,10 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
 
 **Medido el 2026-12-11 (README, "Paso 0"): 13,5 %** con el código de hoy, en el bosque de 256 con objetos (como nacería en el i5), 256 vidas de 1 M de ticks. Nunca toca el tope, 0 % de vidas trabadas, y el malestar baja año a año (0,34 → 0,22). Lo que duele: el hambre de invierno (26 %), rachas de ~11 días y ~7 desmayos por hambre por año. Prenderla queda a decisión de Fran.
 
+**Re-medido el 2026-12-15 con lo de hoy (etapas 24 y 28 prendidas), vidas de 5M (~50 años): 8,4 %** del tiempo con
+malestar alto (contra 9,6 % con el nombrador simple, z −2,6), nunca en el tope, 0 trabadas; menos sed y desmayos,
+mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), igual que antes.
+
 ## Qué falta para la meta
 | Meta | Hoy | Falta |
 |---|---|---|
