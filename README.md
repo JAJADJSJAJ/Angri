@@ -3596,3 +3596,25 @@ Probado en Edge con una vida en vivo: aparece el globo, el "no" llega y cuenta c
 idéntico después de mover el código (misma vida, 19.711 palabras, 84,7 %). La foto en vivo lleva lo que dice en
 `frase` (en vivo ya existía `dice`, la lista de lo que dice con las palabras de Fran: chocaban). No se puede medir
 con `comparar` (necesita a Fran del otro lado); la vida sin Fran no cambia y `cargo test --release` da igual.
+
+## Vidas largas con lo de hoy (2026-12-15)
+¿Lo prendido en las etapas 24 y 28 (pedir con la palabra en la cabeza, `META_LEJOS`, `DICE_CONTESTA`) sigue
+ayudando en vidas largas? 128 pares × 5M ticks (~50 años suyos) en el bosque con objetos, A = nombrador simple de
+la etapa 20, B = lo de hoy (run 49326576627):
+
+| | etapa 20 | hoy | B−A (z) |
+|---|---|---|---|
+| malestar | 0,228 | 0,223 | −0,005 (−2,7) |
+| **% malestar alto** | 9,6 | **8,4** | −1,2 (−2,6) |
+| % sed | 8,5 | 6,9 | −1,6 (−5,6) |
+| % hambre | 12,7 | 12,1 | −0,6 (−1,0) |
+| desmayos | 310 | 266 | −44 (−2,3) |
+| mordidas / heridas | 351 / 355 | 361 / 367 | +3 % (2,2 / 1,7) |
+| % en el tope / trabadas | 0 / 0 | 0 / 0 | |
+
+**Se sostiene**: lo de hoy pasa menos tiempo mal también de grande, sobre todo por la sed (la palabra la lleva al
+agua lejos). Un poco más de mordidas (+3 %): anda más. El malestar baja hasta el año ~13 (0,34 → 0,20) y después
+sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
+
+**El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
+de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
