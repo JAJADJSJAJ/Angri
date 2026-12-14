@@ -230,7 +230,12 @@ impl Nombrador {
                         if self.lugar {
                             // el destino: el lugar recordado más cercano donde estuvo al lado de eso (en el control, uno al azar)
                             let (x, y) = (a.x, a.y);
-                            let r = &self.recuerdos[k];
+                            let r = if c.meta_lejos > 8 {
+                                donde_r(a, CON_LUGAR[k], c.meta_lejos) // (META_LEJOS) donde está de verdad, cerca o lejos
+                            } else {
+                                self.recuerdos[k].clone()
+                            };
+                            let r = &r;
                             self.destino = if c.nombra_azar || r.is_empty() {
                                 let g = h.wrapping_mul(0xBF58476D1CE4E5B9);
                                 (x + (g % 31) as i64 - 15, y + ((g >> 20) % 31) as i64 - 15)
@@ -342,20 +347,25 @@ pub const CON_LUGAR: [usize; 8] = [0, 1, 2, 3, 4, 6, 7, 12];
 
 /// dónde está lo que nombra la palabra i, cerca (Manhattan ≤ 8): las posiciones, para ver si una dirección acerca
 fn donde(a: &Angri, i: usize) -> Vec<(i64, i64)> {
+    donde_r(a, i, 8)
+}
+
+/// (etapa 24) como `donde`, hasta r casillas
+fn donde_r(a: &Angri, i: usize, r: i64) -> Vec<(i64, i64)> {
     let b = match &a.mundo {
         Mundo::B(b) => b,
         Mundo::G(_) => return vec![],
     };
     let (x, y) = (a.x, a.y);
-    let cerca = |p: &(i64, i64)| (p.0 - x).abs() + (p.1 - y).abs() <= 8;
+    let cerca = |p: &(i64, i64)| (p.0 - x).abs() + (p.1 - y).abs() <= r;
     match i {
         0..=3 => b.comida.iter().filter(|c| c.1 as usize == i).map(|c| c.0).filter(cerca).collect(),
         12 => std::iter::once(b.predador).chain(b.otros.iter().map(|o| o.0)).filter(cerca).collect(),
         _ => {
             let (w, h) = a.mundo.ancho_alto();
             let mut o = vec![];
-            for cy in (y - 8).max(0)..=(y + 8).min(h - 1) {
-                for cx in (x - 8).max(0)..=(x + 8).min(w - 1) {
+            for cy in (y - r).max(0)..=(y + r).min(h - 1) {
+                for cx in (x - r).max(0)..=(x + r).min(w - 1) {
                     let g = a.mundo.en(cx, cy);
                     let es = match i {
                         4 => g == AGUA,
@@ -553,6 +563,10 @@ impl Nombrador {
         self.pedidas[k] += 1;
         let cerca = Self::lugares(a).iter().any(|&(j, _)| j == k);
         if cerca {
+            self.atendidas[k] += 1;
+            Some(k)
+        } else if c.meta_lejos > 8 && !donde_r(a, CON_LUGAR[k], c.meta_lejos).is_empty() {
+            // (META_LEJOS) no está cerca, pero el nombrador sabe dónde hay: "agua, lejos, por allá"
             self.atendidas[k] += 1;
             Some(k)
         } else {

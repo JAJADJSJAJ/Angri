@@ -127,6 +127,10 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    dirección al azar: hambre +1,7 puntos, malestar z 3–5) y llega a lo nombrado 27–65 %, pero no le gana al
    nombrador simple (malestar z −1 a +1,7; `META_LUGAR` sin casillero propio peor, z 7,6). Siguiente: que la
    palabra nombre algo que no encontraría sola (lejos o escondido), no lo que tiene a 2–8 casillas.
+   **Etapa 24 (2026-12-13), `META_LEJOS=48`: prendida.** Si pide algo que no está cerca, el nombrador le dice
+   dónde hay (hasta 48 casillas): malestar −0,004/−0,007 (z −2,4/−4,8, dos tandas), malestar alto 11,4 → 10,3 %,
+   y con dirección al azar peor (z 5,7). Primera palabra que ayuda por lo que dice. El i5 nacería con esto.
+   Siguiente: lobo (que la palabra avise de un peligro que no ve) y más palabras.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).

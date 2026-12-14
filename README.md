@@ -3444,3 +3444,26 @@ algo que ella **no** encontraría sola (lejos, escondido, o un peligro que no ve
 Con `angri grabar 7 400 2000 MUNDO=bosque OBJETOS=True` y `angri visor --grabacion`, en Edge: "● grabar video"
 pasa a "■ parar" y "grabando (video/mp4)…", y al parar baja `angri-7-16x9.mp4` (12,5 MB por ~7 s a 1920×1080,
 16 Mbit/s). El MP4 se abre y se reproduce, con el panel adentro. Chrome y Edge graban MP4; Firefox cae a WebM.
+
+## Etapa 24: que la palabra nombre lo que no encontraría sola (`META_LEJOS`, 2026-12-13) — prendida
+**Qué es.** Sobre la etapa 23 (pide, la palabra queda en la cabeza, por su casillero, hacia un lugar): cuando
+pide algo que **no** está a 2–8 casillas, el nombrador igual le contesta si hay a hasta `META_LEJOS` casillas, y la
+palabra la lleva al lugar de verdad ("agua, lejos, por allá"). Antes solo le nombraban lo que ya iba a encontrar.
+
+**Medido** (256 pares × 1M en el bosque, contra el nombrador simple de la etapa 20; dos tandas de semillas):
+
+| | malestar B−A (z) | % mal alto | desmayos por hambre | % llega |
+|---|---|---|---|---|
+| hasta 24, semillas 0–255 (49181194457) | −0,005 (−2,9) | 11,5 → 10,4 (z −2,8) | 44,9 → 41,0 | 48 |
+| hasta 24, semillas 256–511 (49186831351) | −0,004 (−2,8) | 11,3 → 10,5 (z −2,6) | 44,7 → 41,6 | 49 |
+| hasta 48, semillas 0–255 (49181203877) | −0,004 (−2,4) | 11,5 → 10,6 (z −2,7) | 44,9 → 41,1 | 45 |
+| hasta 48, semillas 256–511 (49186834710) | **−0,007 (−4,8)** | 11,3 → 10,1 (z −3,9) | 44,7 → 39,5 (z −2,5) | 45 |
+| control: hasta 24 con dirección al azar (49181197203) | **+0,009 (5,7) peor** | 10,4 → 12,1 | 41,0 → 47,2 | 49 |
+
+**Primera vez que una palabra mejora la vida por lo que dice.** Las dos tandas bajan el malestar y el malestar
+alto, y con la dirección al azar empeora mucho: lo que ayuda es saber *para dónde*, no solo que le hablen. Heridas
+y mordidas, iguales (heridas +1 a +3, z < 2). Por qué ahora sí: le nombran justo lo que necesita y no ve, así que
+la palabra le ahorra buscar a ciegas.
+
+**Prendido en el bosque** (`PIDE_PALABRA`, `NOMBRA_META`, `META_APARTE`, `META_LUGAR` en `True`, `META_LEJOS = 48`).
+La grilla no cambia (el nombrador vive solo en el bosque), así que `referencia.txt` queda igual.
