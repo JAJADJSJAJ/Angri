@@ -19,7 +19,7 @@ Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
 
 Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (al día el 2026-12-15, hasta la etapa 30)
+## Dónde está hoy (al día el 2026-12-15, hasta la etapa 32)
 **La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
 unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
@@ -41,7 +41,7 @@ alto** (2026-12-15). Duerme cuando pensó mucho.
 - **No aprende a alejarse del lobo cuando ya lo tiene encima.**
 
 **El lenguaje** (etapas 20–30, en el bosque).
-- Un nombrador (sin LLM: ve el mundo y nombra) le dice **60 palabras**; ancla ~35 por vida (etapa 26).
+- Un nombrador (sin LLM: ve el mundo y nombra) le dice **60 palabras**; ancla ~41 por vida (etapa 32; 35 en la 26).
 - **Pide** la palabra de lo que la alivia y la palabra le queda en la cabeza y la lleva ahí, aunque esté lejos
   (`META_LEJOS`, etapa 24, prendida: primera palabra que ayuda por lo que dice).
 - **Dice** frases de dos palabras con lo que más se le nota (etapa 27): verdad 86 % contra 27 % al azar. En el
@@ -49,7 +49,11 @@ alto** (2026-12-15). Duerme cuando pensó mucho.
 - **Le contestan** sí/no y corrige la palabra (`DICE_CONTESTA`, etapa 28, prendida); Fran también puede, desde el
   visor (etapa 30).
 - Con Fran (`--fran`): frases de dos con las 8 palabras viejas, "qué te pasa", y palabras que Fran inventa.
-- No se anclan: direcciones (no siente para dónde se movió), lobo y eventos raros (los vive poco).
+- Desde la etapa 32 se anclan las direcciones y "quieta" (siente para dónde se movió) y "lobo" en ~la mitad de
+  las vidas; dice hasta tres palabras (verdad 90 %) y contesta "qué te pasa" con las 60. El chat de Fran tiene
+  las 60. No se anclan los eventos raros (los vive poco).
+- Etapa 31: susto, grasa, dormir mojada, alivio al construir y diccionario solo para palabras poco oídas,
+  medidos y apagados (README).
 
 **Lo que se probó y quedó apagado** (no sirvió o fue neutro), detalle en el README:
 - el mayor que se imita (etapa 15): ayuda mientras está, pero no enseña;
@@ -96,12 +100,12 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 |---|---|---|
 | Siempre prendida en el i5 | instalada, apagada; malestar alto 8,4 % en 50 años | que Fran decida prenderla; reinstalar con `deploy/instalar.sh`; mirar su malestar real a las semanas; vidas de más de 50 años |
 | Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita (7 ideas apagadas); más animales; construir a propósito |
-| Cuerpo y supervivencia | come, esquiva espinas, casi no se traba | mordidas (se queda quieta con el lobo al lado: 8 ideas apagadas); hambre de invierno (26 %); el mayor o imaginar, ¿vuelven? |
-| Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sin diseño) |
-| Hablar y entender | 60 palabras (~35 ancladas), pide, dice frases de 2 (86 % verdad), le contestan | cientos de palabras; direcciones, "quieta", lobo; frases más largas; contestar preguntas y el chat de Fran con las 60; que Fran le enseñe de verdad |
+| Cuerpo y supervivencia | come, esquiva espinas, casi no se traba | mordidas (se queda quieta con el lobo al lado: 8 ideas apagadas); hambre de invierno (26 %; la grasa no ayudó, etapa 31); el mayor o imaginar, ¿vuelven? |
+| Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sin diseño; un alivio puesto a mano por construir la hizo descuidar la comida, etapa 31) |
+| Hablar y entender | 60 palabras (~41 ancladas con direcciones, quieta, lobo), pide, dice hasta 3 (90 % verdad), contesta con las 60, le contestan, chat con las 60 | cientos de palabras; que Fran le enseñe de verdad (en vivo) |
 | Leer, diccionario | diccionario chico probado: peor que no leer | un diccionario que sirva (antes, palabras para cosas que vio); después texto real |
 | Buscar, herramientas, i5 como cuerpo | "pensar cansa" (etapa 18) | acciones sobre el i5 (archivos, red, programas), sin diseño; sentir el i5 de verdad |
-| Mostrarla | visor fluido, grabar video, globo | poner al día el borrador del post (`docs/linkedin.md`), grabar el video y publicar (Fran) |
+| Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
 0. ~~**Medir el malestar alto con el código de hoy**~~ (hecho 2026-12-11: 13,5 %, ver arriba). Prender el i5 queda a decisión de Fran.
