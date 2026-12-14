@@ -77,6 +77,7 @@ META_LUGAR = True             # (etapa 23) la palabra en la cabeza lleva a un lu
 META_LEJOS = 48               # (etapa 24) con META_LUGAR y PIDE_PALABRA: si lo que pide no está cerca pero hay a hasta N casillas, el nombrador contesta igual y la palabra la lleva al lugar real (0 = apagada)
 AVISA_LOBO = 0                # (etapa 25) con NOMBRA_META: si el lobo está más lejos de lo que huele y hasta N casillas, el nombrador le dice para qué lado está (casillero 33); qué hacer lo aprende sola (0 = apagada)
 DICE_CONTESTA = True          # (etapa 28) cuando dice una palabra le contestan sí o no (si es verdad) y la corrige
+DICCIONARIO = 0.0             # (etapa 29) cuánto acerca, cada vez que le hablan, lo que asocia cada palabra difícil a lo que asocian las de su definición (0 = no lee)
 OBJETOS_INICIALES = 90
 OBJETOS_MAXIMO = 160
 PROB_OBJETO = 0.01            # por tick: cae una rama, rueda una piedra (si hay lugar)
