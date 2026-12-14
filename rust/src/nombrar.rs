@@ -175,6 +175,8 @@ pub struct Nombrador {
     pub dada: Option<(usize, i64, i64)>,
     pub dadas: i64,
     pub seguidas: i64,
+    /// (etapa 27) lo que dice ella
+    pub dice: Dice,
     pub dichas: [i64; N],
 }
 
@@ -190,12 +192,80 @@ pub fn rivales(i: usize) -> u128 {
     }
 }
 
+/// (etapa 27) Angri dice: cada vez que le hablan, las dos palabras que más se le notan ahora (lo que asocia cada
+/// una, comparado con lo que suele asociarla: media y varianza lentas). Nadie le dice qué decir. Solo habla: no
+/// toca la mente ni el azar. Para medir (segunda mitad de la vida): cuántas veces lo que dice es verdad, contra
+/// cuántas veces esa palabra es verdad en general.
+pub struct Dice {
+    media: Vec<f64>,
+    var: Vec<f64>,
+    /// lo último que dijo (para el visor)
+    pub frase: Option<[usize; 2]>,
+    /// por palabra: veces que la dijo, veces que era verdad al decirla, veces que era verdad en un toque cualquiera
+    pub dichas: Vec<i64>,
+    pub ciertas: Vec<i64>,
+    pub verdad: Vec<i64>,
+    pub toques: i64,
+    /// frases de dos: cuántas, en cuántas las dos eran verdad, y lo que se esperaría al azar (suma de p1·p2)
+    pub frases: i64,
+    pub frases_ok: i64,
+}
+
+pub const DICE_Z: f64 = 1.5; // dice una palabra si se le nota al menos esto por encima de lo normal
+
+impl Dice {
+    fn new() -> Dice {
+        Dice { media: vec![0.0; N], var: vec![0.01; N], frase: None, dichas: vec![0; N], ciertas: vec![0; N], verdad: vec![0; N], toques: 0, frases: 0, frases_ok: 0 }
+    }
+    /// s: lo que asocia cada palabra ahora; v: qué es verdad (solo para medir, si mide)
+    fn decir(&mut self, s: &[f64], v: &[bool; N], mide: bool) {
+        let z: Vec<f64> = (0..N).map(|i| (s[i] - self.media[i]) / self.var[i].sqrt().max(1e-3)).collect();
+        for i in 0..N {
+            let d = s[i] - self.media[i];
+            self.media[i] += 0.001 * d;
+            self.var[i] += 0.001 * (d * d - self.var[i]);
+        }
+        let mut orden: Vec<usize> = (0..N).collect();
+        orden.sort_by(|&a, &b| z[b].partial_cmp(&z[a]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b)));
+        let (p, q) = (orden[0], orden[1]);
+        self.frase = if z[p] >= DICE_Z { Some([p, if z[q] >= DICE_Z { q } else { usize::MAX }]) } else { None };
+        if !mide {
+            return;
+        }
+        self.toques += 1;
+        for i in 0..N {
+            self.verdad[i] += v[i] as i64;
+        }
+        if let Some([p, q]) = self.frase {
+            self.dichas[p] += 1;
+            self.ciertas[p] += v[p] as i64;
+            if q != usize::MAX {
+                self.dichas[q] += 1;
+                self.ciertas[q] += v[q] as i64;
+                self.frases += 1;
+                self.frases_ok += (v[p] && v[q]) as i64;
+            }
+        }
+    }
+}
+
+impl crate::guardar::Pieza for Dice {
+    fn guardar(&self, e: &mut crate::guardar::Escritor) {
+        ((self.media.clone(), self.var.clone()), ((self.dichas.clone(), self.ciertas.clone()), (self.verdad.clone(), (self.toques, (self.frases, self.frases_ok))))).guardar(e);
+    }
+    fn cargar(l: &mut crate::guardar::Lector) -> Self {
+        let mut d = Dice::new();
+        ((d.media, d.var), ((d.dichas, d.ciertas), (d.verdad, (d.toques, (d.frases, d.frases_ok))))) = crate::guardar::Pieza::cargar(l);
+        d
+    }
+}
+
 impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
-            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0 }
+            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new() }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -255,6 +325,9 @@ impl Nombrador {
                 self.voc.escuchar(Some(i), &x, 1.0, c);
                 self.dichas[i] += 1;
             }
+            // (etapa 27) y ella dice lo que más se le nota
+            let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
+            self.dice.decir(&s, &v, ticks > 0 && a.edad > ticks / 2);
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
                 let rot = self.senalar(a, s, c);
                 let pedida = if self.pide { self.pedir(a, c) } else { None };
@@ -359,6 +432,16 @@ pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
         }
         println!("pedidas: {:?}", n.pedidas);
     }
+    let d = &n.dice;
+    println!("dice: palabra, veces que la dijo, % verdad al decirla, % verdad en general");
+    for i in 0..N {
+        if d.dichas[i] > 0 {
+            println!("dice {:<10} {:>6} {:.3} {:.3}", PALABRAS[i], d.dichas[i], d.ciertas[i] as f64 / d.dichas[i] as f64, d.verdad[i] as f64 / d.toques.max(1) as f64);
+        }
+    }
+    let (dn, dc): (i64, i64) = (d.dichas.iter().sum(), d.ciertas.iter().sum());
+    let esp: f64 = (0..N).map(|i| d.dichas[i] as f64 * d.verdad[i] as f64 / d.toques.max(1) as f64).sum();
+    println!("dice total {} acierta {:.3} azar {:.3} frases {} ambas {:.3} toques {}", dn, dc as f64 / dn.max(1) as f64, esp / dn.max(1) as f64, d.frases, d.frases_ok as f64 / d.frases.max(1) as f64, d.toques);
     let (an, me) = n.ancladas();
     println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
     for (k, &i) in CON_LUGAR.iter().enumerate() {
@@ -534,6 +617,8 @@ impl crate::guardar::Pieza for Nombrador {
                 (self.recuerdos.clone(), self.destino).guardar(e);
             }
         }
+        e.campo("dice");
+        self.dice.guardar(e);
         if self.pide {
             e.campo("pide");
             (((self.valor.clone(), self.previa), self.media), (self.pedidas, self.atendidas)).guardar(e);
@@ -553,6 +638,9 @@ impl crate::guardar::Pieza for Nombrador {
                 n.lugar = true;
                 (n.recuerdos, n.destino) = crate::guardar::Pieza::cargar(l);
             }
+        }
+        if l.campo_opcional("dice") {
+            n.dice = crate::guardar::Pieza::cargar(l);
         }
         if l.campo_opcional("pide") {
             n.pide = true;

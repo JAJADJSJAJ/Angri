@@ -72,11 +72,13 @@ jobs:
           merge-multiple: true
       - name: Juntar
         run: |
-          awk 'FNR>1 && $1!="ancladas" && $1!="entiende" { n[$1]++; d[$1]+=$2; if ($3!="-") { m[$1]++; s[$1]+=$3; if ($3>=0.8) a[$1]++ } if ($4!="-") { pm[$1]++; ps[$1]+=$4; if ($4>=0.8) pa[$1]++ } if (!($1 in o)) { o[$1]=++k; w[k]=$1 } }
+          awk 'FNR>1 && $1!="ancladas" && $1!="entiende" && $1!="dice" && $1!="nec" && $1!="valor" && $1!="pedidas:" { n[$1]++; d[$1]+=$2; if ($3!="-") { m[$1]++; s[$1]+=$3; if ($3>=0.8) a[$1]++ } if ($4!="-") { pm[$1]++; ps[$1]+=$4; if ($4>=0.8) pa[$1]++ } if (!($1 in o)) { o[$1]=++k; w[k]=$1 } }
                END { printf "%-10s %9s %8s %9s %8s %7s %8s\n", "palabra", "dichas/v", "medible", "AUC media", "anclada", "pares", "par>=.8";
                      for (i=1;i<=k;i++) { p=w[i]; printf "%-10s %9.0f %5d/%-2d %9s %5d/%-2d %7s %5d/%-2d\n", p, d[p]/n[p], m[p], n[p], (m[p]? sprintf("%.3f", s[p]/m[p]) : "-"), a[p], m[p], (pm[p]? sprintf("%.3f", ps[p]/pm[p]) : "-"), pa[p], pm[p] } }' vidas/vida-*.txt > tabla.txt
           grep -h ancladas vidas/vida-*.txt | awk '{ an+=$5; me+=$7; n++ } END { printf "por vida: %.1f ancladas de %.1f medibles (%d vidas)\n", an/n, me/n, n }' >> tabla.txt
           grep -h "^entiende" vidas/vida-*.txt | awk '{ n[$2]+=$3; ok[$2]+=$3*$4; az[$2]+=$3*$5; od[$2]+=$3*$6; if ($4>$5) g[$2]++; if ($6>$5) gd[$2]++; v[$2]++ } END { print ""; print "entiende: casos, acierto junta, azar, vidas sobre el azar, acierto por direccion, vidas sobre el azar"; for (p in n) printf "%-8s %7d %.3f %.3f %d/%d %.3f %d/%d\n", p, n[p], ok[p]/n[p], az[p]/n[p], g[p], v[p], od[p]/n[p], gd[p], v[p] }' >> tabla.txt
+          grep -h "^dice total" vidas/vida-*.txt | awk '{ n+=$3; ac+=$3*$5; az+=$3*$7; f+=$9; fa+=$9*$11; if ($5>$7) g++; v++ } END { print ""; printf "dice (etapa 27): %.0f palabras por vida, verdad %.3f contra azar %.3f (%d/%d vidas por encima); frases de dos %.0f por vida, las dos verdad %.3f\n", n/v, ac/n, az/n, g, v, f/v, fa/f }' >> tabla.txt
+          grep -h "^dice " vidas/vida-*.txt | grep -v "^dice total\|^dice:" | awk '{ d[$2]+=$3; c[$2]+=$3*$4; g[$2]+=$5; m[$2]++; if (!($2 in o)) { o[$2]=++k; w[k]=$2 } } END { print "dice por palabra: veces por vida, verdad al decirla, verdad en general"; for (i=1;i<=k;i++) { p=w[i]; printf "  %-10s %7.0f %.3f %.3f\n", p, d[p]/64, c[p]/d[p], g[p]/m[p] } }' >> tabla.txt
           cat tabla.txt
           { echo '```'; cat tabla.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
