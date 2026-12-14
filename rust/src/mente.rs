@@ -53,11 +53,13 @@ pub fn alivia(n: usize) -> u8 {
 pub struct Cuerpo {
     pub v: [f64; 7],
     pub n: usize, // 5 en la grilla, 7 en el bosque
+    /// (etapa 31, GRASA) reserva: lo que come de más estando llena; la alimenta cuando tiene hambre
+    pub grasa: f64,
 }
 
 impl Cuerpo {
     pub fn new(bosque: bool, c: &Config) -> Cuerpo {
-        Cuerpo { v: c.equilibrio, n: if bosque { 7 } else { 5 } }
+        Cuerpo { v: c.equilibrio, n: if bosque { 7 } else { 5 }, grasa: 0.0 }
     }
 
     fn clip_todo(&mut self) {
@@ -128,6 +130,20 @@ impl Cuerpo {
     }
     pub fn comer(&mut self, cuanto: f64) {
         self.v[ENERGIA] = clip(self.v[ENERGIA] + cuanto);
+    }
+    /// (GRASA) come: lo que no entra en la energía se guarda (hasta `tope`)
+    pub fn comer_guarda(&mut self, cuanto: f64, tope: f64) {
+        let sobra = (self.v[ENERGIA] + cuanto - 1.0).max(0.0);
+        self.comer(cuanto);
+        self.grasa = (self.grasa + sobra).min(tope);
+    }
+    /// (GRASA) con hambre, la grasa pasa de a poco a la energía
+    pub fn quemar_grasa(&mut self) {
+        if self.v[ENERGIA] < 0.4 && self.grasa > 0.0 {
+            let d = self.grasa.min(0.002);
+            self.grasa -= d;
+            self.v[ENERGIA] = clip(self.v[ENERGIA] + d);
+        }
     }
     pub fn descansar(&mut self) {
         self.v[CANSANCIO] = clip(self.v[CANSANCIO] - 0.01);
@@ -1098,7 +1114,7 @@ impl Hipocampo {
     }
 }
 
-crate::pieza!(Cuerpo { v, n });
+crate::pieza!(Cuerpo { v, n, grasa });
 crate::pieza!(Quimica { adenosina, cortisol, dopamina, noradrenalina, previo });
 crate::pieza!(Momento { s, rasgos, a, r, s2, pos, necesidad, p, temp });
 crate::pieza!(Lugares { v });

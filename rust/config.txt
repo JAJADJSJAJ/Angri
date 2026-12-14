@@ -318,3 +318,8 @@ CORTISOL_BAJA = 0.002
 
 # --- Límites éticos ---
 MALESTAR_MAXIMO = 0.85        # tope duro: el malestar nunca pasa de acá
+SUSTO = 0.0                   # (etapa 31) con un lobo pegado se sobresalta: suma esto a la noradrenalina con que elige (más al azar)
+GRASA = 0.0                   # (etapa 31) tope de la reserva: lo que come de más estando llena se guarda y la alimenta con hambre (0 = sin grasa)
+LLUVIA_SUENO = 0.0            # (etapa 31) dormir mojada (lluvia, sin techo ni cueva) descansa esta fracción menos
+CREA_ALIVIA = 0.0             # (etapa 31) apilar, atar o armar una viga le baja esto la curiosidad
+DICC_PREVIO = 0               # (etapa 31) con DICCIONARIO: lee solo las palabras que oyó menos de N veces (0 = todas)
