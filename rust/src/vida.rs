@@ -207,6 +207,7 @@ impl Angri {
                 None => {
                     let palabras = if c.frase { self.oido.palabras() } else { vec![] };
                     let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar, (self.x, self.y))) } else { None };
+                    let meta = crate::nombrar::con_lobo(meta, crate::nombrar::aviso_lobo(self, c));
                     self.mente.elegir(&sentida, &self.cuerpo.v, necesidad, (self.x, self.y),
                                       self.quimica.noradrenalina, self.malestar, &palabras, dicha,
                                       meta.as_deref(),
@@ -342,6 +343,7 @@ impl Angri {
             let tacto = self.tacto(c);
             let clima = self.clima(c);
             let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar, (self.x, self.y))) } else { None };
+                    let meta = crate::nombrar::con_lobo(meta, crate::nombrar::aviso_lobo(self, c));
             self.mente.aprender(recompensa, &sentida, &self.cuerpo.v, foco, (self.x, self.y), tacto.as_ref(),
                                 clima, self.cuerpo.n, fin.is_some(), choco, meta.as_deref(), c);
             if let Some(t) = &mut self.talamo {
