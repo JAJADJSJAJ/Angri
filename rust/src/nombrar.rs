@@ -211,6 +211,23 @@ pub struct Dice {
     pub frases_ok: i64,
 }
 
+/// (etapa 29) un diccionario chico: cada palabra difícil (la vive poco) definida con palabras que ya ancla.
+/// Es texto, como el que le escribiría Fran: no le dice qué hacer.
+pub const DICCIONARIO: [(&str, &[&str]); 12] = [
+    ("lobo", &["dolor", "herida", "bosque"]),
+    ("fuego", &["calor", "arde"]),
+    ("techo", &["palo", "lluvia"]),
+    ("cueva", &["piedra", "frio"]),
+    ("lastima", &["espina", "dolor"]),
+    ("muerde", &["lobo", "dolor"]),
+    ("quema", &["fuego", "dolor"]),
+    ("prende", &["fuego", "palo"]),
+    ("enferma", &["mal", "dolor"]),
+    ("come", &["hambre", "fruta"]),
+    ("bebe", &["sed", "agua"]),
+    ("descubre", &["bien", "claro"]),
+];
+
 pub const DICE_Z: f64 = 1.5; // dice una palabra si se le nota al menos esto por encima de lo normal
 
 impl Dice {
@@ -324,6 +341,19 @@ impl Nombrador {
                 let i = verdad[((a.edad / self.cada) as usize).wrapping_mul(2654435761) % verdad.len()];
                 self.voc.escuchar(Some(i), &x, 1.0, c);
                 self.dichas[i] += 1;
+            }
+            if c.diccionario > 0.0 {
+                // (etapa 29) lee el diccionario: lo que asocia cada palabra definida se acerca a lo que asocian las de su definición
+                let idx = |w: &str| PALABRAS.iter().position(|p| *p == w).unwrap();
+                for (w, def) in DICCIONARIO.iter() {
+                    let i = idx(w);
+                    let n = def.len() as f64;
+                    let media: Vec<f64> = (0..self.voc.assoc[i].len())
+                        .map(|k| crate::mente::psum(def.iter().map(|d| self.voc.assoc[idx(d)][k])) / n).collect();
+                    for (a, m) in self.voc.assoc[i].iter_mut().zip(media) {
+                        *a += c.diccionario * (m - *a);
+                    }
+                }
             }
             // (etapa 27) y ella dice lo que más se le nota
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();

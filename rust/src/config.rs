@@ -66,6 +66,7 @@ pub struct Config {
     pub meta_lejos: i64,
     pub avisa_lobo: i64,
     pub dice_contesta: bool,
+    pub diccionario: f64,
     pub objetos: bool, pub objetos_iniciales: i64, pub objetos_maximo: i64, pub prob_objeto: f64,
     pub fuerza: f64, pub calor_fuego: f64, pub corta_viento: f64, pub prob_prender: f64, pub fuego_ticks: i64,
     // mente que arma sus rasgos (etapa 14)
@@ -304,6 +305,7 @@ impl Config {
             meta_ticks: if c.0.contains_key("META_TICKS") { c.i("META_TICKS") } else { 40 },
             meta_aparte: c.0.contains_key("META_APARTE") && c.b("META_APARTE"),
             meta_lugar: c.0.contains_key("META_LUGAR") && c.b("META_LUGAR"),
+            diccionario: if c.0.contains_key("DICCIONARIO") { c.f("DICCIONARIO") } else { 0.0 },
             dice_contesta: c.0.contains_key("DICE_CONTESTA") && c.b("DICE_CONTESTA"),
             avisa_lobo: if c.0.contains_key("AVISA_LOBO") { c.i("AVISA_LOBO") } else { 0 },
             meta_lejos: if c.0.contains_key("META_LEJOS") { c.i("META_LEJOS") } else { 0 },
