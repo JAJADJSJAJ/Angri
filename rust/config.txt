@@ -76,6 +76,7 @@ META_APARTE = True            # (etapa 23) la palabra en la cabeza entra por su 
 META_LUGAR = True             # (etapa 23) la palabra en la cabeza lleva a un lugar recordado (donde estuvo al lado de eso), aunque no lo vea
 META_LEJOS = 48               # (etapa 24) con META_LUGAR y PIDE_PALABRA: si lo que pide no está cerca pero hay a hasta N casillas, el nombrador contesta igual y la palabra la lleva al lugar real (0 = apagada)
 AVISA_LOBO = 0                # (etapa 25) con NOMBRA_META: si el lobo está más lejos de lo que huele y hasta N casillas, el nombrador le dice para qué lado está (casillero 33); qué hacer lo aprende sola (0 = apagada)
+DICE_CONTESTA = False         # (etapa 28) cuando dice una palabra le contestan sí o no (si es verdad) y la corrige
 OBJETOS_INICIALES = 90
 OBJETOS_MAXIMO = 160
 PROB_OBJETO = 0.01            # por tick: cae una rama, rueda una piedra (si hay lugar)

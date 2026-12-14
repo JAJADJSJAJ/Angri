@@ -328,6 +328,22 @@ impl Nombrador {
             // (etapa 27) y ella dice lo que más se le nota
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
             self.dice.decir(&s, &v, ticks > 0 && a.edad > ticks / 2);
+            if c.dice_contesta {
+                // (etapa 28) le contestan "sí" o "no" a cada palabra que dijo, y la corrige (regla delta, solo esa palabra)
+                if let Some([p, q]) = self.dice.frase {
+                    let n2 = crate::mente::psum(x.iter().map(|u| u * u)).max(1.0);
+                    for i in [p, q] {
+                        if i == usize::MAX {
+                            continue;
+                        }
+                        let w = &mut self.voc.assoc[i];
+                        let err = if v[i] { 1.0 } else { 0.0 } - crate::mente::psum(x.iter().zip(w.iter()).map(|(u, w)| u * w));
+                        for (k, u) in x.iter().enumerate() {
+                            w[k] += c.aprende_escucha * u * err / n2;
+                        }
+                    }
+                }
+            }
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
                 let rot = self.senalar(a, s, c);
                 let pedida = if self.pide { self.pedir(a, c) } else { None };
