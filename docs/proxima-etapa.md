@@ -137,6 +137,9 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    **Etapa 26 paso a (2026-12-14): 60 palabras**, solo mira: 34,4 ancladas de 44 medibles por vida (antes 24,6).
    Se anclan cuerpo, ánimo, orilla, borde y cómo es lo que lleva; no las direcciones (no siente para dónde fue) ni
    mañana/tarde. Siguiente: que diga o pida con ellas, y frases de dos palabras.
+   **Etapa 27 (2026-12-14): dice frases de dos** con las 60 (las que más se le notan ahora): verdad 86 % contra
+   27 % al azar (64/64 vidas), las dos verdad 71,5 %. Solo habla, no cambia la vida; en el visor va en un globo.
+   Siguiente: que lo que dice sirva (que Fran le conteste, o que pida con estas palabras).
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).

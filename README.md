@@ -3510,3 +3510,30 @@ tarde no se distinguen del día salvo por la luz de cerca de la noche (tarde que
 día más que el resto). Los eventos raros (mordida, herida de espina) pasan 2–8 veces por vida y con un toque cada
 4 ticks casi nunca coinciden. "Quieta" nunca es verdad: `mira` solo cambia al moverse.
 Siguiente: que las use (decirlas o pedirlas) y frases de dos palabras con ellas (punto 2).
+
+## Etapa 27: que diga (frases de dos palabras, 2026-12-14)
+**Qué es.** Cada vez que el nombrador le habla (cada 4 ticks, despierta), Angri dice las dos palabras de las 60 que
+**más se le notan ahora**: lo que asocia cada una en este momento comparado con lo que suele asociarla (media y
+varianza lentas, z ≥ 1,5; si ninguna llega, se calla). Nadie le dice qué decir ni qué palabra va con cuál: sale de
+lo que aprendió oyendo. Solo habla: no toca la mente ni el azar (la vida y `referencia.txt` quedan iguales). En el
+visor, lo que dice aparece en un globo arriba de ella ("agua río", "dolor sed", "llano otoño").
+
+**Medido** (workflow `palabras`, 64 vidas × 1M, segunda mitad de cada vida, run 49300776835):
+- lo que dice es verdad **86,3 %** de las veces, contra **27,1 %** si dijera esas mismas palabras en cualquier
+  momento; por encima del azar en **64 de 64** vidas;
+- ~81.500 frases de dos por vida: **las dos palabras verdad en el 71,5 %**.
+
+| | verdad al decirla | verdad en general |
+|---|---|---|
+| cuerpo: hambre, sed, dolor, frío | 0,97–0,99 | 0,11–0,39 |
+| lugares: claro, llano, orilla, río | 0,81–0,97 | 0,06–0,20 |
+| comidas: fruta, nuez, raíz, baya | 0,63–0,77 | 0,03–0,07 |
+| lo que lleva (largo, flota, arde…) | 0,30–0,41 | 0,002–0,012 |
+| norte, sur, oeste, este | ~0,72 | ~0,25 |
+| lobo, come, bebe, eventos raros | 0,02–0,31 | ~0,000–0,006 |
+
+Lo que dice de su cuerpo, del lugar y del tiempo casi siempre es cierto. Las comidas, bastante (multiplica 10–20
+veces el azar). Lo raro (lobo, se lastima, la muerden) lo dice poco y casi siempre mal: lo oyó muy pocas veces.
+Las direcciones, que no se anclaban por AUC, aciertan 0,72 contra 0,25: dice "norte" cuando *recién* se movió
+para el norte y eso se le nota en lo que percibe; en promedio no se distingue, pero en el momento sí.
+Siguiente: que lo que dice sirva (que Fran le conteste, o que pida con estas palabras) y frases de verdad.
