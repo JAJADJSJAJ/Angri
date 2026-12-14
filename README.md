@@ -3555,3 +3555,24 @@ Las palabras difíciles mejoran: baya 63 → 70 %, largo 37 → 46 %, espina 55 
 El acierto total baja un poco porque ahora se anima a decir más las palabras difíciles (el azar de lo que dice
 baja de 27 a 25 %): cuántas veces acierta por encima del azar sube de 3,2 a 3,5 veces. **Prendida**
 (`DICE_CONTESTA = True`). La grilla no cambia (el nombrador vive solo en el bosque).
+
+## Etapa 29: un diccionario chico (`DICCIONARIO`, 2026-12-15) — apagado
+**Qué es.** Doce palabras que vive poco (lobo, fuego, techo, cueva, lastima, muerde, quema, prende, enferma, come,
+bebe, descubre) definidas con palabras que ya ancla ("fuego: calor arde", "lobo: dolor herida bosque"). Cada vez
+que le hablan "lee": lo que asocia cada palabra definida se acerca (0,001 por vez) a lo que asocian, en promedio,
+las de su definición. Es texto, como el que le escribiría Fran; no le dice qué hacer.
+
+**Medido** (workflow `palabras`, 64 vidas × 1M, mismas semillas, contra la base con la etapa 28; run 49315778454):
+
+| | sin leer | leyendo |
+|---|---|---|
+| lo que dice es verdad | 85,5 % | 82,2 % (−3,4 puntos por vida, z −123) |
+| frases con las dos verdad | 73,9 % | 69,0 % |
+| ancladas por vida | 35,2 | 35,0 |
+| lobo: AUC / verdad al decirla | 0,70 / 32 % | 0,77 / 19 % |
+| techo, fuego, cueva: verdad al decirla | 23 / 8 / 63 % | 0,3 / 0,4 / 24 % |
+
+**Peor.** Aprender una palabra como el promedio de su definición le da *algo parecido*, no la cosa: "fuego" pasa a
+ser "tener calor", "techo" a ser "lluvia con un palo", y las dice cuando siente eso aunque no haya fuego ni techo.
+Para que una definición sirva le falta lo que la hace distinta (estar *al lado* de algo que arde, no tener calor):
+combinar significados, no promediarlos. Apagado (`DICCIONARIO = 0`).
