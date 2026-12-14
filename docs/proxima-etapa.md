@@ -131,6 +131,9 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    dónde hay (hasta 48 casillas): malestar −0,004/−0,007 (z −2,4/−4,8, dos tandas), malestar alto 11,4 → 10,3 %,
    y con dirección al azar peor (z 5,7). Primera palabra que ayuda por lo que dice. El i5 nacería con esto.
    Siguiente: lobo (que la palabra avise de un peligro que no ve) y más palabras.
+   **Etapa 25 (2026-12-14), `AVISA_LOBO`: apagada.** "Lobo, por allá" cuando no lo huele: neutro (malestar
+   z −1,2 / +1,8, mordidas iguales). Las mordidas son de quedarse con el lobo al lado, no de no saber dónde está.
+   Siguiente: más palabras (de 30 a cientos) y que pida y cuente con ellas (punto 2).
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).

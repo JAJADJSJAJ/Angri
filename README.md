@@ -3467,3 +3467,22 @@ la palabra le ahorra buscar a ciegas.
 
 **Prendido en el bosque** (`PIDE_PALABRA`, `NOMBRA_META`, `META_APARTE`, `META_LUGAR` en `True`, `META_LEJOS = 48`).
 La grilla no cambia (el nombrador vive solo en el bosque), así que `referencia.txt` queda igual.
+
+## Etapa 25: que la palabra avise del lobo (`AVISA_LOBO`, 2026-12-14) — apagada
+**Qué es.** Si el lobo está más lejos de lo que ella huele (5 casillas) y hasta N, el nombrador le dice "lobo, por
+allá": la dirección entra por su propio casillero (33, libre sin `MAYOR`) mientras dure. No le dice qué hacer;
+si le conviene alejarse lo tiene que aprender sola, de las mordidas.
+
+**Medido** (256 pares × 1M en el bosque, contra la base con la etapa 24):
+
+| | malestar B−A (z) | mordidas | mordidas/1k cerca | heridas |
+|---|---|---|---|---|
+| hasta 14, semillas 0–255 (49204985685) | −0,002 (−1,2) | 76,5 → 76,7 | 69,9 → 67,8 | +1,0 |
+| hasta 14, semillas 256–511 (49204992372) | +0,002 (1,8) | 75,8 → 75,3 | 79,6 → 68,5 (z −1,2) | −3,4 (z −2,0) |
+| hasta 10, semillas 0–255 (49204989128) | +0,001 (0,8) | 76,5 → 75,8 | 69,9 → 61,5 (z −1,2) | +2,1 |
+
+**Neutro**: las mordidas no bajan y el malestar va para un lado en una tanda y para el otro en la otra. Por qué,
+probablemente: las mordidas no vienen de que el lobo la sorprenda de lejos sino de quedarse cuando ya lo tiene al
+lado (README, "Diagnóstico de mordidas": p(quedarse) 0,39 con el predador pegado). Saber de antes dónde está no
+cambia eso, y el aviso llega pocas veces (casi nunca hay un lobo entre 6 y 14 casillas) para aprender qué hacer
+con él. `AVISA_LOBO = 0`.
