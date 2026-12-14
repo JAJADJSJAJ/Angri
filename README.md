@@ -3618,3 +3618,30 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
+
+## Etapa 32: más palabras, frases de tres y que conteste con las 60 (2026-12-15) — prendida
+Hasta acá "norte/sur/oeste/este" nunca se anclaban (AUC 0,58: el nombrador no sabía para dónde iba ella) y
+"quieta" no tenía nada que la hiciera verdad. Tres cambios, solo en las palabras (la mente no los ve):
+- `PROPIO_DIR`: el nombrador siente para dónde se movió ella desde la última palabra (norte, sur, oeste, este o
+  quieta). Es su propio movimiento, no un dato del mundo: lo mismo que sentiría un chico al caminar.
+- `LOBO_DIST=5`: "lobo" es verdad con el lobo a 5 casillas o menos (antes 3: casi nunca pasaba y no se aprendía).
+- `DICE_TRES`: si una tercera palabra también se le nota mucho (z ≥ 1,5), la dice: "agua norte sed".
+
+Además, en el visor: `preguntar` ahora contesta con lo que diría con las 60 palabras ("te contestó: «llena
+bosque»"), la orden `nombrar i` le dice una de las 60 y el chat tiene 60 botones. Probado en vivo en Edge.
+
+Medido con `palabras.yml` (64 vidas × 1M), contra la etapa 28 (run 49307450101) → run 49345473541:
+
+| | antes | etapa 32 |
+|---|---|---|
+| palabras ancladas por vida | 35,2 de 44,0 | **40,8 de 45,6** |
+| norte / sur / oeste / este (AUC) | 0,58 | 1,00 / 1,00 / 0,97 / 0,97 |
+| quieta | nunca | 0,93, anclada 64/64 |
+| lobo anclada | 2 de 14 vidas | 30 de 56 |
+| lo que dice es verdad | 85,5 % | **89,8 %** (azar 24 %) |
+| frases de dos, las dos verdad | 73,9 % | 77,4 % |
+
+Prendidas por defecto. Que no le cambie la vida se mide en pares (abajo).
+
+Vida en pares (256 × 1M, run 49359743594): **idéntica** en todas las métricas (B−A = 0). Sin Fran, lo nuevo solo
+cambia lo que el nombrador siente y dice, no lo que ella hace.
