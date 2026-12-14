@@ -432,6 +432,9 @@ impl Nombrador {
                 let idx = |w: &str| PALABRAS.iter().position(|p| *p == w).unwrap();
                 for (w, def) in DICCIONARIO.iter() {
                     let i = idx(w);
+                    if c.dicc_previo > 0 && self.dichas[i] >= c.dicc_previo {
+                        continue; // (etapa 31, DICC_PREVIO) ya la oyó bastante: manda lo vivido
+                    }
                     let n = def.len() as f64;
                     let media: Vec<f64> = (0..self.voc.assoc[i].len())
                         .map(|k| if c.diccionario_y {

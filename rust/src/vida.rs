@@ -209,7 +209,7 @@ impl Angri {
                     let meta = if c.nombra_meta { self.nombra.as_ref().and_then(|n| n.meta_pesos(c.nombra_azar, (self.x, self.y))) } else { None };
                     let meta = crate::nombrar::con_lobo(meta, crate::nombrar::aviso_lobo(self, c));
                     self.mente.elegir(&sentida, &self.cuerpo.v, necesidad, (self.x, self.y),
-                                      self.quimica.noradrenalina, self.malestar, &palabras, dicha,
+                                      self.quimica.noradrenalina + self.susto(c), self.malestar, &palabras, dicha,
                                       meta.as_deref(),
                                       tacto.as_ref(), clima, self.cuerpo.n, c)
                 }
@@ -300,6 +300,18 @@ impl Angri {
 
         let piensa = self.mente.propia.as_ref().map_or(0.0, |p| p.activas_ahora().len() as f64);
         self.cuerpo.vivir(self.despierto, se_movio, piensa, c);
+        if c.grasa > 0.0 {
+            self.cuerpo.quemar_grasa();
+        }
+        if c.lluvia_sueno > 0.0 && !self.despierto {
+            // (etapa 31, LLUVIA_SUENO) dormir mojada descansa menos: sin techo ni cueva, con lluvia
+            if let Mundo::B(b) = &self.mundo {
+                if b.lluvia != 0 && !b.cubierto(self.x, self.y) && b.zona_en(self.x, self.y) != Z_CUEVA {
+                    let v = &mut self.cuerpo.v[CANSANCIO];
+                    *v = (*v + c.lluvia_sueno * c.sube_cansancio_despierto * 4.0).min(1.0);
+                }
+            }
+        }
         if c.objetos {
             // llevar cosas pesadas cansa; hacer algo con las manos también
             let carga = if se_movio { self.lleva.map_or(0.0, |o| o.peso) } else { 0.0 };
@@ -464,10 +476,26 @@ impl Angri {
                 self.hechos[2] += 1;
             }
             self.evento = if hecho == Hecho::Prende { Evento::Prende } else { Evento::Hace };
+            if c.crea_alivia > 0.0 && matches!(hecho, Hecho::Apila | Hecho::Viga | Hecho::Ata) {
+                // (etapa 31, CREA_ALIVIA) armar algo con las manos le calma la curiosidad, como descubrir
+                let v = &mut self.cuerpo.v[CURIOSIDAD];
+                *v = (*v - c.crea_alivia).max(0.0);
+            }
         }
         if let Hecho::Abre(t) = hecho {
             self.comer_tipo(t, c);
         }
+    }
+
+    /// (etapa 31, SUSTO) con algo grande que se mueve pegado (un lobo), se sobresalta: sube la noradrenalina con
+    /// que elige (más al azar), solo este tick. No le dice qué hacer.
+    fn susto(&self, c: &Config) -> f64 {
+        if c.susto <= 0.0 {
+            return 0.0;
+        }
+        let Mundo::B(b) = &self.mundo else { return 0.0 };
+        let cerca = |p: (i64, i64)| (p.0 - self.x).abs() + (p.1 - self.y).abs() <= 1;
+        if cerca(b.predador) || b.otros.iter().any(|o| cerca(o.0)) { c.susto } else { 0.0 }
     }
 
     fn comer_tipo(&mut self, t: u8, c: &Config) {
@@ -477,7 +505,8 @@ impl Angri {
             self.cuerpo.enfermar();
             self.evento = Evento::Enferma;
         } else {
-            self.cuerpo.comer(match t { FRUTA => 0.25, BAYA => 0.15, NUEZ => 0.35, _ => 0.3 });
+            let cuanto = match t { FRUTA => 0.25, BAYA => 0.15, NUEZ => 0.35, _ => 0.3 };
+            if c.grasa > 0.0 { self.cuerpo.comer_guarda(cuanto, c.grasa) } else { self.cuerpo.comer(cuanto) }
             self.evento = Evento::Come;
         }
     }

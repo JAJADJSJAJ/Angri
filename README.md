@@ -3645,3 +3645,20 @@ Prendidas por defecto. Que no le cambie la vida se mide en pares (abajo).
 
 Vida en pares (256 × 1M, run 49359743594): **idéntica** en todas las métricas (B−A = 0). Sin Fran, lo nuevo solo
 cambia lo que el nombrador siente y dice, no lo que ella hace.
+
+## Etapa 31: ideas nuevas para mordidas, refugio, hambre de invierno y proyectos (2026-12-15) — todo apagado
+Cinco ideas chicas, cada una por su lado, 256 pares × 1M en el bosque con objetos (A = sin la idea):
+
+| idea | qué hace | resultado | |
+|---|---|---|---|
+| `SUSTO=0.5` | con un lobo pegado se sobresalta (más noradrenalina, elige más al azar) | malestar igual (z −0,7); mordidas −1,9 (z −1,6) | apagada: no alcanza |
+| `GRASA=0.5` | lo que come de más estando llena se guarda y la alimenta con hambre | come −5 %, pero desmayos +6,4 (z 2,7), malestar alto +0,6; hambre de invierno igual | apagada |
+| `LLUVIA_SUENO=0.5` | dormir mojada descansa menos (para que busque techo) | malestar +0,016 (z 8,2); duerme apenas más en cueva | apagada |
+| `CREA_ALIVIA=0.1` | construir le baja la curiosidad (proyecto propio) | apila ×3,5, techos ×3, refugio armado ×3; malestar −0,008 (z −5,1) **pero** hambre +2,2 pts (z 5,7), desmayos +11,6 (z 5,0) | apagada |
+| `DICC_PREVIO=50` (+`DICCIONARIO=0.001`) | el diccionario solo para palabras poco oídas | dice verdad 82,7 % vs 85,5 % | apagado |
+
+Lo de `CREA_ALIVIA` enseña algo: baja el malestar porque le apaga a la fuerza la curiosidad al construir, no
+porque viva mejor, y por eso deja de comer. Es justo el "alivio regalado" que las reglas no quieren. Los
+proyectos propios tienen que nacer de que el refugio le sirva (menos frío, menos mordidas), no de un premio
+puesto a mano. La grasa tampoco ayuda en invierno: con reserva come menos seguido y cuando se acaba se desmaya.
+Runs: 49343927487, 49343942311, 49343958762, 49343971432, 49343987630.
