@@ -140,6 +140,9 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    **Etapa 27 (2026-12-14): dice frases de dos** con las 60 (las que más se le notan ahora): verdad 86 % contra
    27 % al azar (64/64 vidas), las dos verdad 71,5 %. Solo habla, no cambia la vida; en el visor va en un globo.
    Siguiente: que lo que dice sirva (que Fran le conteste, o que pida con estas palabras).
+   **Etapa 28 (2026-12-14), `DICE_CONTESTA`: prendida.** Le contestan sí/no a lo que dice y corrige la palabra:
+   +0,8 ancladas (z 4,1), frases con las dos verdad 71,5 → 73,9 %, mejoran baya, largo, espina. Siguiente: frases
+   más largas y que Fran le enseñe por chat (punto 2), después diccionario (punto 3).
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).

@@ -3537,3 +3537,21 @@ veces el azar). Lo raro (lobo, se lastima, la muerden) lo dice poco y casi siemp
 Las direcciones, que no se anclaban por AUC, aciertan 0,72 contra 0,25: dice "norte" cuando *recién* se movió
 para el norte y eso se le nota en lo que percibe; en promedio no se distingue, pero en el momento sí.
 Siguiente: que lo que dice sirva (que Fran le conteste, o que pida con estas palabras) y frases de verdad.
+
+## Etapa 28: que le contesten (`DICE_CONTESTA`, 2026-12-14) — prendida
+**Qué es.** Cuando Angri dice una palabra (etapa 27), el nombrador, que ve el mundo como lo vería Fran, le contesta
+"sí" si es verdad o "no" si no, y ella corrige esa palabra con la misma regla delta con que aprende al oír. No
+toca la mente ni el azar: solo su forma de usar las palabras.
+
+**Medido** (workflow `palabras`, 64 vidas × 1M, mismas semillas, runs 49307443638 sin / 49307450101 con):
+
+| | sin contestar | contestándole | dif. por vida (z) |
+|---|---|---|---|
+| palabras ancladas por vida | 34,4 | 35,2 | +0,8 (4,1) |
+| frases con las dos palabras verdad | 71,5 % | 73,9 % | +2,4 puntos (40,8) |
+| lo que dice es verdad | 86,3 % (azar 27,1) | 85,5 % (azar 24,5) | −0,8 (−27,6) |
+
+Las palabras difíciles mejoran: baya 63 → 70 %, largo 37 → 46 %, espina 55 → 58 %, fruta 77 → 79 %, lobo 31 → 32 %.
+El acierto total baja un poco porque ahora se anima a decir más las palabras difíciles (el azar de lo que dice
+baja de 27 a 25 %): cuántas veces acierta por encima del azar sube de 3,2 a 3,5 veces. **Prendida**
+(`DICE_CONTESTA = True`). La grilla no cambia (el nombrador vive solo en el bosque).
