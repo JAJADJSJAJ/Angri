@@ -575,6 +575,36 @@ impl Nombrador {
     }
 }
 
+/// (etapa 25, AVISA_LOBO) "lobo, por allá": si el lobo más cercano está a más de lo que huele (OLOR_PREDADOR)
+/// y hasta r casillas, para qué lado está (0..4). No le dice qué hacer: lo que haga lo aprende sola.
+pub fn aviso_lobo(a: &Angri, c: &Config) -> Option<usize> {
+    let b = match &a.mundo {
+        Mundo::B(b) => b,
+        Mundo::G(_) => return None,
+    };
+    if c.avisa_lobo <= 0 || !a.despierto {
+        return None;
+    }
+    let p = std::iter::once(b.predador).chain(b.otros.iter().map(|o| o.0))
+        .min_by_key(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs())?;
+    let (dx, dy) = (p.0 - a.x, p.1 - a.y);
+    let dist = dx.abs() + dy.abs();
+    if dist <= c.olor_predador || dist > c.avisa_lobo {
+        return None;
+    }
+    Some(if dx.abs() >= dy.abs() { if dx > 0 { 3 } else { 2 } } else if dy > 0 { 1 } else { 0 })
+}
+
+/// (AVISA_LOBO) suma el aviso del lobo (casillero 33, libre sin MAYOR) a la palabra que tiene en la cabeza
+pub fn con_lobo(meta: Option<Vec<f64>>, lobo: Option<usize>) -> Option<Vec<f64>> {
+    match (meta, lobo) {
+        (m, None) => m,
+        (None, Some(d)) => Some(vec![d as f64, 33.0]),
+        (Some(mut m), Some(d)) if m.len() == 2 => { m.extend([d as f64, 33.0]); Some(m) }
+        (m, Some(_)) => m, // con la palabra en forma de pesos (sin META_LUGAR) no va
+    }
+}
+
 impl Nombrador {
     /// (etapa 23) los pesos de la palabra que tiene en la cabeza (o al azar, en el control)
     pub fn meta_pesos(&self, azar: bool, pos: (i64, i64)) -> Option<Vec<f64>> {
