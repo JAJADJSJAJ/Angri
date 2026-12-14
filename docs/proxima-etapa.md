@@ -145,6 +145,8 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    más largas y que Fran le enseñe por chat (punto 2), después diccionario (punto 3).
    **Etapa 29 (2026-12-15), diccionario chico: apagado.** Aprender una palabra como el promedio de su definición
    empeora lo que dice (85,5 → 82,2 %, z −123): "fuego" pasa a ser "tener calor". Falta combinar significados.
+   Combinar (mínimo, `DICCIONARIO_Y`) es menos malo pero sigue peor que no leer (81,7 contra 84,6 %, prueba local):
+   apagado. Leer necesita primero palabras para cosas que vio, no solo para sensaciones.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).

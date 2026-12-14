@@ -3576,3 +3576,11 @@ las de su definición. Es texto, como el que le escribiría Fran; no le dice qu�
 ser "tener calor", "techo" a ser "lluvia con un palo", y las dice cuando siente eso aunque no haya fuego ni techo.
 Para que una definición sirva le falta lo que la hace distinta (estar *al lado* de algo que arde, no tener calor):
 combinar significados, no promediarlos. Apagado (`DICCIONARIO = 0`).
+
+### Combinar en vez de promediar (`DICCIONARIO_Y`, 2026-12-15) — apagado
+La palabra se acerca solo a lo que comparten *todas* las de su definición (el mínimo de lo que asocian), no al
+promedio. Prueba local, 2 vidas × 100 k (no es medición; no se mandó a Actions porque no hay chance de prenderla):
+lo que dice acierta 81,7 % en las dos, contra 80,3–80,7 % promediando y **84,6–84,7 % sin leer**. Menos malo, pero
+sigue peor que no leer: lo que comparten "calor" y "arde" todavía no es estar al lado del fuego. Lo que falta no es
+la cuenta, es percibir la cosa: con palabras que nombran sensaciones no se arma una cosa que nunca vio.
+`DICCIONARIO_Y = False`.

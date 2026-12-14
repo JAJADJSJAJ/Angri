@@ -349,7 +349,12 @@ impl Nombrador {
                     let i = idx(w);
                     let n = def.len() as f64;
                     let media: Vec<f64> = (0..self.voc.assoc[i].len())
-                        .map(|k| crate::mente::psum(def.iter().map(|d| self.voc.assoc[idx(d)][k])) / n).collect();
+                        .map(|k| if c.diccionario_y {
+                            // (etapa 29b) combinar: solo lo que comparten todas las de la definición
+                            def.iter().map(|d| self.voc.assoc[idx(d)][k]).fold(f64::INFINITY, f64::min)
+                        } else {
+                            crate::mente::psum(def.iter().map(|d| self.voc.assoc[idx(d)][k])) / n
+                        }).collect();
                     for (a, m) in self.voc.assoc[i].iter_mut().zip(media) {
                         *a += c.diccionario * (m - *a);
                     }
