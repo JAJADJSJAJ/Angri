@@ -268,6 +268,12 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
         }
         s.mover[dm.min(4) as usize].push((m + 34) as u16);
     }
+    // (ESTACION_SIENTE, etapa 33) "es tal estación" a los cinco movimientos (casilleros 15..18, libres sin QUEDO_CERCA):
+    // solo no mueve nada (un peso para los cinco), pero se junta con lo de adelante ("invierno" y "nuez allá")
+    if clima & 16 != 0 {
+        let est = ((clima >> 2) & 3) as usize;
+        for r in s.mover.iter_mut() { r.push((m + 15 + est) as u16); }
+    }
     for a in 0..5 {
         if let Some(t) = tacto {
             s.mover[a].push((m + 35 + t.h_dest[a].clamp(0, 3) as usize) as u16);
