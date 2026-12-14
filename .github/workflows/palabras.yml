@@ -9,13 +9,18 @@ on:
     branches: [etapa20-palabras]
     paths: [.github/workflows/palabras.yml]
   workflow_dispatch:
+    inputs:
+      ajustes:
+        description: "Ajustes extra (se suman a MUNDO=bosque OBJETOS=True)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 env:
   TICKS: "1000000"
-  AJUSTES: "MUNDO=bosque OBJETOS=True"
+  AJUSTES: "MUNDO=bosque OBJETOS=True ${{ inputs.ajustes }}"
 
 jobs:
   compilar:
