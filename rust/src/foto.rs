@@ -144,12 +144,8 @@ pub fn foto(a: &Angri, c: &Config) -> String {
 /// (etapa 27) lo que está diciendo Angri (las dos palabras que más se le notan), o null
 fn dice(a: &Angri) -> String {
     match a.nombra.as_ref().and_then(|n| n.dice.frase) {
-        Some([p, q]) if a.despierto => {
-            let mut t = crate::nombrar::PALABRAS[p].to_string();
-            if q != usize::MAX {
-                t += " ";
-                t += crate::nombrar::PALABRAS[q];
-            }
+        Some(f) if a.despierto => {
+            let t = f.iter().filter(|&&i| i != usize::MAX).map(|&i| crate::nombrar::PALABRAS[i]).collect::<Vec<_>>().join(" ");
             texto(&t.replace("manana", "mañana").replace("otono", "otoño").replace("raiz", "raíz").replace("rio", "río"))
         }
         _ => "null".to_string(),

@@ -40,7 +40,7 @@ Para hablarle elegí dos palabras, una cosa y una dirección: "comida norte" = h
 <div><button onclick="orden('comida')">dejar fruta (C)</button> <button onclick="preguntar()">preguntarle qué le pasa (P)</button></div>
 <div style="margin-top:6px">Inventá una palabra: <input id="nueva" maxlength="12" size="10" placeholder="lobo" onkeydown="event.stopPropagation();if(event.key==='Enter')decirNueva(this.value)"> <button onclick="decirNueva(document.getElementById('nueva').value)">decirla</button>
 <div class="gris">No sabe qué es: la asocia con lo que siente cuando te la oye (decí "lobo" cuando hay un lobo cerca, "frío" cuando tiene frío). Cuando vuelva a sentir eso, puede decirla.</div><div id="nuevasbot"></div></div>
-<div id="franinfo"></div><div id="franglobo" style="margin:6px 0"></div><div id="palabras"></div><div id="franest" class="gris"></div>
+<div id="franinfo"></div><div id="franglobo" style="margin:6px 0"></div><div id="fran60" style="margin:4px 0"></div><div id="palabras"></div><div id="franest" class="gris"></div>
 <h2>Lo que entiende <span class="gris">(qué dirección cree que dice cada palabra)</span></h2><div id="dicc"></div>
 <h2>Lo que te dice <span class="gris">(habla cuando siente algo que asocia con una palabra que le oíste; si tiene palabra para hacia dónde va, la suma)</span></h2><div id="dice"></div><div id="boca"></div><div id="nuevasbarra"></div></div>
 <p class="gris" id="nota"></p></div>
@@ -284,7 +284,10 @@ function nuevas(f){document.getElementById('nuevasbot').innerHTML=f.nuevas.map((
   `<div class="gris" style="margin:-2px 0 6px 8px">la asocia con: ${r.filter(([k,x])=>x>0.01).map(([k,x])=>`${rasgo(k)} (${x.toFixed(2)})`).join(', ')||'todavía nada'}</div>`).join('')}
 // (etapa 30) contestarle sí o no a lo que está diciendo: ella corrige esas palabras
 function contestar(si){orden('contestar '+(si?'si':'no'));document.getElementById('franest').textContent=si?'le dijiste que sí':'le dijiste que no'}
-function globoFran(f,dist){const e=document.getElementById('franglobo');
+// (etapa 32) las 60 palabras del nombrador: decile una (la asocia con lo que siente ahora)
+let ARMADO60=false,RESP_VISTA='';function botones60(f){if(ARMADO60||!f.palabras60)return;ARMADO60=true;
+ document.getElementById('fran60').innerHTML='<div class="gris">Decile una de sus 60 palabras (la asocia con lo que siente ahora):</div>'+f.palabras60.map((w,i)=>`<button style="margin:1px" onclick="orden('nombrar ${i}');document.getElementById('franest').textContent='le dijiste «${w}»'">${w}</button>`).join('')}
+function globoFran(f,dist){botones60(f);if(f.respuesta&&f.respuesta!==RESP_VISTA){RESP_VISTA=f.respuesta;document.getElementById('franest').textContent='te contestó: «'+f.respuesta+'»'}const e=document.getElementById('franglobo');
  e.innerHTML=f.frase&&f.despierto?`dice <b style="color:#f6b3d3">«${f.frase}»</b> ${dist<=6?`· <button onclick="contestar(true)">sí, es eso (Y)</button> <button onclick="contestar(false)">no (N)</button>`:'<span class="gris">(acercate para contestarle)</span>'}`:'<span class="gris">ahora no dice nada</span>'}
 function preguntar(){orden('preguntar');const d=+document.getElementById('franest').dataset.d;
  document.getElementById('franest').textContent=d<=6?'le preguntaste qué le pasa':'le preguntaste, pero estás lejos: no te oye'}

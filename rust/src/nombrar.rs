@@ -83,7 +83,7 @@ pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
         b'l' => v[11] = true,
         _ => {}
     }
-    let lobo = |(px, py): (i64, i64)| (px - x).abs() + (py - y).abs() <= 3;
+    let lobo = |(px, py): (i64, i64)| (px - x).abs() + (py - y).abs() <= c.lobo_dist;
     v[12] = lobo(b.predador) || b.otros.iter().any(|&(p, _, _)| lobo(p));
     v[13] = b.fuegos.iter().any(|&((fx, fy), _)| (fx - x).abs() + (fy - y).abs() <= 2);
     v[14] = b.objetos && b.techo[(y * w + x) as usize] > 0;
@@ -177,6 +177,8 @@ pub struct Nombrador {
     pub seguidas: i64,
     /// (etapa 27) lo que dice ella
     pub dice: Dice,
+    /// (etapa 32, PROPIO_DIR) dónde estaba la vez anterior que le habló: para sentir para dónde se movió
+    pub antes: (i64, i64),
     pub dichas: [i64; N],
 }
 
@@ -200,7 +202,7 @@ pub struct Dice {
     media: Vec<f64>,
     var: Vec<f64>,
     /// lo último que dijo (para el visor)
-    pub frase: Option<[usize; 2]>,
+    pub frase: Option<[usize; 3]>,
     /// por palabra: veces que la dijo, veces que era verdad al decirla, veces que era verdad en un toque cualquiera
     pub dichas: Vec<i64>,
     pub ciertas: Vec<i64>,
@@ -237,7 +239,7 @@ impl Dice {
         Dice { media: vec![0.0; N], var: vec![0.01; N], frase: None, dichas: vec![0; N], ciertas: vec![0; N], verdad: vec![0; N], toques: 0, frases: 0, frases_ok: 0, contestadas: 0 }
     }
     /// s: lo que asocia cada palabra ahora; v: qué es verdad (solo para medir, si mide)
-    fn decir(&mut self, s: &[f64], v: &[bool; N], mide: bool) {
+    fn decir(&mut self, s: &[f64], v: &[bool; N], mide: bool, tres: bool) {
         let z: Vec<f64> = (0..N).map(|i| (s[i] - self.media[i]) / self.var[i].sqrt().max(1e-3)).collect();
         for i in 0..N {
             let d = s[i] - self.media[i];
@@ -246,8 +248,11 @@ impl Dice {
         }
         let mut orden: Vec<usize> = (0..N).collect();
         orden.sort_by(|&a, &b| z[b].partial_cmp(&z[a]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b)));
-        let (p, q) = (orden[0], orden[1]);
-        self.frase = if z[p] >= DICE_Z { Some([p, if z[q] >= DICE_Z { q } else { usize::MAX }]) } else { None };
+        let (p, q, r) = (orden[0], orden[1], orden[2]);
+        let q = if z[q] >= DICE_Z { q } else { usize::MAX };
+        // (etapa 32, DICE_TRES) una tercera palabra si también se le nota
+        let r = if tres && q != usize::MAX && z[r] >= DICE_Z { r } else { usize::MAX };
+        self.frase = if z[p] >= DICE_Z { Some([p, q, r]) } else { None };
         if !mide {
             return;
         }
@@ -255,14 +260,16 @@ impl Dice {
         for i in 0..N {
             self.verdad[i] += v[i] as i64;
         }
-        if let Some([p, q]) = self.frase {
-            self.dichas[p] += 1;
-            self.ciertas[p] += v[p] as i64;
-            if q != usize::MAX {
-                self.dichas[q] += 1;
-                self.ciertas[q] += v[q] as i64;
+        if let Some(f) = self.frase {
+            let dichas: Vec<usize> = f.iter().copied().filter(|&i| i != usize::MAX).collect();
+            for &i in &dichas {
+                self.dichas[i] += 1;
+                self.ciertas[i] += v[i] as i64;
+            }
+            if dichas.len() >= 2 {
+                // frases de dos o más: en cuántas todas sus palabras eran verdad
                 self.frases += 1;
-                self.frases_ok += (v[p] && v[q]) as i64;
+                self.frases_ok += dichas.iter().all(|&i| v[i]) as i64;
             }
         }
     }
@@ -282,10 +289,10 @@ impl crate::guardar::Pieza for Dice {
 impl Nombrador {
     /// (etapas 28 y 30) le contestan si cada palabra de lo que dijo era verdad (`es`), y la corrige (regla delta,
     /// solo esas palabras). La usa el nombrador (sabe qué es verdad) y Fran desde el visor (sí / no).
-    pub fn corregir(&mut self, frase: Option<[usize; 2]>, es: impl Fn(usize) -> bool, x: &[f64], c: &Config) {
-        let Some([p, q]) = frase else { return };
+    pub fn corregir(&mut self, frase: Option<[usize; 3]>, es: impl Fn(usize) -> bool, x: &[f64], c: &Config) {
+        let Some(f) = frase else { return };
         let n2 = crate::mente::psum(x.iter().map(|u| u * u)).max(1.0);
-        for i in [p, q] {
+        for i in f {
             if i == usize::MAX {
                 continue;
             }
@@ -297,9 +304,51 @@ impl Nombrador {
         }
     }
 
+    /// (etapa 32, PROPIO_DIR) para dónde se movió desde la vez anterior que le habló (0..4, 4 = quieta). Entra a
+    /// lo que asocian las palabras como "me moví para allá" (casilleros 15..19 de movimiento, libres sin QUEDO_CERCA;
+    /// solo acá: la mente no lo ve) y decide si "norte", "sur", "oeste", "este" o "quieta" son verdad.
+    fn propio(&self, a: &Angri, x: &mut [f64], v: Option<&mut [bool; N]>) {
+        if self.antes.0 == i64::MIN {
+            return;
+        }
+        let (dx, dy) = (a.x - self.antes.0, a.y - self.antes.1);
+        let d = if dx == 0 && dy == 0 { 4 } else if dx.abs() >= dy.abs() { if dx > 0 { 3 } else { 2 } } else if dy > 0 { 1 } else { 0 };
+        x[7 + crate::propia::N_ESTADO + 15 + d] = 1.0;
+        if let Some(v) = v {
+            for k in 0..5 {
+                v[45 + k] = k == d;
+            }
+        }
+    }
+
+    /// (etapa 32) Fran le dice la palabra i (de las 60): la oye como cuando se la dice el nombrador
+    pub fn fran_nombra(a: &mut Angri, i: usize, c: &Config) -> bool {
+        if i >= N {
+            return false;
+        }
+        let mut x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        if c.propio_dir {
+            if let Some(n) = a.nombra.as_ref() {
+                n.propio(a, &mut x, None);
+            }
+        }
+        match a.nombra.as_mut() {
+            Some(n) => {
+                n.voc.escuchar(Some(i), &x, 1.0, c);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// (etapa 30) Fran le contesta "sí" o "no" a lo que está diciendo ahora
     pub fn fran_contesta(a: &mut Angri, si: bool, c: &Config) -> bool {
-        let x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        let mut x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        if c.propio_dir {
+            if let Some(n) = a.nombra.as_ref() {
+                n.propio(a, &mut x, None);
+            }
+        }
         match a.nombra.as_mut() {
             Some(n) if n.dice.frase.is_some() => {
                 let f = n.dice.frase;
@@ -315,7 +364,7 @@ impl Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
-            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new() }
+            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0) }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -342,8 +391,11 @@ impl Nombrador {
         if !toca && !mide {
             return;
         }
-        let v = verdades(a, c);
-        let x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        let mut v = verdades(a, c);
+        let mut x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        if c.propio_dir {
+            self.propio(a, &mut x, Some(&mut v));
+        }
         if mide {
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
             let mask = (0..N).fold(0u128, |m, i| if v[i] { m | 1 << i } else { m });
@@ -395,11 +447,12 @@ impl Nombrador {
             }
             // (etapa 27) y ella dice lo que más se le nota
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
-            self.dice.decir(&s, &v, ticks > 0 && a.edad > ticks / 2);
+            self.dice.decir(&s, &v, ticks > 0 && a.edad > ticks / 2, c.dice_tres);
             if c.dice_contesta && self.dice.frase.is_some() {
                 let f = self.dice.frase;
                 self.corregir(f, |i| v[i], &x, c);
             }
+            self.antes = (a.x, a.y);
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
                 let rot = self.senalar(a, s, c);
                 let pedida = if self.pide { self.pedir(a, c) } else { None };
@@ -690,6 +743,7 @@ impl crate::guardar::Pieza for Nombrador {
             }
         }
         e.campo("dice");
+        self.antes.guardar(e);
         self.dice.guardar(e);
         if self.pide {
             e.campo("pide");
@@ -712,6 +766,7 @@ impl crate::guardar::Pieza for Nombrador {
             }
         }
         if l.campo_opcional("dice") {
+            n.antes = crate::guardar::Pieza::cargar(l);
             n.dice = crate::guardar::Pieza::cargar(l);
         }
         if l.campo_opcional("pide") {
