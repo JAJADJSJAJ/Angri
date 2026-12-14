@@ -181,11 +181,16 @@ function angri(A,X,Y,t){const despierta=A.desp,cx=X+t*.5,base=Y+t*.86,salto=A.sa
  const top=by-ry-t*.1;
  if(!despierta){for(let i=0;i<3;i++){const k=((AHORA/1600)+i/3)%1;g.globalAlpha=Math.sin(k*Math.PI);g.fillStyle='#eef4ff';g.font=`bold ${t*(.18+k*.14)}px system-ui`;g.fillText('z',cx+t*(.18+k*.22),top-k*t*.45);}g.globalAlpha=1}
  if(A.dolor)burbuja(cx+t*.28,top,t,'!','#e33');
+ else if(A.dice&&despierta)globo(cx,top-t*.05,t,A.dice);
  if(A.sorpresa>0){for(let i=0;i<4;i++){const a=AHORA/300+i*Math.PI/2,r=t*(.42+.05*Math.sin(AHORA/120+i));estrella(cx+Math.cos(a)*r,by+Math.sin(a)*r*.7,t*.06*A.sorpresa)}}
  if(A.sorpresa<0){const k=(AHORA/900)%1;g.globalAlpha=1-k;elip(cx+t*.3,by-ry*.6+k*t*.2,t*.035,t*.05,'#8fd0ff');g.globalAlpha=1}}
 function estrella(x,y,r){g.fillStyle='#fff6a0';g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i&1?r*.35:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()}
 function burbuja(x,y,t,s,col){const r=t*.17;g.fillStyle='#fff';g.beginPath();g.arc(x,y-r,r,0,7);g.fill();g.beginPath();g.moveTo(x-r*.5,y-r*.2);g.lineTo(x-r*1.1,y+r*.5);g.lineTo(x,y-r*.1);g.fill();
  g.fillStyle=col;g.font=`900 ${r*1.5}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y-r*.95);g.textAlign='start';g.textBaseline='alphabetic'}
+// (etapa 27) lo que dice: un globo de diálogo con sus dos palabras
+function globo(x,y,t,s){const fs=Math.max(10,t*.26);g.font=`700 ${fs}px system-ui`;const w=g.measureText(s).width+fs*.9,h=fs*1.5,x0=x-w/2,y0=y-h-fs*.5;
+ g.fillStyle='rgba(255,255,255,.93)';g.beginPath();g.roundRect(x0,y0,w,h,h*.45);g.fill();g.beginPath();g.moveTo(x-fs*.3,y0+h-1);g.lineTo(x,y0+h+fs*.45);g.lineTo(x+fs*.25,y0+h-1);g.fill();
+ g.fillStyle='#3b2340';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y0+h/2+1);g.textAlign='start';g.textBaseline='alphabetic'}
 function persona(X,Y,t){const cx=X+t*.5,b=Y+t*.9;sombra(cx,b,t*.24,t*.07);g.fillStyle='#24406e';g.fillRect(cx-t*.13,b-t*.26,t*.1,t*.26);g.fillRect(cx+t*.03,b-t*.26,t*.1,t*.26);
  elip(cx,b-t*.36,t*.2,t*.17,'#3a7bd5');circ(cx,b-t*.64,t*.15,'#f2d2b0');elip(cx,b-t*.75,t*.15,t*.06,'#5a3a22')}
 
@@ -408,7 +413,7 @@ function escenaRep(p){const R=REP,F=R.F,cab=R.cab,w=cab.ancho,A=Math.floor(p),B=
  const mira=MOV[fb.mira]||[0,1],dir=mov?[dx,dy]:(mira[0]||mira[1]?mira:[0,1]);
  const ev=k<.5?fa.ev:fb.ev,td=lerp(fa.td,fb.td,k),desp=k<.5?fa.desp:fb.desp,mal=lerp(fa.mal,fb.mal,k);
  const ang={x:ax,y:ay,dir,desp,moviendo:mov,salto:mov?Math.sin(Math.PI*k):0,paso:(A%2?k:k+.5)%1,come:ev==='come'||ev==='bebe'||ev==='trabaja la comida',
-  dolor:['lo muerde el predador','se lastima','se quema','se enferma','se desmaya'].includes(ev),feliz:td>.5,mal,sorpresa:td>1.2?cl((td-1.2)/2,.3,1):td<-1.2?-1:0,lleva:fb.lleva};{const X=Math.round(ax),Y=Math.round(ay);ang.agua=R.zona(X,Y)==='r'||SIMB[E.grid[X+Y*w]]==='≈'}
+  dolor:['lo muerde el predador','se lastima','se quema','se enferma','se desmaya'].includes(ev),feliz:td>.5,mal,sorpresa:td>1.2?cl((td-1.2)/2,.3,1):td<-1.2?-1:0,lleva:fb.lleva,dice:(k<.5?fa:fb).dice};{const X=Math.round(ax),Y=Math.round(ay);ang.agua=R.zona(X,Y)==='r'||SIMB[E.grid[X+Y*w]]==='≈'}
  const preds=(fb.pred||[]).map((b,i)=>{const a=(fa.pred||[])[i]||b,cerca=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=2;const x=cerca?lerp(a[0],b[0],ss(k)):b[0],y=cerca?lerp(a[1],b[1],ss(k)):b[1];
   return{x,y,ox:0,oy:0,harto:!!b[2],lado:ladoLobo(B,i),paso:(k+i*.37)%1}});
  separar(preds,ang);
@@ -459,7 +464,7 @@ function escenaVivo(f){const m=f.mundo,rows=m.grilla,ter=f.terreno,w=m.ancho,ct=
  const k=Math.min(1,(performance.now()-FOTO_T)/INTERVALO);let ax=f.pos[0],ay=f.pos[1],mov=false;
  if(PREV&&Math.abs(PREV.x-ax)+Math.abs(PREV.y-ay)<=1){const kk=.5*k+.5*ss(k);ax=lerp(PREV.x,ax,kk);ay=lerp(PREV.y,ay,kk);mov=k<1}
  const ev=f.evento||'',td=f.dopamina_td||0;
- const ang={x:ax,y:ay,dir:DIR,desp:f.despierto,moviendo:mov,salto:mov?Math.sin(Math.PI*k):0,paso:k,come:ev==='come'||ev==='bebe',dolor:['lo muerde el predador','se lastima','se quema','se enferma'].includes(ev),
+ const ang={x:ax,y:ay,dir:DIR,desp:f.despierto,moviendo:mov,salto:mov?Math.sin(Math.PI*k):0,paso:k,come:ev==='come'||ev==='bebe',dolor:['lo muerde el predador','se lastima','se quema','se enferma'].includes(ev),dice:f.dice,
   feliz:td>.5,mal:f.malestar,sorpresa:td>1.2?.6:td<-1.2?-1:0,lleva:m.lleva?[m.lleva.largo,m.lleva.flexible,m.lleva.duro]:null};{const X=Math.round(ax),Y=Math.round(ay);ang.agua=ter[Y][X]==='r'||rows[Y][X]==='≈'}
  const preds=[];if(m.predador)preds.push({x:m.predador[0],y:m.predador[1],ox:0,oy:0,harto:m.harto,lado:1,paso:(AHORA/600)%1});if(m.otros)for(const[x,y,hh]of m.otros)preds.push({x,y,ox:0,oy:0,harto:!!hh,lado:1,paso:(AHORA/600+x)%1});
  separar(preds,ang);const est=Math.max(0,ESTN.indexOf(m.estacion));
