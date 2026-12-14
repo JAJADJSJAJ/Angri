@@ -111,6 +111,33 @@ pub struct Nombrador {
     pub dir: Vec<Vec<f64>>,
     /// (paso d) la última palabra con lugar que señaló (índice en CON_LUGAR), para que la use
     pub senalada: Option<usize>,
+    /// (etapa 22, PIDE_PALABRA) en vez de señalarle lo que el nombrador elige, ella pide la palabra de lo que
+    /// le alivió la necesidad más urgente; el nombrador solo contesta si eso está cerca (a 2..8)
+    pub pide: bool,
+    /// (etapa 22) por necesidad y palabra con lugar: cuánto le bajó esa necesidad estando al lado de eso
+    pub valor: Vec<[f64; 8]>,
+    previa: [f64; 7],
+    media: [f64; 7],
+    pub pedidas: [i64; 8],
+    pub atendidas: [i64; 8],
+    /// (diagnóstico, no se guarda) la última dirección que le llegó y desde dónde; cuántas llegaron y cuántas siguió
+    /// (etapa 23, NOMBRA_META) la palabra que tiene en la cabeza (índice en CON_LUGAR) y cuántos ticks le quedan;
+    /// se borra al llegar (la cosa al lado) o al vencerse. En el control, pesos al azar en vez de los de la palabra.
+    pub modo_meta: bool,
+    /// (META_APARTE) la meta entra por su propio casillero (34) y se mantiene la señal de un tick (42)
+    pub aparte: bool,
+    /// (META_LUGAR) la palabra lleva a un lugar recordado: dónde estuvo al lado de cada cosa (los últimos 8) y
+    /// el destino de la palabra que tiene en la cabeza
+    pub lugar: bool,
+    recuerdos: Vec<Vec<(i64, i64)>>,
+    destino: (i64, i64),
+    pub meta: Option<(usize, i64)>,
+    azar_w: Vec<f64>,
+    pub llegadas: i64,
+    pub metas: i64,
+    pub dada: Option<(usize, i64, i64)>,
+    pub dadas: i64,
+    pub seguidas: i64,
     pub dichas: [i64; N],
 }
 
@@ -129,12 +156,26 @@ pub fn rivales(i: usize) -> u32 {
 impl Nombrador {
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
-        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None }
+        Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
+            pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
+            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0 }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
     /// va rotando con la edad, así no toca el azar de la vida). En la segunda mitad guarda momentos para medir.
     pub fn paso(&mut self, a: &Angri, c: &Config, ticks: i64) {
+        if let Some((k, t)) = self.meta {
+            let llego = donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs() <= 1);
+            let llego = llego || (self.lugar && (self.destino.0 - a.x).abs() + (self.destino.1 - a.y).abs() <= 1);
+            self.llegadas += llego as i64;
+            self.meta = if llego || t <= 1 { None } else { Some((k, t - 1)) };
+        }
+        if let Some((d, x, y)) = self.dada.take() {
+            self.dadas += 1;
+            if (a.x - x, a.y - y) == crate::mente::MOVIMIENTOS[d] {
+                self.seguidas += 1;
+            }
+        }
         if !a.despierto {
             return;
         }
@@ -158,6 +199,19 @@ impl Nombrador {
             }
         }
         if toca {
+            if self.lugar {
+                // (META_LUGAR) dónde estuvo al lado de cada cosa: ahí oyó su nombre
+                for k in 0..8 {
+                    if donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs() <= 1) {
+                        let r = &mut self.recuerdos[k];
+                        r.retain(|&p| p != (a.x, a.y));
+                        r.push((a.x, a.y));
+                        if r.len() > 8 {
+                            r.remove(0);
+                        }
+                    }
+                }
+            }
             let verdad: Vec<usize> = (0..N).filter(|&i| v[i]).collect();
             if !verdad.is_empty() {
                 let i = verdad[((a.edad / self.cada) as usize).wrapping_mul(2654435761) % verdad.len()];
@@ -165,7 +219,39 @@ impl Nombrador {
                 self.dichas[i] += 1;
             }
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
-                self.senalada = self.senalar(a, s, c);
+                let rot = self.senalar(a, s, c);
+                let pedida = if self.pide { self.pedir(a, c) } else { None };
+                self.senalada = if self.pide { pedida } else { rot };
+                if let (true, Some(k)) = (self.modo_meta, self.senalada) {
+                    if self.meta.is_none() {
+                        self.meta = Some((k, c.meta_ticks));
+                        self.metas += 1;
+                        let mut h = (a.edad as u64).wrapping_mul(0x9E3779B97F4A7C15) | 1;
+                        if self.lugar {
+                            // el destino: el lugar recordado más cercano donde estuvo al lado de eso (en el control, uno al azar)
+                            let (x, y) = (a.x, a.y);
+                            let r = &self.recuerdos[k];
+                            self.destino = if c.nombra_azar || r.is_empty() {
+                                let g = h.wrapping_mul(0xBF58476D1CE4E5B9);
+                                (x + (g % 31) as i64 - 15, y + ((g >> 20) % 31) as i64 - 15)
+                            } else {
+                                *r.iter().min_by_key(|p| (p.0 - x).abs() + (p.1 - y).abs()).unwrap()
+                            };
+                            if !c.nombra_azar && r.is_empty() {
+                                self.meta = None; // no recuerda dónde hay: la palabra no la lleva a ningún lado
+                                self.metas -= 1;
+                            }
+                        }
+                        self.azar_w = (0..=crate::propia::N_MOVER).map(|_| {
+                            h ^= h << 13; h ^= h >> 7; h ^= h << 17;
+                            (h >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+                        }).collect();
+                    }
+                    self.senalada = None;
+                }
+                if self.modo_meta && self.aparte {
+                    self.senalada = rot; // (META_APARTE) además, la señal de un tick de lo que el nombrador ve cerca
+                }
             }
         }
     }
@@ -210,6 +296,7 @@ impl Nombrador {
 pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     let mut a = Angri::new(semilla, c);
     let mut n = Nombrador::new(4);
+    n.pide = c.pide_palabra; // (solo mira: para ver qué pediría)
     for _ in 0..ticks {
         a.evento = Evento::Nada;
         a.tick(c);
@@ -222,6 +309,13 @@ pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     for i in 0..N {
         let r: Vec<String> = n.voc.rasgos(i, 3).iter().map(|(k, w)| format!("{} ({:.2})", rasgo(*k), w)).collect();
         println!("{:<10} {:>7} {:>6} {:>6}  {}", PALABRAS[i], n.dichas[i], f(auc[i]), f(par[i]), r.join(", "));
+    }
+    if n.pide {
+        println!("valor (fila: necesidad urgente; columna: palabra) y pedidas:");
+        for m in 0..7 {
+            println!("nec {m}: {}", n.valor[m].iter().map(|v| format!("{v:+.5}")).collect::<Vec<_>>().join(" "));
+        }
+        println!("pedidas: {:?}", n.pedidas);
     }
     let (an, me) = n.ancladas();
     println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
@@ -283,7 +377,7 @@ impl Nombrador {
     /// lo que percibiría yendo en la dirección d, como rasgos de `dir` (los átomos de movimiento, más la base)
     fn rasgos_dir(s: &crate::propia::Sentir, d: usize) -> Vec<usize> {
         let mut f: Vec<usize> = s.mover[d].iter().map(|&j| j as usize - crate::propia::N_ESTADO)
-            .filter(|&k| k < crate::propia::N_MOVER).collect();
+            .filter(|&k| k < crate::propia::N_MOVER && k != 42 && k != 34).collect();
         f.push(crate::propia::N_MOVER);
         f
     }
@@ -366,6 +460,9 @@ impl Nombrador {
     /// (paso d) la usa: si le acaban de señalar algo, hacia dónde la lleva esa palabra según lo que entiende
     /// (0..4), y se olvida (dura un tick). 4 = nada.
     pub fn usar(&mut self, s: &crate::propia::Sentir) -> usize {
+        if self.modo_meta && !self.aparte {
+            return 4; // (etapa 23) con la palabra en la cabeza no hay dirección de un tick
+        }
         match self.senalada.take() {
             Some(k) => self.direccion(k, s),
             None => 4,
@@ -382,6 +479,18 @@ impl crate::guardar::Pieza for Nombrador {
         self.dir.guardar(e);
         self.dichas.guardar(e);
         self.senalada.guardar(e);
+        if self.modo_meta {
+            e.campo("meta");
+            ((self.meta, self.aparte), (self.azar_w.clone(), (self.llegadas, self.metas))).guardar(e);
+            if self.lugar {
+                e.campo("lugar");
+                (self.recuerdos.clone(), self.destino).guardar(e);
+            }
+        }
+        if self.pide {
+            e.campo("pide");
+            (((self.valor.clone(), self.previa), self.media), (self.pedidas, self.atendidas)).guardar(e);
+        }
     }
     fn cargar(l: &mut crate::guardar::Lector) -> Self {
         let cada = i64::cargar(l);
@@ -390,6 +499,83 @@ impl crate::guardar::Pieza for Nombrador {
         n.dir = crate::guardar::Pieza::cargar(l);
         n.dichas = crate::guardar::Pieza::cargar(l);
         n.senalada = crate::guardar::Pieza::cargar(l);
+        if l.campo_opcional("meta") {
+            n.modo_meta = true;
+            ((n.meta, n.aparte), (n.azar_w, (n.llegadas, n.metas))) = crate::guardar::Pieza::cargar(l);
+            if l.campo_opcional("lugar") {
+                n.lugar = true;
+                (n.recuerdos, n.destino) = crate::guardar::Pieza::cargar(l);
+            }
+        }
+        if l.campo_opcional("pide") {
+            n.pide = true;
+            (((n.valor, n.previa), n.media), (n.pedidas, n.atendidas)) = crate::guardar::Pieza::cargar(l);
+        }
         n
+    }
+}
+
+impl Nombrador {
+    /// (etapa 22) lo que aprende sola: estando al lado de cada cosa con lugar, cuánto le baja cada necesidad
+    /// (de un toque al siguiente). Y pide: la palabra de lo que más le alivió la necesidad más urgente. El
+    /// nombrador contesta (queda "señalada", sin decir para dónde) solo si eso está a 2..8 casillas.
+    fn pedir(&mut self, a: &Angri, c: &Config) -> Option<usize> {
+        let n = a.cuerpo.n.min(7);
+        let mut ahora = [f64::NAN; 7];
+        for k in 0..n {
+            ahora[k] = c.peso[k] * (a.cuerpo.v[k] - c.equilibrio[k]).abs();
+        }
+        let al_lado: Vec<usize> = (0..8).filter(|&k| {
+            let (x, y) = (a.x, a.y);
+            donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - x).abs() + (p.1 - y).abs() <= 1)
+        }).collect();
+        // alivio por encima de lo que le baja normalmente (media de todos los momentos): si no, cualquier cosa que
+        // esté cerca mientras se recupera parece aliviar
+        for m in 0..n {
+            if self.previa[m].is_finite() {
+                let alivio = self.previa[m] - ahora[m];
+                self.media[m] += 0.001 * (alivio - self.media[m]);
+                for k in &al_lado {
+                    self.valor[m][*k] += 0.01 * (alivio - self.media[m] - self.valor[m][*k]);
+                }
+            }
+        }
+        self.previa = ahora;
+        let urgente = a.cuerpo.necesidad_urgente(c);
+        // lo que alivia la necesidad urgente, más lo que le hace al resto del cuerpo (lo que alivia una cosa
+        // y lastima otra no conviene: sin esto pedía "lobo" cuando estaba cansada)
+        let u = urgente.min(6);
+        let v: Vec<f64> = (0..8).map(|k| self.valor[u][k] + (0..n).map(|m| self.valor[m][k]).sum::<f64>()).collect();
+        let k = (0..8).fold(0, |m, k| if v[k] > v[m] { k } else { m });
+        if v[k] <= 0.0 {
+            return None; // nada le alivió eso todavía: no pide
+        }
+        self.pedidas[k] += 1;
+        let cerca = Self::lugares(a).iter().any(|&(j, _)| j == k);
+        if cerca {
+            self.atendidas[k] += 1;
+            Some(k)
+        } else {
+            None
+        }
+    }
+}
+
+impl Nombrador {
+    /// (etapa 23) los pesos de la palabra que tiene en la cabeza (o al azar, en el control)
+    pub fn meta_pesos(&self, azar: bool, pos: (i64, i64)) -> Option<Vec<f64>> {
+        if self.lugar {
+            // (META_LUGAR) para dónde queda el destino desde acá: [dirección, casillero]
+            return self.meta.map(|_| {
+                let (dx, dy) = (self.destino.0 - pos.0, self.destino.1 - pos.1);
+                let d = if dx.abs() >= dy.abs() { if dx > 0 { 3 } else { 2 } } else if dy > 0 { 1 } else { 0 };
+                vec![d as f64, if self.aparte { 34.0 } else { 42.0 }]
+            });
+        }
+        self.meta.map(|(k, _)| {
+            let mut w = if azar { self.azar_w.clone() } else { self.dir[k].clone() };
+            w.push(if self.aparte { 34.0 } else { 42.0 }); // por qué casillero entra
+            w
+        })
     }
 }

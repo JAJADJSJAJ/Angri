@@ -55,7 +55,8 @@ unidades que nacen de lo vivido y se reciclan. También están prendidos:
 
 **Para mostrarla** (2026-12-11, rama local `visor-grabar`, sin subir):
 - `angri grabar` + `angri visor --grabacion`: fluido, con cuadros intermedios entre ticks, y el panel dentro del
-  video (16:9, 4:5, 1:1). El botón de grabar video falta probarlo en un navegador de verdad.
+  video (16:9, 4:5, 1:1). El botón de grabar video quedó probado en Edge (2026-12-13): baja un MP4 (H.264) que se
+  reproduce, ~12 MB cada 7 s a 1920×1080.
 - Borrador del post en `docs/linkedin.md`.
 
 **Velocidad hoy** (PC, `angri velocidad 1 200000`): ~23.000 ticks/s en la grilla y ~17.600 en el bosque de 256.
@@ -117,14 +118,23 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    Queda prendida en el bosque. Pendiente chico: control con dirección al azar.
    **Control (etapa 21, 2026-12-12):** con dirección al azar da igual (malestar z 0,5). Lo que ayuda es que le
    hablen cuando hay algo cerca, no entender la palabra.
+   **Etapa 22 (2026-12-12), pedir:** apagada. Pide la palabra de lo que le alivia y la orienta lo que entiende:
+   no mejora (malestar z 0,9) y con dirección al azar da igual. Su mente no usa para dónde dice `dicha`, solo que
+   llegó algo. Siguiente: mirar cómo entra `dicha` a la mente propia antes de más palabras para orientarse.
+   **Diagnóstico:** sigue la dirección dicha 19,9 % (al azar 18,1 %, moverse cualquiera ~20 %): no la usa. Llega
+   un tick cada tanto y la recompensa queda lejos. A decidir: que la dirección dure, o que entre como lugar meta.
+   **Etapa 23 (2026-12-12/13), la palabra queda en la cabeza:** apagada. Por primera vez entender importa (con
+   dirección al azar: hambre +1,7 puntos, malestar z 3–5) y llega a lo nombrado 27–65 %, pero no le gana al
+   nombrador simple (malestar z −1 a +1,7; `META_LUGAR` sin casillero propio peor, z 7,6). Siguiente: que la
+   palabra nombre algo que no encontraría sola (lejos o escondido), no lo que tiene a 2–8 casillas.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
 4. **El i5 como cuerpo**: buscar y usar herramientas.
 
 Pendientes chicos que quedaron de los chats:
-- probar el botón de grabar video en un navegador de verdad;
-- PR #40 (`visor-grabar`) abierto, falta que Fran lo mire;
+- ~~probar el botón de grabar video en un navegador de verdad~~ (hecho 2026-12-13 en Edge: MP4 que se reproduce);
+- ~~PR #40 (`visor-grabar`)~~ (mergeado);
 - poner al día `main` local, que no tiene el merge de la etapa 19;
 - decidir si el mayor o "imaginar 4 pasos" vuelven más adelante.
 - ~~etapa 20: control con dirección al azar~~ (hecho 2026-12-12: da igual que entender, ver README etapa 21);
