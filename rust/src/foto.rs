@@ -136,9 +136,24 @@ pub fn foto(a: &Angri, c: &Config) -> String {
     format!(
         "{{\"edad\":{},\"suenos\":{},\"despierto\":{},\"evento\":{},\"pos\":[{},{}],\"malestar\":{},\
          \"foco\":{},\"cuerpo\":{{{}}},\"quimica\":{quimica},\"dopamina_td\":{},\"lugares\":{{{lugares}}},\
-         \"mundo\":{mundo},\"terreno\":{terreno}}}",
+         \"mundo\":{mundo},\"terreno\":{terreno}{}}}",
         a.edad, a.suenos, a.despierto, texto(evento_texto(a.evento)), a.x, a.y, redondo(cu.malestar(c), 4),
-        texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(td, 3))
+        texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(td, 3), match dice(a).as_str() { "null" => String::new(), d => format!(",\"dice\":{d}") })
+}
+
+/// (etapa 27) lo que está diciendo Angri (las dos palabras que más se le notan), o null
+fn dice(a: &Angri) -> String {
+    match a.nombra.as_ref().and_then(|n| n.dice.frase) {
+        Some([p, q]) if a.despierto => {
+            let mut t = crate::nombrar::PALABRAS[p].to_string();
+            if q != usize::MAX {
+                t += " ";
+                t += crate::nombrar::PALABRAS[q];
+            }
+            texto(&t.replace("manana", "mañana").replace("otono", "otoño").replace("raiz", "raíz").replace("rio", "río"))
+        }
+        _ => "null".to_string(),
+    }
 }
 
 pub fn escribir(a: &Angri, c: &Config, archivo: &std::path::Path) -> std::io::Result<()> {
@@ -243,6 +258,7 @@ pub fn cuadro(a: &Angri, c: &Config, p: &mut Previo) -> String {
         texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(q.adenosina, 3), redondo(q.cortisol, 3),
         redondo(q.dopamina, 3), redondo(q.noradrenalina, 3), redondo(if a.vieja.is_some() { 0.0 } else { m.dopamina }, 3),
         probs.join(","), redondo(v, 3), activas, lugares.join(","));
+    o += &format!(",\"dice\":{}", dice(a));
     let celdas = a.mundo.celdas();
     if p.grilla.len() != celdas.len() {
         p.grilla = celdas.to_vec();
