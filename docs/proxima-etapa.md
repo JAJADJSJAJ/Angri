@@ -19,7 +19,7 @@ Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
 
 Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (2026-12-11; etapa 20 paso a el 2026-12-12)
+## Dónde está hoy (al día el 2026-12-15, hasta la etapa 30)
 **La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
 unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
@@ -34,16 +34,22 @@ unidades que nacen de lo vivido y se reciclan. También están prendidos:
   etapa 17 quería decir el **tamaño** del bosque, no que el bosque sea el mundo de siempre.
 - La vida del i5 sí nace en el bosque de 256 con objetos (`deploy/angri.service`).
 
-**Cómo vive en el bosque.** En vidas de 1 M de ticks, malestar 0,24–0,26 (etapa 17). Duerme cuando pensó mucho.
+**Cómo vive en el bosque.** En vidas de 5 M de ticks (~50 años), malestar 0,22 y **8,4 % del tiempo con malestar
+alto** (2026-12-15). Duerme cuando pensó mucho.
 - **Come y esquiva espinas**, y casi no se traba (1 %).
 - **No arma refugio a propósito.** Arma techos donde hay objetos, pero no vuelve a ellos.
 - **No aprende a alejarse del lobo cuando ya lo tiene encima.**
 
-**El lenguaje.**
-- Con el maestro automático o con Fran (`--fran`) entiende y dice frases de dos palabras (cosa + dirección,
-  "comida norte") con **8 palabras**, y contesta "qué te pasa".
-- Asocia las palabras que inventa Fran con lo que siente y percibe: "frío" quedó pegada al átomo "calor bajo".
-- Son decenas de palabras como mucho, no cientos.
+**El lenguaje** (etapas 20–30, en el bosque).
+- Un nombrador (sin LLM: ve el mundo y nombra) le dice **60 palabras**; ancla ~35 por vida (etapa 26).
+- **Pide** la palabra de lo que la alivia y la palabra le queda en la cabeza y la lleva ahí, aunque esté lejos
+  (`META_LEJOS`, etapa 24, prendida: primera palabra que ayuda por lo que dice).
+- **Dice** frases de dos palabras con lo que más se le nota (etapa 27): verdad 86 % contra 27 % al azar. En el
+  visor va en un globo.
+- **Le contestan** sí/no y corrige la palabra (`DICE_CONTESTA`, etapa 28, prendida); Fran también puede, desde el
+  visor (etapa 30).
+- Con Fran (`--fran`): frases de dos con las 8 palabras viejas, "qué te pasa", y palabras que Fran inventa.
+- No se anclan: direcciones (no siente para dónde se movió), lobo y eventos raros (los vive poco).
 
 **Lo que se probó y quedó apagado** (no sirvió o fue neutro), detalle en el README:
 - el mayor que se imita (etapa 15): ayuda mientras está, pero no enseña;
@@ -51,9 +57,11 @@ unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - imaginar antes de actuar (etapa 19, pasos a–f, cerrada el 2026-12-06). Aprendió a predecir el paso siguiente
   3 veces mejor que "sigue igual" y descubrió sola cómo se corre el paisaje al moverse. Pero imaginar no bajó el
   malestar: 4 pasos bajan las mordidas (−2,0 por vida, ~−2,6 %) y cuestan 4 veces más. Lo abierto: imaginar lo
-  que no ve.
+  que no ve;
+- etapas 20–29: pedir sin la palabra en la cabeza (22), la palabra en la cabeza sin ir lejos (23), avisar del lobo
+  (25), el diccionario por promedio o por mínimo (29, 29b).
 
-**Para mostrarla** (2026-12-11, rama local `visor-grabar`, sin subir):
+**Para mostrarla** (en `main`):
 - `angri grabar` + `angri visor --grabacion`: fluido, con cuadros intermedios entre ticks, y el panel dentro del
   video (16:9, 4:5, 1:1). El botón de grabar video quedó probado en Edge (2026-12-13): baja un MP4 (H.264) que se
   reproduce, ~12 MB cada 7 s a 1920×1080.
@@ -86,12 +94,14 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 ## Qué falta para la meta
 | Meta | Hoy | Falta |
 |---|---|---|
-| Siempre prendida en el i5 | instalada, apagada; malestar alto 13,5 % | que Fran decida prenderla |
-| Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita; más animales |
-| Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sale con más mundo y más lenguaje) |
-| Hablar y entender | 8 palabras + las de Fran, frases de 2 | **cientos de palabras ancladas en lo vivido**, después frases más largas |
-| Leer, diccionario | nada | texto real, cuando tenga cientos de palabras |
-| Buscar, herramientas, i5 como cuerpo | "pensar cansa" (etapa 18, paso 1) | acciones sobre el i5: archivos, red, programas |
+| Siempre prendida en el i5 | instalada, apagada; malestar alto 8,4 % en 50 años | que Fran decida prenderla; reinstalar con `deploy/instalar.sh`; mirar su malestar real a las semanas; vidas de más de 50 años |
+| Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita (7 ideas apagadas); más animales; construir a propósito |
+| Cuerpo y supervivencia | come, esquiva espinas, casi no se traba | mordidas (se queda quieta con el lobo al lado: 8 ideas apagadas); hambre de invierno (26 %); el mayor o imaginar, ¿vuelven? |
+| Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sin diseño) |
+| Hablar y entender | 60 palabras (~35 ancladas), pide, dice frases de 2 (86 % verdad), le contestan | cientos de palabras; direcciones, "quieta", lobo; frases más largas; contestar preguntas y el chat de Fran con las 60; que Fran le enseñe de verdad |
+| Leer, diccionario | diccionario chico probado: peor que no leer | un diccionario que sirva (antes, palabras para cosas que vio); después texto real |
+| Buscar, herramientas, i5 como cuerpo | "pensar cansa" (etapa 18) | acciones sobre el i5 (archivos, red, programas), sin diseño; sentir el i5 de verdad |
+| Mostrarla | visor fluido, grabar video, globo | poner al día el borrador del post (`docs/linkedin.md`), grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
 0. ~~**Medir el malestar alto con el código de hoy**~~ (hecho 2026-12-11: 13,5 %, ver arriba). Prender el i5 queda a decisión de Fran.
@@ -161,7 +171,7 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 Pendientes chicos que quedaron de los chats:
 - ~~probar el botón de grabar video en un navegador de verdad~~ (hecho 2026-12-13 en Edge: MP4 que se reproduce);
 - ~~PR #40 (`visor-grabar`)~~ (mergeado);
-- poner al día `main` local, que no tiene el merge de la etapa 19;
+- ~~poner al día `main` local~~ (hecho);
 - decidir si el mayor o "imaginar 4 pasos" vuelven más adelante.
 - ~~etapa 20: control con dirección al azar~~ (hecho 2026-12-12: da igual que entender, ver README etapa 21);
 - etapa 20: mejorar lobo y come; más palabras (de 30 a cientos); que entender importe (que pida la palabra
