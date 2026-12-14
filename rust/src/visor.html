@@ -40,7 +40,7 @@ Para hablarle elegí dos palabras, una cosa y una dirección: "comida norte" = h
 <div><button onclick="orden('comida')">dejar fruta (C)</button> <button onclick="preguntar()">preguntarle qué le pasa (P)</button></div>
 <div style="margin-top:6px">Inventá una palabra: <input id="nueva" maxlength="12" size="10" placeholder="lobo" onkeydown="event.stopPropagation();if(event.key==='Enter')decirNueva(this.value)"> <button onclick="decirNueva(document.getElementById('nueva').value)">decirla</button>
 <div class="gris">No sabe qué es: la asocia con lo que siente cuando te la oye (decí "lobo" cuando hay un lobo cerca, "frío" cuando tiene frío). Cuando vuelva a sentir eso, puede decirla.</div><div id="nuevasbot"></div></div>
-<div id="franinfo"></div><div id="palabras"></div><div id="franest" class="gris"></div>
+<div id="franinfo"></div><div id="franglobo" style="margin:6px 0"></div><div id="palabras"></div><div id="franest" class="gris"></div>
 <h2>Lo que entiende <span class="gris">(qué dirección cree que dice cada palabra)</span></h2><div id="dicc"></div>
 <h2>Lo que te dice <span class="gris">(habla cuando siente algo que asocia con una palabra que le oíste; si tiene palabra para hacia dónde va, la suma)</span></h2><div id="dice"></div><div id="boca"></div><div id="nuevasbarra"></div></div>
 <p class="gris" id="nota"></p></div>
@@ -269,7 +269,7 @@ function palabra(i){elegidas.push(i);document.getElementById('p'+i).classList.ad
   for(const j of elegidas)document.getElementById('p'+j).classList.remove('si');elegidas=[]}}
 document.addEventListener('keydown',e=>{if(!conFran)return;const k=e.key.toLowerCase();
  const d={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]}[k];
- if(d){orden(`mover ${d[0]} ${d[1]}`);e.preventDefault()}else if(k==='c')orden('comida');else if(k==='p')preguntar()});
+ if(d){orden(`mover ${d[0]} ${d[1]}`);e.preventDefault()}else if(k==='c')orden('comida');else if(k==='p')preguntar();else if(k==='y')contestar(true);else if(k==='n')contestar(false)});
 const NEC7=['hambre','cansancio','curiosidad','estrés','dolor','sed','frío/calor'];
 function decirNueva(w){w=(w||'').toLowerCase().replace(/[^a-záéíóúñü]/g,'').slice(0,12);if(!w)return;orden('nueva '+w);
  const d=+document.getElementById('franest').dataset.d;document.getElementById('franest').textContent=d<=6?`dijiste "${w}"`:`dijiste "${w}", pero estás lejos: no te oye`;document.getElementById('nueva').value=''}
@@ -282,6 +282,10 @@ function rasgo(k){if(k<7)return NEC7[k];const j=k-7;
 function nuevas(f){document.getElementById('nuevasbot').innerHTML=f.nuevas.map(([w])=>`<button onclick="decirNueva('${w}')">${w}</button>`).join('');
  document.getElementById('nuevasbarra').innerHTML=f.nuevas.map(([w,r,v])=>barra(`"${w}" ahora`,Math.min(1,Math.max(0,v)),.5,v>=.5?'#e0a040':'#7a7f8a')+
   `<div class="gris" style="margin:-2px 0 6px 8px">la asocia con: ${r.filter(([k,x])=>x>0.01).map(([k,x])=>`${rasgo(k)} (${x.toFixed(2)})`).join(', ')||'todavía nada'}</div>`).join('')}
+// (etapa 30) contestarle sí o no a lo que está diciendo: ella corrige esas palabras
+function contestar(si){orden('contestar '+(si?'si':'no'));document.getElementById('franest').textContent=si?'le dijiste que sí':'le dijiste que no'}
+function globoFran(f,dist){const e=document.getElementById('franglobo');
+ e.innerHTML=f.frase&&f.despierto?`dice <b style="color:#f6b3d3">«${f.frase}»</b> ${dist<=6?`· <button onclick="contestar(true)">sí, es eso (Y)</button> <button onclick="contestar(false)">no (N)</button>`:'<span class="gris">(acercate para contestarle)</span>'}`:'<span class="gris">ahora no dice nada</span>'}
 function preguntar(){orden('preguntar');const d=+document.getElementById('franest').dataset.d;
  document.getElementById('franest').textContent=d<=6?'le preguntaste qué le pasa':'le preguntaste, pero estás lejos: no te oye'}
 cv.addEventListener('click',e=>{if(!conFran)return;const r=cv.getBoundingClientRect();
@@ -299,7 +303,7 @@ function dibujar(f){comidaTipo={};for(const [x,y,t] of f.mundo.comida)comidaTipo
   if(f.boca)boca(f);
   if(f.nuevas)nuevas(f);
   if(f.maestro)document.getElementById("maestronota").textContent="El maestro automático también le habla de fondo (--maestro): aprende de los dos.";
-  const dist=Math.abs(fx-ax)+Math.abs(fy-ay);document.getElementById('franest').dataset.d=dist;
+  const dist=Math.abs(fx-ax)+Math.abs(fy-ay);document.getElementById('franest').dataset.d=dist;globoFran(f,dist);
   document.getElementById('franinfo').innerHTML=(`<div class="gris">estás a ${dist} pasos ${dist<=6?'(te oye)':'(no te oye)'}${f.te_ve?' · <b style="color:#7fd07f">te ve</b>':' · no te ve'} · le dijiste ${f.fran_dichas} frases · le diste ${f.fran_dadas} frutas</div>`)}
  const dia=Math.floor(m.tiempo/1000),hh=Math.floor(hora*24);
  document.getElementById('reloj').textContent=`edad ${f.edad.toLocaleString('es')} ticks · día ${dia} · ${m.noche?'noche':'día'} (${hh}h)${m.estacion&&m.estacion!=='-'?' · '+m.estacion:''}${m.lluvia?' · llueve':''}${m.crecida?' · río crecido':''} · sueños ${f.suenos}`;
@@ -413,7 +417,7 @@ function escenaRep(p){const R=REP,F=R.F,cab=R.cab,w=cab.ancho,A=Math.floor(p),B=
  const mira=MOV[fb.mira]||[0,1],dir=mov?[dx,dy]:(mira[0]||mira[1]?mira:[0,1]);
  const ev=k<.5?fa.ev:fb.ev,td=lerp(fa.td,fb.td,k),desp=k<.5?fa.desp:fb.desp,mal=lerp(fa.mal,fb.mal,k);
  const ang={x:ax,y:ay,dir,desp,moviendo:mov,salto:mov?Math.sin(Math.PI*k):0,paso:(A%2?k:k+.5)%1,come:ev==='come'||ev==='bebe'||ev==='trabaja la comida',
-  dolor:['lo muerde el predador','se lastima','se quema','se enferma','se desmaya'].includes(ev),feliz:td>.5,mal,sorpresa:td>1.2?cl((td-1.2)/2,.3,1):td<-1.2?-1:0,lleva:fb.lleva,dice:(k<.5?fa:fb).dice};{const X=Math.round(ax),Y=Math.round(ay);ang.agua=R.zona(X,Y)==='r'||SIMB[E.grid[X+Y*w]]==='≈'}
+  dolor:['lo muerde el predador','se lastima','se quema','se enferma','se desmaya'].includes(ev),feliz:td>.5,mal,sorpresa:td>1.2?cl((td-1.2)/2,.3,1):td<-1.2?-1:0,lleva:fb.lleva,dice:(k<.5?fa:fb).frase};{const X=Math.round(ax),Y=Math.round(ay);ang.agua=R.zona(X,Y)==='r'||SIMB[E.grid[X+Y*w]]==='≈'}
  const preds=(fb.pred||[]).map((b,i)=>{const a=(fa.pred||[])[i]||b,cerca=Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<=2;const x=cerca?lerp(a[0],b[0],ss(k)):b[0],y=cerca?lerp(a[1],b[1],ss(k)):b[1];
   return{x,y,ox:0,oy:0,harto:!!b[2],lado:ladoLobo(B,i),paso:(k+i*.37)%1}});
  separar(preds,ang);
@@ -464,7 +468,7 @@ function escenaVivo(f){const m=f.mundo,rows=m.grilla,ter=f.terreno,w=m.ancho,ct=
  const k=Math.min(1,(performance.now()-FOTO_T)/INTERVALO);let ax=f.pos[0],ay=f.pos[1],mov=false;
  if(PREV&&Math.abs(PREV.x-ax)+Math.abs(PREV.y-ay)<=1){const kk=.5*k+.5*ss(k);ax=lerp(PREV.x,ax,kk);ay=lerp(PREV.y,ay,kk);mov=k<1}
  const ev=f.evento||'',td=f.dopamina_td||0;
- const ang={x:ax,y:ay,dir:DIR,desp:f.despierto,moviendo:mov,salto:mov?Math.sin(Math.PI*k):0,paso:k,come:ev==='come'||ev==='bebe',dolor:['lo muerde el predador','se lastima','se quema','se enferma'].includes(ev),dice:f.dice,
+ const ang={x:ax,y:ay,dir:DIR,desp:f.despierto,moviendo:mov,salto:mov?Math.sin(Math.PI*k):0,paso:k,come:ev==='come'||ev==='bebe',dolor:['lo muerde el predador','se lastima','se quema','se enferma'].includes(ev),dice:f.frase,
   feliz:td>.5,mal:f.malestar,sorpresa:td>1.2?.6:td<-1.2?-1:0,lleva:m.lleva?[m.lleva.largo,m.lleva.flexible,m.lleva.duro]:null};{const X=Math.round(ax),Y=Math.round(ay);ang.agua=ter[Y][X]==='r'||rows[Y][X]==='≈'}
  const preds=[];if(m.predador)preds.push({x:m.predador[0],y:m.predador[1],ox:0,oy:0,harto:m.harto,lado:1,paso:(AHORA/600)%1});if(m.otros)for(const[x,y,hh]of m.otros)preds.push({x,y,ox:0,oy:0,harto:!!hh,lado:1,paso:(AHORA/600+x)%1});
  separar(preds,ang);const est=Math.max(0,ESTN.indexOf(m.estacion));

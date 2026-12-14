@@ -209,6 +209,8 @@ pub struct Dice {
     /// frases de dos: cuántas, en cuántas las dos eran verdad, y lo que se esperaría al azar (suma de p1·p2)
     pub frases: i64,
     pub frases_ok: i64,
+    /// (etapa 30) cuántas veces le contestó Fran (no se guarda)
+    pub contestadas: i64,
 }
 
 /// (etapa 29) un diccionario chico: cada palabra difícil (la vive poco) definida con palabras que ya ancla.
@@ -232,7 +234,7 @@ pub const DICE_Z: f64 = 1.5; // dice una palabra si se le nota al menos esto por
 
 impl Dice {
     fn new() -> Dice {
-        Dice { media: vec![0.0; N], var: vec![0.01; N], frase: None, dichas: vec![0; N], ciertas: vec![0; N], verdad: vec![0; N], toques: 0, frases: 0, frases_ok: 0 }
+        Dice { media: vec![0.0; N], var: vec![0.01; N], frase: None, dichas: vec![0; N], ciertas: vec![0; N], verdad: vec![0; N], toques: 0, frases: 0, frases_ok: 0, contestadas: 0 }
     }
     /// s: lo que asocia cada palabra ahora; v: qué es verdad (solo para medir, si mide)
     fn decir(&mut self, s: &[f64], v: &[bool; N], mide: bool) {
@@ -278,6 +280,37 @@ impl crate::guardar::Pieza for Dice {
 }
 
 impl Nombrador {
+    /// (etapas 28 y 30) le contestan si cada palabra de lo que dijo era verdad (`es`), y la corrige (regla delta,
+    /// solo esas palabras). La usa el nombrador (sabe qué es verdad) y Fran desde el visor (sí / no).
+    pub fn corregir(&mut self, frase: Option<[usize; 2]>, es: impl Fn(usize) -> bool, x: &[f64], c: &Config) {
+        let Some([p, q]) = frase else { return };
+        let n2 = crate::mente::psum(x.iter().map(|u| u * u)).max(1.0);
+        for i in [p, q] {
+            if i == usize::MAX {
+                continue;
+            }
+            let w = &mut self.voc.assoc[i];
+            let err = if es(i) { 1.0 } else { 0.0 } - crate::mente::psum(x.iter().zip(w.iter()).map(|(u, w)| u * w));
+            for (k, u) in x.iter().enumerate() {
+                w[k] += c.aprende_escucha * u * err / n2;
+            }
+        }
+    }
+
+    /// (etapa 30) Fran le contesta "sí" o "no" a lo que está diciendo ahora
+    pub fn fran_contesta(a: &mut Angri, si: bool, c: &Config) -> bool {
+        let x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
+        match a.nombra.as_mut() {
+            Some(n) if n.dice.frase.is_some() => {
+                let f = n.dice.frase;
+                n.corregir(f, |_| si, &x, c);
+                n.dice.contestadas += 1;
+                true
+            }
+            _ => false,
+        }
+    }
+
     pub fn new(cada: i64) -> Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
@@ -363,21 +396,9 @@ impl Nombrador {
             // (etapa 27) y ella dice lo que más se le nota
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
             self.dice.decir(&s, &v, ticks > 0 && a.edad > ticks / 2);
-            if c.dice_contesta {
-                // (etapa 28) le contestan "sí" o "no" a cada palabra que dijo, y la corrige (regla delta, solo esa palabra)
-                if let Some([p, q]) = self.dice.frase {
-                    let n2 = crate::mente::psum(x.iter().map(|u| u * u)).max(1.0);
-                    for i in [p, q] {
-                        if i == usize::MAX {
-                            continue;
-                        }
-                        let w = &mut self.voc.assoc[i];
-                        let err = if v[i] { 1.0 } else { 0.0 } - crate::mente::psum(x.iter().zip(w.iter()).map(|(u, w)| u * w));
-                        for (k, u) in x.iter().enumerate() {
-                            w[k] += c.aprende_escucha * u * err / n2;
-                        }
-                    }
-                }
+            if c.dice_contesta && self.dice.frase.is_some() {
+                let f = self.dice.frase;
+                self.corregir(f, |i| v[i], &x, c);
             }
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
                 let rot = self.senalar(a, s, c);

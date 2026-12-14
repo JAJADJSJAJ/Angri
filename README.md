@@ -3584,3 +3584,15 @@ lo que dice acierta 81,7 % en las dos, contra 80,3–80,7 % promediando y **84,6
 sigue peor que no leer: lo que comparten "calor" y "arde" todavía no es estar al lado del fuego. Lo que falta no es
 la cuenta, es percibir la cosa: con palabras que nombran sensaciones no se arma una cosa que nunca vio.
 `DICCIONARIO_Y = False`.
+
+## Etapa 30: Fran le contesta desde el visor (2026-12-15)
+Lo de la etapa 28, pero con Fran: en el panel "Vos (Fran)" del visor en vivo (`angri vivir --fran` + `angri visor`)
+aparece lo que Angri está diciendo ahora («sur cansada») con dos botones, **sí, es eso (Y)** y **no (N)**. Si Fran
+está a 6 pasos o menos y ella está despierta, la orden `contestar si|no` le corrige esas dos palabras con la misma
+regla que usa el nombrador (`Nombrador::corregir`, que ahora comparten los dos). Así Fran le enseña las 60 palabras
+del nombrador, no solo las 8 de dirección.
+
+Probado en Edge con una vida en vivo: aparece el globo, el "no" llega y cuenta como frase de Fran. La etapa 28 da
+idéntico después de mover el código (misma vida, 19.711 palabras, 84,7 %). La foto en vivo lleva lo que dice en
+`frase` (en vivo ya existía `dice`, la lista de lo que dice con las palabras de Fran: chocaban). No se puede medir
+con `comparar` (necesita a Fran del otro lado); la vida sin Fran no cambia y `cargo test --release` da igual.

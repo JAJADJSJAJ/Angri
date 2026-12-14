@@ -522,6 +522,13 @@ impl Fran {
                         self.dichas += 1;
                     }
                 }
+                // (etapa 30) Fran le contesta sí o no a lo que está diciendo (lo del globo); ella corrige esas palabras
+                ["contestar", r] => {
+                    let cerca = (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A;
+                    if cerca && a.despierto && crate::nombrar::Nombrador::fran_contesta(a, *r == "si", c) {
+                        self.dichas += 1;
+                    }
+                }
                 // (comunicarse) Fran le pregunta qué le pasa: contesta con la palabra que asocia a lo que siente
                 // y, si tiene palabra para eso, para dónde va. Si está lejos o dormida no oye.
                 ["preguntar"] => {
