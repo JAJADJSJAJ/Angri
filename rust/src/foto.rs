@@ -138,7 +138,7 @@ pub fn foto(a: &Angri, c: &Config) -> String {
          \"foco\":{},\"cuerpo\":{{{}}},\"quimica\":{quimica},\"dopamina_td\":{},\"lugares\":{{{lugares}}},\
          \"mundo\":{mundo},\"terreno\":{terreno}{}}}",
         a.edad, a.suenos, a.despierto, texto(evento_texto(a.evento)), a.x, a.y, redondo(cu.malestar(c), 4),
-        texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(td, 3), match dice(a).as_str() { "null" => String::new(), d => format!(",\"dice\":{d}") })
+        texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(td, 3), match dice(a).as_str() { "null" => String::new(), d => format!(",\"frase\":{d}") })
 }
 
 /// (etapa 27) lo que está diciendo Angri (las dos palabras que más se le notan), o null
@@ -258,7 +258,7 @@ pub fn cuadro(a: &Angri, c: &Config, p: &mut Previo) -> String {
         texto(NOMBRES[cu.necesidad_urgente(c)]), cuerpo.join(","), redondo(q.adenosina, 3), redondo(q.cortisol, 3),
         redondo(q.dopamina, 3), redondo(q.noradrenalina, 3), redondo(if a.vieja.is_some() { 0.0 } else { m.dopamina }, 3),
         probs.join(","), redondo(v, 3), activas, lugares.join(","));
-    o += &format!(",\"dice\":{}", dice(a));
+    o += &format!(",\"frase\":{}", dice(a));
     let celdas = a.mundo.celdas();
     if p.grilla.len() != celdas.len() {
         p.grilla = celdas.to_vec();
