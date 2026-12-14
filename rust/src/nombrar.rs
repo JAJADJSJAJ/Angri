@@ -15,10 +15,17 @@ use crate::mundo::*;
 use crate::guardar::Pieza;
 use crate::vida::{Angri, Evento};
 
-pub const PALABRAS: [&str; 31] = [
+pub const PALABRAS: [&str; 61] = [
     "fruta", "baya", "nuez", "raiz", "agua", "rio", "espina", "piedra", "cueva", "bosque", "claro", "llano",
     "lobo", "fuego", "techo", "palo", "noche", "dia", "lluvia", "primavera", "verano", "otono", "invierno",
-    "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe", "nada",
+    "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe",
+    // (etapa 26) lo que le pasa, cómo está, para dónde va, cómo es lo que lleva, dónde y cuándo
+    "despierta", "lastima", "muerde", "enferma", "descubre", "hace", "prende", "quema",
+    "llena", "calor", "herida", "descansada", "mal", "bien", "fresca",
+    "norte", "sur", "oeste", "este", "quieta",
+    "largo", "pesado", "duro", "flota", "arde", "flexible",
+    "orilla", "borde", "manana", "tarde",
+    "nada",
 ];
 const N: usize = PALABRAS.len() - 1; // "nada" no se usa: queda para que la lista sea fácil de leer
 const MUESTRAS: usize = 2000; // momentos por palabra para medir el anclaje, repartidos en la segunda mitad
@@ -94,6 +101,36 @@ pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
     v[27] = cu[4] < 0.8;
     v[28] = a.evento == Evento::Come;
     v[29] = a.evento == Evento::Bebe;
+    // (etapa 26) lo que le pasa
+    let ev = [Evento::Despierta, Evento::Lastima, Evento::Muerde, Evento::Enferma, Evento::Descubre, Evento::Hace, Evento::Prende, Evento::Quema];
+    for (k, e) in ev.iter().enumerate() {
+        v[30 + k] = a.evento == *e;
+    }
+    // cómo está
+    v[38] = cu[0] > 0.8;
+    v[39] = cu[6] > c.equilibrio[6] + 0.15;
+    v[40] = cu[4] < 0.5;
+    v[41] = cu[1] < 0.2;
+    v[42] = a.malestar > 0.4;
+    v[43] = a.malestar < 0.15;
+    v[44] = cu[5] > 0.85;
+    // para dónde fue (la última vez que se movió o se quedó)
+    v[45 + a.mira.min(4)] = true;
+    // cómo es lo que lleva en la mano
+    if let Some(o) = &a.lleva {
+        v[50] = o.largo >= 2;
+        v[51] = o.peso > 0.3;
+        v[52] = o.dureza > 0.5;
+        v[53] = o.flota;
+        v[54] = o.arde;
+        v[55] = o.flexible;
+    }
+    // dónde y cuándo
+    v[56] = !v[4] && cerca(3).iter().any(|&(cx, cy)| a.mundo.en(cx, cy) == AGUA);
+    v[57] = x < 3 || y < 3 || x >= w - 3 || y >= h - 3;
+    let hora = b.tiempo.rem_euclid(c.dia) as f64 / c.dia as f64;
+    v[58] = hora < 0.25;
+    v[59] = (0.5..0.75).contains(&hora) && !noche;
     v
 }
 
@@ -101,7 +138,7 @@ pub struct Nombrador {
     pub voc: Nuevas,
     cada: i64,
     /// momentos guardados: lo que asocia cada palabra y qué palabras eran verdad (un bit por palabra)
-    muestras: Vec<(Vec<f64>, u32)>,
+    muestras: Vec<(Vec<f64>, u128)>,
     /// (paso b) por palabra con lugar: veces que se probó, veces que la dirección que más asocia acercaba, y
     /// la suma de lo que daría el azar (fracción de direcciones que acercan)
     pub comp: [(u32, u32, f64); 8],
@@ -144,7 +181,7 @@ pub struct Nombrador {
 /// contra qué se compara cada palabra en la prueba "de a pares": las comidas contra las otras comidas
 /// (¿distingue fruta de baya?), lobo contra espina (dos cosas que lastiman) y come contra estar al lado de
 /// comida sin comer. 0 = sin contraste.
-pub fn rivales(i: usize) -> u32 {
+pub fn rivales(i: usize) -> u128 {
     match i {
         0..=3 => 0b1111 & !(1 << i),
         12 => 1 << 6,
@@ -189,7 +226,7 @@ impl Nombrador {
         let x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), c);
         if mide {
             let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
-            let mask = (0..N).fold(0u32, |m, i| if v[i] { m | 1 << i } else { m });
+            let mask = (0..N).fold(0u128, |m, i| if v[i] { m | 1 << i } else { m });
             self.comprender(a);
             let k = (a.edad / paso_m) as usize;
             if self.muestras.len() < MUESTRAS {
@@ -263,7 +300,7 @@ impl Nombrador {
 
     /// AUC de la palabra i: momentos en que es verdad contra momentos en que no lo es y (si `contra` no es
     /// 0) es verdad alguna de las de `contra`. None si no hay al menos 10 de cada lado.
-    fn auc_de(&self, i: usize, contra: u32) -> Option<f64> {
+    fn auc_de(&self, i: usize, contra: u128) -> Option<f64> {
         let pos: Vec<f64> = self.muestras.iter().filter(|m| m.1 >> i & 1 == 1).map(|m| m.0[i]).collect();
         let neg: Vec<f64> = self.muestras.iter()
             .filter(|m| m.1 >> i & 1 == 0 && (contra == 0 || m.1 & contra != 0)).map(|m| m.0[i]).collect();

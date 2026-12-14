@@ -3486,3 +3486,27 @@ probablemente: las mordidas no vienen de que el lobo la sorprenda de lejos sino 
 lado (README, "Diagnóstico de mordidas": p(quedarse) 0,39 con el predador pegado). Saber de antes dónde está no
 cambia eso, y el aviso llega pocas veces (casi nunca hay un lobo entre 6 y 14 casillas) para aprender qué hacer
 con él. `AVISA_LOBO = 0`.
+
+## Etapa 26, paso a: de 30 a 60 palabras (2026-12-14)
+El nombrador suma 30 palabras: lo que le pasa (despierta, lastima, muerde, enferma, descubre, hace, prende, quema),
+cómo está (llena, calor, herida, descansada, mal, bien, fresca), para dónde fue (norte, sur, oeste, este, quieta),
+cómo es lo que lleva (largo, pesado, duro, flota, arde, flexible), dónde (orilla, borde) y cuándo (mañana, tarde).
+Solo mira: la vida no cambia (una vida en el bosque da idéntica a `main`, bit a bit).
+
+**Medido** (workflow `palabras`, 64 vidas × 1M, run 49286309665): **34,4 ancladas de 44,0 medibles por vida**
+(antes 24,6 de 25,3). Las viejas se anclan igual que antes.
+
+| | palabras nuevas |
+|---|---|
+| se anclan (AUC ≥ 0,8 en casi todas las vidas) | calor 0,96, herida 0,90, mal 0,87, bien 0,88, descansada 0,86, fresca 0,85, orilla 0,85, borde 0,85 |
+| se anclan cuando pasan (lo que lleva) | pesado 0,98, flexible 0,92, duro 0,89, arde 0,88, flota 0,87, largo 0,86 |
+| a medias | llena 0,80 (41/64), despierta 0,82 (28/41), hace 0,78 (16/40) |
+| **no se anclan** | norte/sur/oeste/este ~0,58, mañana 0,75, tarde 0,36 |
+| casi no pasan (no se miden) | lastima, muerde, enferma, descubre, prende, quema, quieta |
+
+**Por qué las que no.** Lo que asocia una palabra es lo que siente *ahora*: cuerpo, alrededor y clima. No siente
+para dónde se movió (no tiene átomo de "vengo de allá"), así que las direcciones quedan cerca del azar. Mañana y
+tarde no se distinguen del día salvo por la luz de cerca de la noche (tarde queda por debajo del azar: se parece al
+día más que el resto). Los eventos raros (mordida, herida de espina) pasan 2–8 veces por vida y con un toque cada
+4 ticks casi nunca coinciden. "Quieta" nunca es verdad: `mira` solo cambia al moverse.
+Siguiente: que las use (decirlas o pedirlas) y frases de dos palabras con ellas (punto 2).
