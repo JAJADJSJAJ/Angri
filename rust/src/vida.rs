@@ -106,7 +106,9 @@ impl Angri {
     /// bit 0: noche; bit 1: lluvia
     fn clima(&self, c: &Config) -> u8 {
         match &self.mundo {
-            Mundo::B(b) => b.noche(c) as u8 | ((b.lluvia != 0) as u8) << 1,
+            Mundo::B(b) => b.noche(c) as u8 | ((b.lluvia != 0) as u8) << 1
+                // (ESTACION_SIENTE, etapa 33) siente la estación: bit 4 prendido, estación en los bits 2–3
+                | if c.estacion_siente { 16 | (b.estacion(c) as u8) << 2 } else { 0 },
             Mundo::G(_) => 0,
         }
     }

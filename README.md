@@ -3619,6 +3619,22 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 33: que sienta la estación, y dos ideas viejas re-medidas (2026-12-14) — todo apagado
+El hambre de invierno es lo que más duele (21 % del invierno con hambre). Sin saber que es invierno, la mente no
+puede aprender "en invierno la comida está allá". `ESTACION_SIENTE` le da un átomo más, "es tal estación", que se
+junta con lo de adelante. 256 pares × 1M en el bosque con objetos (A = como hoy):
+
+| idea | resultado | |
+|---|---|---|
+| `ESTACION_SIENTE=True` (run 49381877582) | malestar −0,014 (z −8,1) **pero** duerme +7 % (sueños z 19), desmayos +7,4 (z 3,1), hambre de invierno +1,3 pts (z 1,8), malestar alto +0,3 (z 0,7) | apagada |
+| imaginar 4 pasos (etapa 19), re-medido con lo de hoy (run 49381893274) | todo neutro (malestar z −1,1, malestar alto z −0,8, mordidas z −1,4) | sigue apagado |
+| `TECHO_RECUERDO` (rumbo al último techo), re-medido (run 49381908818) | hambre +0,2 pts (z 2,2), desmayos +1,4 (z 2,2) | sigue apagado |
+
+Por qué se apaga la estación aunque baje el malestar promedio: lo baja porque duerme más (dormido el malestar
+pesa menos), no porque coma mejor; justo lo que se quería arreglar, el hambre de invierno, empeora, y se desmaya
+más. Es el mismo engaño que `CREA_ALIVIA` en la etapa 31: un número lindo con una vida peor. Saber la estación
+sola no le alcanza: tendría que tener también un recuerdo de dónde había comida, y eso no lo tiene.
+
 ## Etapa 32: más palabras, frases de tres y que conteste con las 60 (2026-12-15) — prendida
 Hasta acá "norte/sur/oeste/este" nunca se anclaban (AUC 0,58: el nombrador no sabía para dónde iba ella) y
 "quieta" no tenía nada que la hiciera verdad. Tres cambios, solo en las palabras (la mente no los ve):
