@@ -318,3 +318,6 @@ CORTISOL_BAJA = 0.002
 
 # --- Límites éticos ---
 MALESTAR_MAXIMO = 0.85        # tope duro: el malestar nunca pasa de acá
+PROPIO_DIR = True             # (etapa 32) las palabras sienten para dónde se movió desde la vez anterior (norte..quieta); la mente no
+DICE_TRES = True              # (etapa 32) dice una tercera palabra si también se le nota
+LOBO_DIST = 5                 # (etapa 32) a cuántas casillas el nombrador dice "lobo"

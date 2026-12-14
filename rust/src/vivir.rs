@@ -250,7 +250,7 @@ pub fn vivir(args: &[String]) {
         let archivo = carpeta.join("palabras.txt");
         let nuevas = crate::lenguaje::Nuevas::desde(&std::fs::read_to_string(&archivo).unwrap_or_default());
         Some(Fran { x: a.x, y: a.y, dichas: 0, dadas: 0, oidas: vec![], oidas_nueva: vec![], pedidos_vistos: vistos, maestro: con_maestro,
-                    nuevas, archivo, dir: 4, visible: !fran_invisible })
+                    nuevas, archivo, dir: 4, visible: !fran_invisible , respuesta: String::new() })
     } else { None };
     let entrada = carpeta.join("entrada.txt");
     let ritmo_pausa = if ritmo > 0.0 { Some(std::time::Duration::from_secs_f64(1.0 / ritmo)) } else { None };
@@ -437,6 +437,8 @@ pub struct Fran {
     /// (con --fran-invisible no lo ve, para comparar)
     pub dir: u8,
     pub visible: bool,
+    /// (etapa 32) lo que contestó la última vez que Fran le preguntó, con las 60 palabras del nombrador
+    pub respuesta: String,
 }
 
 /// a qué distancia (pasos) Angri oye a Fran
@@ -537,6 +539,19 @@ impl Fran {
                         let necesidad = a.cuerpo.necesidad_urgente(c);
                         let cosa = a.habla.as_ref().and_then(|h| h.responder(&a.cuerpo.v, necesidad, c)).unwrap_or(NADA);
                         self.anotar((a.edad, cosa, hacia_donde(a), true), a, c);
+                        // (etapa 32) y con las 60 palabras: lo que más se le nota ahora (o "…" si nada)
+                        self.respuesta = a.nombra.as_ref().and_then(|n| n.dice.frase).map_or("…".to_string(), |f| {
+                            f.iter().filter(|&&i| i != usize::MAX).map(|&i| crate::nombrar::PALABRAS[i]).collect::<Vec<_>>().join(" ")
+                        });
+                    }
+                }
+                // (etapa 32) Fran le dice una de las 60 palabras del nombrador: la asocia con lo que siente ahora
+                ["nombrar", i] => {
+                    let cerca = (self.x - a.x).abs() + (self.y - a.y).abs() <= OYE_A;
+                    if let Ok(i) = i.parse::<usize>() {
+                        if cerca && a.despierto && crate::nombrar::Nombrador::fran_nombra(a, i, c) {
+                            self.dichas += 1;
+                        }
                     }
                 }
                 _ => {}
@@ -627,9 +642,10 @@ impl Fran {
             None => vec![],
         };
         match foto.rfind('}') {
-            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{},\"nuevas\":[{}],\"te_ve\":{}}}",
+            Some(i) => format!("{},\"fran\":[{},{}],\"fran_dichas\":{},\"fran_dadas\":{},\"palabras\":[{}],\"dicc\":[{}],\"confianza\":{:.3},\"edad_ahora\":{},\"dice\":[{}],\"boca\":[{}],\"maestro\":{},\"nuevas\":[{}],\"te_ve\":{},\"palabras60\":[{}],\"respuesta\":{:?}}}",
                                &foto[..i], self.x, self.y, self.dichas, self.dadas, nombres.join(","), dicc.join(","), a.oido.confianza,
-                               a.edad, dice.join(","), boca.join(","), self.maestro, nuevas.join(","), te_ve),
+                               a.edad, dice.join(","), boca.join(","), self.maestro, nuevas.join(","), te_ve,
+                               crate::nombrar::PALABRAS[..crate::nombrar::PALABRAS.len() - 1].iter().map(|w| format!("{w:?}")).collect::<Vec<_>>().join(","), self.respuesta),
             None => foto.to_string(),
         }
     }
