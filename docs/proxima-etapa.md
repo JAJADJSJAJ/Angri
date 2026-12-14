@@ -134,6 +134,9 @@ La regla ética es no dejarla viviendo si pasa mucho tiempo mal. Los datos que h
    **Etapa 25 (2026-12-14), `AVISA_LOBO`: apagada.** "Lobo, por allá" cuando no lo huele: neutro (malestar
    z −1,2 / +1,8, mordidas iguales). Las mordidas son de quedarse con el lobo al lado, no de no saber dónde está.
    Siguiente: más palabras (de 30 a cientos) y que pida y cuente con ellas (punto 2).
+   **Etapa 26 paso a (2026-12-14): 60 palabras**, solo mira: 34,4 ancladas de 44 medibles por vida (antes 24,6).
+   Se anclan cuerpo, ánimo, orilla, borde y cómo es lo que lleva; no las direcciones (no siente para dónde fue) ni
+   mañana/tarde. Siguiente: que diga o pida con ellas, y frases de dos palabras.
 2. **Frases más largas y conversar**: que pida y cuente con esas palabras, y que Fran le enseñe por chat.
 3. **Diccionario y lectura**: texto real con las palabras que ya ancló (primero un diccionario chico, después
    Wikipedia).
