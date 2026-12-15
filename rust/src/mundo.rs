@@ -690,11 +690,15 @@ impl Bosque {
         if (px - x).abs() <= radio && (py - y).abs() <= radio && self.harto == 0 {
             v.poner((px - x, py - y), PELIGRO);
             if c.lobo_propio { v.animal.push((px - x, py - y)); }
+        } else if c.lobo_propio && self.harto == 0 && (px - x).abs() + (py - y).abs() <= c.lobo_olor {
+            v.animal.push((px - x, py - y)); // (LOBO_OLOR) lo huele antes de verlo
         }
         for &((px, py), harto, _) in &self.otros {
             if (px - x).abs() <= radio && (py - y).abs() <= radio && harto == 0 {
                 v.poner((px - x, py - y), PELIGRO);
                 if c.lobo_propio { v.animal.push((px - x, py - y)); }
+            } else if c.lobo_propio && harto == 0 && (px - x).abs() + (py - y).abs() <= c.lobo_olor {
+                v.animal.push((px - x, py - y));
             }
         }
         let (mx, my) = self.mayor;
