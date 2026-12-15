@@ -431,13 +431,17 @@ impl Angri {
         let Mundo::B(b) = &mut self.mundo else { return };
         let (x, y) = (self.x, self.y);
         let hecho = match accion {
-            AGARRAR if self.lleva.is_none() => match b.agarrar(x, y, c) {
+            AGARRAR if self.lleva.is_none() => match b.agarrar(x, y, c).or_else(|| if c.guarda_nuez { b.tomar_nuez(x, y) } else { None }) {
                 Some(o) => {
                     self.lleva = Some(o);
                     Hecho::Agarra
                 }
                 None => Hecho::Nada,
             },
+            SOLTAR | APILAR if self.lleva.map_or(false, |o| o.eje == crate::mundo::EJE_NUEZ) => {
+                // (GUARDA_NUEZ) la nuez se deja en el suelo de acá; si no hay lugar, sigue en la mano
+                if b.dejar_nuez(x, y) { self.lleva = None; Hecho::Suelta } else { Hecho::Nada }
+            }
             SOLTAR => match self.lleva.take() {
                 Some(o) => b.poner(x, y, o, 4),
                 None => Hecho::Nada,
