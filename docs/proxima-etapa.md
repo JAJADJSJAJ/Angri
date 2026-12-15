@@ -19,7 +19,7 @@ Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
 
 Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (al día el 2026-12-15, hasta la etapa 39)
+## Dónde está hoy (al día el 2026-12-15, hasta la etapa 40)
 **La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
 unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
@@ -55,6 +55,8 @@ alto** (2026-12-15). Duerme cuando pensó mucho.
 - Etapa 31: susto, grasa, dormir mojada, alivio al construir y diccionario solo para palabras poco oídas,
   medidos y apagados (README).
 
+- Etapa 40: memoria de lugares por estación (`LUGAR_LARGO`): una tanda mejoró (z −2,6) pero con otras semillas no
+  se repite: azar. Nombrar solo lo que cambió (`NOMBRA_CAMBIO`): ancla 26 contra 41. Las dos apagadas (README).
 - Etapa 39: decirle varias palabras por vez (`OYE_VARIAS`): dice más verdad pero ancla menos (las palabras oídas
   juntas se mezclan). Apagada (README). Próximo: nombrar lo que se destaca, o Fran en vivo.
 - Etapa 38: 80 palabras en vez de 60 (`MAS_PALABRAS`): algunas nuevas se anclan muy bien (mojada, crecida, muchas,
