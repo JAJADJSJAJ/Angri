@@ -461,9 +461,13 @@ impl Nombrador {
             }
             let verdad: Vec<usize> = (0..N).filter(|&i| v[i]).collect();
             if !verdad.is_empty() {
-                let i = verdad[((a.edad / self.cada) as usize).wrapping_mul(2654435761) % verdad.len()];
-                self.voc.escuchar(Some(i), &x, 1.0, c);
-                self.dichas[i] += 1;
+                let h = ((a.edad / self.cada) as usize).wrapping_mul(2654435761);
+                // (etapa 39, OYE_VARIAS) le dice hasta k palabras verdaderas por vez, no una: cada palabra se oye más
+                for j in 0..(c.oye_varias.max(1) as usize).min(verdad.len()) {
+                    let i = verdad[(h + j) % verdad.len()];
+                    self.voc.escuchar(Some(i), &x, 1.0, c);
+                    self.dichas[i] += 1;
+                }
             }
             if c.diccionario > 0.0 {
                 // (etapa 29) lee el diccionario: lo que asocia cada palabra definida se acerca a lo que asocian las de su definición
