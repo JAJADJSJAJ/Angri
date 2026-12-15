@@ -311,6 +311,12 @@ pub fn hacia(vista: &Vista, objetivo: u8) -> usize {
     mejor
 }
 
+const LARGO_CUADRAS: usize = 32 * 32;
+fn largo_idx(pos: (i64, i64), clima: u8) -> usize {
+    let (cx, cy) = (pos.0.clamp(0, 255) / 8, pos.1.clamp(0, 255) / 8);
+    (((clima >> 2) & 3) as usize * LARGO_CUADRAS + (cy * 32 + cx) as usize) * 7
+}
+
 fn direccion(dx: i64, dy: i64) -> usize {
     if dx == 0 && dy == 0 {
         return 4;
@@ -460,6 +466,8 @@ pub struct Ganglios {
     w: Vec<f64>,
     exp_w: Vec<i64>,
     pub lugares: [Lugares; 7],
+    /// (LUGAR_LARGO, etapa 40) por estación, cuadra de 8×8 y necesidad: cuánto se le alivió ahí (vacío si está apagada)
+    pub largo: Vec<f64>,
     huella_v: Vec<(u32, f64)>,
     huella_w: Vec<f64>,
     activo: Vec<bool>,
@@ -491,7 +499,7 @@ impl Ganglios {
             w: vec![0.0; N_RASGOS], exp_w: vec![0; N_RASGOS], lugares: Default::default(),
             huella_v: vec![], huella_w: vec![0.0; N_RASGOS], activo: vec![false; N_RASGOS],
             activos: vec![], prediccion: None, s: None, a: 0, rasgos: Rasgos::default(),
-            probs: [0.0; NACC], temp: [0.0; NACC], necesidad: 0, dopamina: 0.0, ultimo: None, propia: None, ultimo_sentir: None, techo: (i64::MIN, 0), techos: vec![], hogar: (f64::NAN, f64::NAN),
+            probs: [0.0; NACC], temp: [0.0; NACC], necesidad: 0, dopamina: 0.0, ultimo: None, propia: None, ultimo_sentir: None, techo: (i64::MIN, 0), techos: vec![], largo: vec![], hogar: (f64::NAN, f64::NAN),
         }
     }
 
@@ -552,6 +560,40 @@ impl Ganglios {
                 l.poner(pos, f);
             }
         }
+    }
+
+    /// (LUGAR_LARGO, etapa 40) anota en la cuadra de esta estación cuánto se acercó cada necesidad a su
+    /// equilibrio. Es lo vivido por ella, no un mapa dado; se olvida despacio al dormir (dura estaciones).
+    pub fn anotar_largo(&mut self, antes: &[f64; 7], cuerpo: &[f64; 7], ncuerpo: usize, pos: (i64, i64), clima: u8, c: &Config) {
+        if !c.lugar_largo { return; }
+        if self.largo.is_empty() { self.largo = vec![0.0; 4 * LARGO_CUADRAS * 7]; }
+        let base = largo_idx(pos, clima);
+        for k in 0..ncuerpo.min(7) {
+            let d = (antes[k] - c.equilibrio[k]).abs() - (cuerpo[k] - c.equilibrio[k]).abs();
+            if d > 0.0 { self.largo[base + k] += d; }
+        }
+    }
+
+    pub fn olvidar_largo(&mut self, c: &Config) {
+        for v in self.largo.iter_mut() { *v *= c.lugar_largo_olvido; }
+    }
+
+    /// (LUGAR_LARGO) hacia la cuadra (a 4 o menos) donde esta estación más se le alivió la necesidad n,
+    /// pesada por la distancia; 99 si no hay nada o ya está en la mejor
+    fn hacia_largo(&self, n: usize, pos: (i64, i64), clima: u8) -> usize {
+        if self.largo.is_empty() || n >= 7 { return 99; }
+        let (cx, cy) = (pos.0.clamp(0, 255) / 8, pos.1.clamp(0, 255) / 8);
+        let est = ((clima >> 2) & 3) as usize;
+        let (mut mejor, mut valor) = ((cx, cy), 0.0);
+        for qy in (cy - 4).max(0)..=(cy + 4).min(31) {
+            for qx in (cx - 4).max(0)..=(cx + 4).min(31) {
+                let v = self.largo[(est * LARGO_CUADRAS + (qy * 32 + qx) as usize) * 7 + n];
+                let v = v / (1 + (qx - cx).abs() + (qy - cy).abs()) as f64;
+                if v > valor { mejor = (qx, qy); valor = v; }
+            }
+        }
+        if valor < 0.05 || mejor == (cx, cy) { return 99; }
+        direccion(mejor.0 * 8 + 4 - pos.0, mejor.1 * 8 + 4 - pos.1)
     }
 
     /// (HOGAR) su zona: promedio lento de por dónde anda (se mueve con `actualizar`, una vez por tick);
@@ -623,7 +665,7 @@ impl Ganglios {
             (2, o) if o == 255 || hacia(vista, o) == 4 => 99,
             (_, o) => hacia(vista, o),
         };
-        let dr = if c.atajo_lugares { self.recuerdo(n, pos) } else { 99 };
+        let dr = if c.atajo_lugares { self.recuerdo(n, pos) } else if c.lugar_largo { self.hacia_largo(n, pos, clima) } else { 99 };
         let dt = self.hacia_techo(pos, tacto, c);
         let dh = self.hacia_hogar(pos, false, c);
         let na = if tacto.is_some() { NACC } else { 5 };
@@ -771,7 +813,7 @@ impl Ganglios {
         // (paso 4e) con la propia, CRITICO_PROPIO = 'unidades' deja solo el V de las unidades
         let tabla = !(self.propia.is_some() && c.critico_propio == 2);
         let v = if tabla { *self.v.get(&s).unwrap_or(&0.0) } else { 0.0 };
-        let dr = if self.propia.is_some() && c.atajo_lugares { self.recuerdo(n, pos) } else if self.propia.is_some() { 99 } else { 0 };
+        let dr = if self.propia.is_some() && c.atajo_lugares { self.recuerdo(n, pos) } else if self.propia.is_some() && c.lugar_largo { self.hacia_largo(n, pos, clima) } else if self.propia.is_some() { 99 } else { 0 };
         let dt = self.hacia_techo(pos, tacto, c);
         let dh = self.hacia_hogar(pos, true, c);
         // la propia mira s2 antes de armar la clave (SALIDA_PROPIA la usa)
@@ -1035,6 +1077,7 @@ impl Hipocampo {
     }
     /// usa el MISMO azar que los ganglios (en Python comparten el objeto).
     pub fn dormir(&mut self, g: &mut Ganglios, c: &Config) {
+        g.olvidar_largo(c);
         for l in g.lugares.iter_mut() {
             l.decaer(c.poda_lugares);
         }
@@ -1119,7 +1162,7 @@ crate::pieza!(Quimica { adenosina, cortisol, dopamina, noradrenalina, previo });
 crate::pieza!(Momento { s, rasgos, a, r, s2, pos, necesidad, p, temp });
 crate::pieza!(Lugares { v });
 crate::pieza!(Ganglios { rng, v, exp_v, w, exp_w, lugares, huella_v, huella_w, activo, activos, prediccion,
-                        s, a, rasgos, probs, temp, necesidad, dopamina, ultimo, propia, ultimo_sentir, techo, techos, hogar });
+                        s, a, rasgos, probs, temp, necesidad, dopamina, ultimo, propia, ultimo_sentir, techo, techos, hogar, largo });
 crate::pieza!(Hipocampo { dia, sentires });
 
 /// Rasgos: solo los índices usados de cada acción (el resto es relleno).
