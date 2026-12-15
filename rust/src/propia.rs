@@ -208,6 +208,7 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
     let m = N_ESTADO;
     for &((dx, dy), cod) in &vista.v {
         let cod = cod.min(6) as usize;
+        if fina && vista.animal.contains(&(dx, dy)) { continue; }
         if (dx, dy) == (0, 0) {
             s.estado.push((61 + cod) as u16);
             s.mover[4].push((m + cod) as u16);
@@ -237,6 +238,21 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
         }
     }
     if fina {
+        // (LOBO_PROPIO, etapa 34) un ser que anda se siente aparte de lo quieto (casilleros 19..26, libres
+        // sin QUEDO_CERCA): "lo tengo en el destino" (19), "me acerco a él a distancia d" (20..25), "me alejo" (26).
+        // No dice que es malo: eso lo aprende de las mordidas, sin mezclarlo con las espinas. Con LOBO_OLOR
+        // también lo siente de más lejos que lo que ve.
+        for &(dx, dy) in &vista.animal {
+            let d = dx.abs() + dy.abs();
+            if d == 0 { s.mover[4].push((m + 19) as u16); continue; }
+            if let Some(a) = MOVIMIENTOS[..4].iter().position(|&x| x == (dx, dy)) {
+                s.mover[a].push((m + 19) as u16);
+            }
+            for (a, &(mx, my)) in MOVIMIENTOS[..4].iter().enumerate() {
+                let d2 = (dx - mx).abs() + (dy - my).abs();
+                s.mover[a].push((m + if d2 < d { 20 + (d as usize - 1).min(5) } else { 26 }) as u16);
+            }
+        }
         // (MOVIL_PROPIA) lo que se movió: "me acerco a algo que se movió a distancia d" / "me alejo"
         // (casilleros 7..14, libres con la distancia fina)
         for &(dx, dy) in &vista.movil {
@@ -278,6 +294,8 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
         if let Some(t) = tacto {
             s.mover[a].push((m + 35 + t.h_dest[a].clamp(0, 3) as usize) as u16);
             if t.techo_dest[a] { s.mover[a].push((m + 39) as u16); }
+            // (TECHO_VE, etapa 34) "me acerco a un techo que veo" (27) / "me alejo" (28): casilleros libres sin QUEDO_CERCA
+            if a < 4 && t.techo_rumbo[a] != 0 { s.mover[a].push((m + if t.techo_rumbo[a] > 0 { 27 } else { 28 }) as u16); }
             if t.fuego_dest[a] { s.mover[a].push((m + 40) as u16); }
             if a < 4 && t.lleva.is_some() { s.mover[a].push((m + 41) as u16); }
         }
@@ -618,7 +636,8 @@ impl Propia {
                 let (sx, sy) = (mejor as i64 % 5 - 2, mejor as i64 / 5 - 2);
                 vis = Vista { v: vis.v.iter().map(|&((x, y), k)| ((x - sx, y - sy), k)).collect(),
                               movil: vis.movil.iter().map(|&(x, y)| (x - sx, y - sy)).collect(),
-                              mayor: vis.mayor.map(|((x, y), d)| ((x - sx, y - sy), d)) };
+                              mayor: vis.mayor.map(|((x, y), d)| ((x - sx, y - sy), d)),
+                              animal: vis.animal.iter().map(|&(x, y)| (x - sx, y - sy)).collect() };
                 let mut s2 = sentir(&vis, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
                 // el cuerpo: lo que predice el modelo si lo hay; si no, el de ahora
                 s2.estado = if !self.modelo.is_empty() { Self::imaginar(&self.predecir_estado(&ac, b)).estado } else { self.ahora.estado.clone() };
@@ -675,7 +694,8 @@ impl Propia {
             }
             let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect(),
                              movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect(),
-                             mayor: vista.mayor.map(|((x, y), d)| ((x - mx, y - my), d)) };
+                             mayor: vista.mayor.map(|((x, y), d)| ((x - mx, y - my), d)),
+                             animal: vista.animal.iter().map(|&(x, y)| (x - mx, y - my)).collect() };
             let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             // el estado es el de ahora (sigue con hambre); de los movimientos, solo el que sigue derecho
             s2.estado = self.ahora.estado.clone();

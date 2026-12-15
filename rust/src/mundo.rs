@@ -33,6 +33,8 @@ pub struct Vista {
     pub movil: Vec<(i64, i64)>,
     /// (MAYOR, etapa 15) dónde ve al mayor (relativo) y para dónde fue en su último paso (4 = no se movió)
     pub mayor: Option<((i64, i64), u8)>,
+    /// (LOBO_PROPIO, etapa 34) dónde ve un predador: se siente como un ser aparte, no como una espina
+    pub animal: Vec<(i64, i64)>,
 }
 
 impl Vista {
@@ -191,7 +193,7 @@ impl Grilla {
     }
 
     pub fn vecindad(&self, x: i64, y: i64, radio: i64) -> Vista {
-        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![], mayor: None };
+        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![], mayor: None, animal: vec![] };
         for dy in -radio..=radio {
             for dx in -radio..=radio {
                 let (nx, ny) = (x + dx, y + dy);
@@ -250,6 +252,8 @@ pub struct Tacto {
     pub cubierto: bool,
     pub clima_malo: bool,
     pub dura: bool, // comida dura acá (nuez o raíz): golpear sirve
+    /// (TECHO_VE, etapa 34) con un techo a la vista: 1 si el paso la acerca al más cercano, -1 si la aleja
+    pub techo_rumbo: [i8; 4],
 }
 
 /// Qué pasó al hacer algo con un objeto.
@@ -670,7 +674,7 @@ impl Bosque {
 
     pub fn vecindad(&self, x: i64, y: i64, c: &Config) -> Vista {
         let radio = if self.noche(c) { c.vista_noche } else { c.vista_dia };
-        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![], mayor: None };
+        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![], mayor: None, animal: vec![] };
         for dy in -radio..=radio {
             let ny = y + dy;
             if 0 <= ny && ny < self.h {
@@ -685,10 +689,16 @@ impl Bosque {
         let (px, py) = self.predador;
         if (px - x).abs() <= radio && (py - y).abs() <= radio && self.harto == 0 {
             v.poner((px - x, py - y), PELIGRO);
+            if c.lobo_propio { v.animal.push((px - x, py - y)); }
+        } else if c.lobo_propio && self.harto == 0 && (px - x).abs() + (py - y).abs() <= c.lobo_olor {
+            v.animal.push((px - x, py - y)); // (LOBO_OLOR) lo huele antes de verlo
         }
         for &((px, py), harto, _) in &self.otros {
             if (px - x).abs() <= radio && (py - y).abs() <= radio && harto == 0 {
                 v.poner((px - x, py - y), PELIGRO);
+                if c.lobo_propio { v.animal.push((px - x, py - y)); }
+            } else if c.lobo_propio && harto == 0 && (px - x).abs() + (py - y).abs() <= c.lobo_olor {
+                v.animal.push((px - x, py - y));
             }
         }
         let (mx, my) = self.mayor;
@@ -1245,6 +1255,25 @@ impl Bosque {
         t.cubierto = self.techo[i] > 0;
         t.clima_malo = self.noche(c) || self.lluvia != 0;
         t.dura = self.comida.iter().any(|e| e.0 == (x, y) && (e.1 == NUEZ || e.1 == RAIZ));
+        if c.techo_ve > 0 && self.objetos && t.techo_dest[4] == false {
+            // (TECHO_VE, etapa 34) ve el techo más cercano a R o menos (sin saber para qué sirve)
+            let r = c.techo_ve;
+            let mut mejor: Option<(i64, i64)> = None;
+            let mut d0 = r + 1;
+            for dy in -r..=r {
+                for dx in -r..=r {
+                    let d = dx.abs() + dy.abs();
+                    if d == 0 || d >= d0 { continue; }
+                    if self.cubierto(x + dx, y + dy) { mejor = Some((dx, dy)); d0 = d; }
+                }
+            }
+            if let Some((tx, ty)) = mejor {
+                for a in 0..4 {
+                    let d2 = (tx - DIRS[a].0).abs() + (ty - DIRS[a].1).abs();
+                    t.techo_rumbo[a] = if d2 < d0 { 1 } else { -1 };
+                }
+            }
+        }
         t
     }
 

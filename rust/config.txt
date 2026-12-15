@@ -327,3 +327,6 @@ PROPIO_DIR = True             # (etapa 32) las palabras sienten para dónde se m
 DICE_TRES = True              # (etapa 32) dice una tercera palabra si también se le nota
 LOBO_DIST = 5                 # (etapa 32) a cuántas casillas el nombrador dice "lobo"
 ESTACION_SIENTE = False       # (etapa 33) la mente siente la estación (átomo de movimiento "es invierno", etc.): sin esto no puede saber que es invierno
+LOBO_PROPIO = False           # (etapa 34) el predador se siente como un ser aparte (no como una espina): átomos propios de acercarse / alejarse
+TECHO_VE = 0                  # (etapa 34) a cuántas casillas ve un techo armado: átomos "me acerco / me alejo de un techo" (0 = no)
+LOBO_OLOR = 0                 # (etapa 34) con LOBO_PROPIO: a cuántas casillas lo huele aunque no lo vea (0 = solo lo que ve)
