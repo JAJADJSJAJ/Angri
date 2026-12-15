@@ -108,7 +108,9 @@ impl Angri {
         match &self.mundo {
             Mundo::B(b) => b.noche(c) as u8 | ((b.lluvia != 0) as u8) << 1
                 // (ESTACION_SIENTE, etapa 33) siente la estación: bit 4 prendido, estación en los bits 2–3
-                | if c.estacion_siente { 16 | (b.estacion(c) as u8) << 2 } else { 0 },
+                | if c.estacion_siente { 16 | (b.estacion(c) as u8) << 2 } else { 0 }
+                // (LUGAR_LARGO, etapa 40) la memoria de lugares es por estación: bit 5, estación en los bits 2–3
+                | if c.lugar_largo { 32 | (b.estacion(c) as u8) << 2 } else { 0 },
             Mundo::G(_) => 0,
         }
     }
@@ -338,6 +340,10 @@ impl Angri {
         if aprende && self.vieja.is_none() {
             // con DESMAYO_FINAL el último paso se aprende con el malestar de cuando cayó
             let m_paso = fin.unwrap_or(malestar);
+            if c.lugar_largo && fin.is_none() {
+                let cl = self.clima(c);
+                self.mente.anotar_largo(&cuerpo_antes, &self.cuerpo.v, self.cuerpo.n, (self.x, self.y), cl, c);
+            }
             if c.lugar_lento > 0.0 && fin.is_none() {
                 self.mente.anotar_lento(&cuerpo_antes, &self.cuerpo.v, self.cuerpo.n, (self.x, self.y), c);
             }

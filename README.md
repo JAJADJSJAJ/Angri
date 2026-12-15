@@ -3619,6 +3619,35 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 40: memoria de lugares por estación y nombrar lo que cambió (2026-12-15) — todo apagado
+Las dos ideas que dejaron las etapas 36–39:
+- `LUGAR_LARGO`: memoria de lugares suya, que dura estaciones. El bosque en cuadras de 8×8, un mapa por estación;
+  en cada cuadra anota cuánto se acercó cada necesidad a su equilibrio estando ahí (lo vivido, no un mapa dado), y
+  al dormir se olvida un poco (`LUGAR_LARGO_OLVIDO=0.995`, ~un año). A la mente le llega como el átomo "voy hacia
+  donde recuerdo" (43): hacia la cuadra (a 4 o menos) donde esta estación más se le alivió lo que más le falta.
+  Si seguirlo sirve, lo aprende ella.
+- `NOMBRA_CAMBIO`: de lo que es verdad, el nombrador nombra lo que recién pasó a ser verdad (si nada cambió,
+  cualquier cosa verdadera).
+
+| idea | medida | run | resultado |
+|---|---|---|---|
+| `LUGAR_LARGO` | 256 × 1M | 49529883420 | hambre −1,0 pt (z −2,6), malestar z −2,0, desmayos −3,7 |
+| `LUGAR_LARGO` | 256 × 1M, semillas 1000+ | 49550764456 | todo igual (malestar z 0,6), frío +0,4 (z 2,4) |
+| `LUGAR_LARGO` | 256 × 1M, semillas 2000+ | 49550771046 | peor: malestar z 2,2, sed z 2,8, mordidas z 2,0 |
+| `LUGAR_LARGO` | 128 × 5M | 49529903951 | hambre −0,6 (z −0,9), malestar z −0,9 |
+| `LUGAR_LARGO` | 128 × 5M, semillas 1000+ | 49550778414 | igual (malestar z 0,3), frío z 2,3 |
+| `NOMBRA_CAMBIO` | `palabras.yml` 64 × 1M | 49529910835 | ancladas **26,2** por vida (hoy 40,8); verdad 89,2 % |
+| las dos | 256 × 1M / 64 × 1M | 49529897072 / 49529916933 | vida = `LUGAR_LARGO` sola; ancladas 26,7 |
+
+**`LUGAR_LARGO` apagada.** La primera tanda parecía una mejora (z −2,6 en hambre), pero con otras semillas no se
+repite y una tanda da peor: era azar. Es la mejora falsa de la que avisan las reglas, y por eso se confirma con
+semillas nuevas antes de prender nada. Recordar dónde se alivió no le alcanza: el átomo empuja hacia allá
+siempre, también cuando lo que la alivia hoy está en otro lado, y lo aprende a medias.
+
+**`NOMBRA_CAMBIO` apagada.** Lo que recién cambia casi siempre es lo raro (un evento, la hora, un paso), así que
+las palabras de siempre (bosque, día, llena) casi no se oyen y dejan de anclarse. Como a un chico, nombrar lo que
+se destaca sirve si además se nombra lo de siempre; solo lo nuevo, no.
+
 ## Etapa 39: que le hablen más (`OYE_VARIAS`, 2026-12-15) — apagada
 La etapa 38 mostró que el vocabulario lo limitan las oídas por palabra. `OYE_VARIAS=k`: cada vez que le habla, el
 nombrador le dice hasta k palabras verdaderas, no una. `palabras.yml`, 64 vidas × 1M (base: etapa 38, run

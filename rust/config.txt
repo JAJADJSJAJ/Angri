@@ -336,3 +336,6 @@ OBJETOS_MIN = 0               # (etapa 36) con OBJETOS_CERCA: no caen a menos de
 GUARDA_NUEZ = False           # (etapa 37) puede agarrar una nuez entera, llevarla y soltarla en otro lado (vuelve a ser comida): guardar para el invierno, si lo aprende
 MAS_PALABRAS = False          # (etapa 38) el nombrador dice 20 palabras más: números (ninguna..muchas), tipos de objeto, mojada, abrigada, crecida, mediodía, sola, lejos, cerca...
 OYE_VARIAS = 1                # (etapa 39) cuántas palabras verdaderas le dice el nombrador cada vez (1 = como siempre)
+LUGAR_LARGO = False           # (etapa 40) memoria de lugares por estación (cuadras de 8×8): anota dónde se le alivió cada necesidad; átomo "voy hacia donde recuerdo" (43)
+LUGAR_LARGO_OLVIDO = 0.995    # (etapa 40) cuánto queda de esa memoria cada vez que duerme (~un año de vida media)
+NOMBRA_CAMBIO = False         # (etapa 40) el nombrador elige, de lo que es verdad, lo que recién se volvió verdad o lo que tiene adelante

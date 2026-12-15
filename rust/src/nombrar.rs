@@ -217,6 +217,8 @@ pub struct Nombrador {
     pub dice: Dice,
     /// (etapa 32, PROPIO_DIR) dónde estaba la vez anterior que le habló: para sentir para dónde se movió
     pub antes: (i64, i64),
+    /// (NOMBRA_CAMBIO, etapa 40) qué palabras eran verdad la vez anterior que le habló (0 si está apagada)
+    pub previo: (u64, u64),
     pub dichas: [i64; N],
 }
 
@@ -402,7 +404,7 @@ impl Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
-            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0) }
+            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0), previo: (0, 0) }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -459,7 +461,16 @@ impl Nombrador {
                     }
                 }
             }
-            let verdad: Vec<usize> = (0..N).filter(|&i| v[i]).collect();
+            let mut verdad: Vec<usize> = (0..N).filter(|&i| v[i]).collect();
+            if c.nombra_cambio {
+                // (NOMBRA_CAMBIO, etapa 40) como a un chico: se nombra lo que se destaca, lo que recién pasó a ser
+                // verdad (lo que apareció, lo que empezó); si nada cambió, cualquier cosa verdadera
+                let prev = (self.previo.0 as u128) | (self.previo.1 as u128) << 64;
+                let nuevas: Vec<usize> = verdad.iter().copied().filter(|&i| prev >> i & 1 == 0).collect();
+                let mask = verdad.iter().fold(0u128, |m, &i| m | 1 << i);
+                self.previo = (mask as u64, (mask >> 64) as u64);
+                if !nuevas.is_empty() { verdad = nuevas; }
+            }
             if !verdad.is_empty() {
                 let h = ((a.edad / self.cada) as usize).wrapping_mul(2654435761);
                 // (etapa 39, OYE_VARIAS) le dice hasta k palabras verdaderas por vez, no una: cada palabra se oye más
@@ -790,6 +801,10 @@ impl crate::guardar::Pieza for Nombrador {
         e.campo("dice");
         self.antes.guardar(e);
         self.dice.guardar(e);
+        if self.previo != (0, 0) {
+            e.campo("cambio");
+            self.previo.guardar(e);
+        }
         if self.pide {
             e.campo("pide");
             (((self.valor.clone(), self.previa), self.media), (self.pedidas, self.atendidas)).guardar(e);
@@ -813,6 +828,9 @@ impl crate::guardar::Pieza for Nombrador {
         if l.campo_opcional("dice") {
             n.antes = crate::guardar::Pieza::cargar(l);
             n.dice = crate::guardar::Pieza::cargar(l);
+        }
+        if l.campo_opcional("cambio") {
+            n.previo = crate::guardar::Pieza::cargar(l);
         }
         if l.campo_opcional("pide") {
             n.pide = true;
