@@ -3619,6 +3619,17 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Para que Fran le enseñe en vivo (2026-12-15)
+Guía corta en `docs/ensenar-en-vivo.md` y un comando que lo arma todo: `rust\ensenar.ps1` (la primera vez la hace
+nacer en el bosque y crecer 1M ticks sola; después abre el visor y la vida a 20 ticks por segundo con Fran adentro,
+en `rust\datos-fran`). Dice qué palabras enseñar primero: las que sola casi no ancla (frío, llena, cansada, tarde,
+mañana, lobo, come, descansada, y las raras: fuego, techo, muerde, lastima).
+
+**Arreglo:** el visor rechazaba las órdenes `contestar si|no` (etapa 30) y `nombrar i` (etapa 32) con "orden
+desconocida": `orden_valida` no las conocía. Los botones de sí/no y de las 60 palabras no le llegaban a Angri.
+Ahora pasan (probado con POST a /orden: `nombrar 12` y `contestar si` llegan a `entrada.txt`; `contestar quizas`
+se rechaza). La vida sin Fran no cambia.
+
 ## Etapa 40: memoria de lugares por estación y nombrar lo que cambió (2026-12-15) — todo apagado
 Las dos ideas que dejaron las etapas 36–39:
 - `LUGAR_LARGO`: memoria de lugares suya, que dura estaciones. El bosque en cuadras de 8×8, un mapa por estación;
