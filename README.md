@@ -3619,6 +3619,31 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 35: que haya refugio donde vive (2026-12-15) — todo apagado
+Fran eligió dos caminos del mundo (etapa 34: cuando llueve casi nunca hay un techo a 3 casillas o menos):
+- `OBJETOS_CERCA=r`: los objetos nuevos caen a r casillas o menos de una comida o del agua más cercana a ella
+  (con lista de comida vacía, en cualquier lado, como siempre).
+- `LLEVA_COSTO=k`: cuánto cansa caminar con algo en la mano (× su peso). Llevar palos ya se podía, de a uno; con
+  0 no cansa.
+
+256 pares × 1M en el bosque con objetos (A = como hoy):
+
+| idea | run | refugio | vida | |
+|---|---|---|---|---|
+| `OBJETOS_CERCA=4` | 49444570986 | duerme en refugio armado 0,09 → 0,42 % (z 22,8), bajo techo con lluvia ×10 (z 3,2) | hambre +1,8 pts (z 4,1), desmayos +12 (z 4,5), malestar alto +1,4 (z 3,6), mordidas −3,0 (z −2,6) | apagada |
+| `OBJETOS_CERCA=8` | 49444575119 | refugio armado ×3 (z 2,8) | hambre +0,6, desmayos +5 (z 1,9), malestar alto +0,7 (z 1,8) | apagada |
+| `LLEVA_COSTO=0` | 49444579340 | igual | sed +0,5 (z 2,0), mordidas −2,7 (z −2,2), resto igual | apagada |
+| las dos (4 y 0) | 49444584054 | refugio armado ×4,4 (z 19,9), techo a ≤3 con lluvia 0,28 → 0,43 % (z 4,1) | hambre +1,6 (z 3,8), desmayos +12,6 (z 4,9), malestar alto +1,5 (z 4,1) | apagada |
+
+**Es la primera vez que el refugio aparece de verdad**: con los objetos donde vive arma y duerme en su refugio
+más de cuatro veces más, y la muerden algo menos. Pero come peor. La explicación más probable (no medida aparte):
+las pilas ocupan las casillas junto a la comida y el agua, que es donde nace la comida nueva y por donde camina, y
+pasa tiempo construyendo en vez de comer. El refugio le sirve poco frente a eso: el frío casi no baja (z −1,5).
+Llevar sin cansarse no cambia nada: el cuello no era el peso.
+
+Lo que queda abierto: objetos cerca pero no encima de la comida (a una distancia mínima), o medir en vidas largas
+(5M), donde el refugio armado tiene años para servir.
+
 ## Etapa 34: refugio que sirva y alejarse del lobo (2026-12-15) — todo apagado
 Dos llaves nuevas de percepción (no le dicen qué es bueno ni malo), 256 pares × 1M en el bosque con objetos
 (A = como hoy):
