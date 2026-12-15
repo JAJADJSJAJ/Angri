@@ -316,7 +316,7 @@ impl Angri {
         }
         if c.objetos {
             // llevar cosas pesadas cansa; hacer algo con las manos también
-            let carga = if se_movio { self.lleva.map_or(0.0, |o| o.peso) } else { 0.0 };
+            let carga = if se_movio { self.lleva.map_or(0.0, |o| o.peso) * c.lleva_costo } else { 0.0 }; // (LLEVA_COSTO, etapa 35)
             let v = &mut self.cuerpo.v[ENERGIA];
             *v = (*v - c.gasto_energia_mover * (carga + esfuerzo)).max(0.0);
         }

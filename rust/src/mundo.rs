@@ -335,7 +335,7 @@ impl Bosque {
         b.generar(c);
         if c.objetos {
             for _ in 0..c.objetos_iniciales * b.escala() {
-                b.nuevo_objeto();
+                b.nuevo_objeto(c.objetos_cerca);
             }
         }
         if c.mayor {
@@ -1137,10 +1137,18 @@ impl Bosque {
         self.pilas.iter().map(|p| p.len() as i64).sum()
     }
 
-    fn nuevo_objeto(&mut self) {
+    fn nuevo_objeto(&mut self, cerca: i64) {
         for _ in 0..30 {
-            let x = self.orng.randrange(0, self.w);
-            let y = self.orng.randrange(0, self.h);
+            let (x, y) = if cerca > 0 && !self.comida.is_empty() {
+                // (OBJETOS_CERCA, etapa 35) cae cerca de una comida o del agua más cercana a ella: donde vive
+                let (cx, cy) = self.comida[self.orng.randrange(0, self.comida.len() as i64) as usize].0;
+                let (ax, ay) = if self.orng.random() < 0.5 { (cx, cy) } else { self.agua_de(cx, cy) };
+                let x = (ax + self.orng.randrange(-cerca, cerca + 1)).clamp(0, self.w - 1);
+                let y = (ay + self.orng.randrange(-cerca, cerca + 1)).clamp(0, self.h - 1);
+                (x, y)
+            } else {
+                (self.orng.randrange(0, self.w), self.orng.randrange(0, self.h))
+            };
             let i = self.i(x, y);
             let z = self.zona[i];
             if self.g[i] != VACIO || z == Z_RIO || z == Z_CUEVA || !self.pilas[i].is_empty() {
@@ -1185,7 +1193,7 @@ impl Bosque {
     fn avanzar_objetos(&mut self, c: &Config) {
         for _ in 0..self.escala() {
             if self.orng.random() < c.prob_objeto && self.total_objetos() < c.objetos_maximo * self.escala() {
-                self.nuevo_objeto();
+                self.nuevo_objeto(c.objetos_cerca);
             }
         }
         if !self.fuegos.is_empty() {
