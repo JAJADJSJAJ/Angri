@@ -3619,6 +3619,22 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 37: guardar nueces para el invierno (`GUARDA_NUEZ`, 2026-12-15) — apagada
+En invierno solo hay nueces y raíces. Con `GUARDA_NUEZ` puede agarrar una nuez entera (pasa a la mano como un objeto
+duro y liviano), llevarla y soltarla en otro lado, donde vuelve a ser comida si el lugar está libre; si se desmaya
+con ella, cae ahí. Nadie le dice que guarde: tendría que aprenderlo del hambre de invierno. En el bosque con objetos:
+
+| vidas | run | hambre de invierno | resto | agarra / suelta |
+|---|---|---|---|---|
+| 256 × 1M | 49484322640 | 21,0 → 20,8 % (z −0,3) | todo igual | +483 / +520 (z 4,5 / 7,6) |
+| 256 × 1M, semillas 1000+ | 49484332003 | 20,0 → 20,7 % (z 0,9) | malestar alto +0,6 (z 1,2) | +457 / +515 |
+| 128 × 5M | 49484327243 | 19,5 → 19,1 % (z −0,4) | malestar igual (z −0,5) | +874 / +1019 |
+
+Usa la llave (agarra y suelta nueces unas 500 veces más por vida), pero como un objeto más: no las lleva a
+ningún lugar en otoño para encontrarlas en invierno. **Neutra: apagada.** Guardar sirve recién meses después,
+en otro lugar, y el crédito (la huella del TD) dura unos pocos pasos: nada une soltar una nuez en otoño con no
+tener hambre en invierno. Para eso haría falta una memoria de lugares que dure estaciones, que hoy no tiene.
+
 ## Etapa 36: objetos cerca pero no encima, y en vidas largas (2026-12-15) — apagado
 `OBJETOS_MIN=m` (con `OBJETOS_CERCA`): un objeto nuevo no cae a menos de m casillas de ninguna comida. En el bosque
 con objetos, A = como hoy:

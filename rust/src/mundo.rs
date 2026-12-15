@@ -254,6 +254,8 @@ pub struct Tacto {
     pub dura: bool, // comida dura acá (nuez o raíz): golpear sirve
     /// (TECHO_VE, etapa 34) con un techo a la vista: 1 si el paso la acerca al más cercano, -1 si la aleja
     pub techo_rumbo: [i8; 4],
+    /// (GUARDA_NUEZ, etapa 37) hay una nuez entera acá: se puede agarrar
+    pub nuez_aqui: bool,
 }
 
 /// Qué pasó al hacer algo con un objeto.
@@ -273,6 +275,9 @@ pub enum Hecho {
     Frota,
     Prende,
 }
+
+/// (GUARDA_NUEZ) una nuez en la mano es un objeto con este eje (nunca una viga)
+pub const EJE_NUEZ: u8 = 9;
 
 const DIRS: [(i64, i64); 5] = [(0, -1), (0, 1), (-1, 0), (1, 0), (0, 0)];
 
@@ -1265,6 +1270,9 @@ impl Bosque {
         t.cubierto = self.techo[i] > 0;
         t.clima_malo = self.noche(c) || self.lluvia != 0;
         t.dura = self.comida.iter().any(|e| e.0 == (x, y) && (e.1 == NUEZ || e.1 == RAIZ));
+        if c.guarda_nuez {
+            t.nuez_aqui = self.comida.iter().any(|e| e.0 == (x, y) && e.1 == NUEZ);
+        }
         if c.techo_ve > 0 && self.objetos && t.techo_dest[4] == false {
             // (TECHO_VE, etapa 34) ve el techo más cercano a R o menos (sin saber para qué sirve)
             let r = c.techo_ve;
@@ -1432,7 +1440,31 @@ impl Bosque {
 
     /// deja caer lo que lleva (al desmayarse)
     pub fn tirar(&mut self, x: i64, y: i64, o: Objeto) {
+        if o.eje == EJE_NUEZ {
+            self.dejar_nuez(x, y);
+            return;
+        }
         self.caer(x, y, o);
+    }
+
+    /// (GUARDA_NUEZ, etapa 37) agarra la nuez de acá: deja de ser comida del suelo y pasa a la mano
+    pub fn tomar_nuez(&mut self, x: i64, y: i64) -> Option<Objeto> {
+        let k = self.comida.iter().position(|e| e.0 == (x, y) && e.1 == NUEZ)?;
+        self.comida.remove(k);
+        let i = self.i(x, y);
+        if self.g[i] == COMIDA { self.g[i] = VACIO; }
+        Some(Objeto { largo: 1, peso: 0.05, dureza: 0.9, flota: true, arde: false, flexible: false, eje: EJE_NUEZ })
+    }
+
+    /// (GUARDA_NUEZ) suelta la nuez acá: vuelve a ser comida si el lugar está libre
+    pub fn dejar_nuez(&mut self, x: i64, y: i64) -> bool {
+        let i = self.i(x, y);
+        if self.g[i] != VACIO || !self.pilas[i].is_empty() || self.comida.iter().any(|e| e.0 == (x, y)) {
+            return false;
+        }
+        self.g[i] = COMIDA;
+        self.comida.push(((x, y), NUEZ, 0));
+        true
     }
 
     /// trabajar() de bosque.py: devuelve el tipo cuando se la come.

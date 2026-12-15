@@ -255,7 +255,7 @@ fn posibles(t: &Tacto) -> u16 {
     let mut p: u16 = 0b11111;
     let lleva = t.lleva.is_some();
     let hay = t.aqui.is_some();
-    if !lleva && hay { p |= 1 << AGARRAR; }
+    if !lleva && (hay || t.nuez_aqui) { p |= 1 << AGARRAR; }
     if lleva { p |= 1 << SOLTAR | 1 << APILAR; }
     if lleva && t.h_aqui >= 2 { p |= 1 << ATAR; }
     if t.dura || (lleva && hay) { p |= 1 << GOLPEAR; }
