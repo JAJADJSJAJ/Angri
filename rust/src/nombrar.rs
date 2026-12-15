@@ -15,7 +15,7 @@ use crate::mundo::*;
 use crate::guardar::Pieza;
 use crate::vida::{Angri, Evento};
 
-pub const PALABRAS: [&str; 61] = [
+pub const PALABRAS: [&str; 81] = [
     "fruta", "baya", "nuez", "raiz", "agua", "rio", "espina", "piedra", "cueva", "bosque", "claro", "llano",
     "lobo", "fuego", "techo", "palo", "noche", "dia", "lluvia", "primavera", "verano", "otono", "invierno",
     "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe",
@@ -25,6 +25,11 @@ pub const PALABRAS: [&str; 61] = [
     "norte", "sur", "oeste", "este", "quieta",
     "largo", "pesado", "duro", "flota", "arde", "flexible",
     "orilla", "borde", "manana", "tarde",
+    // (etapa 38, MAS_PALABRAS) números, tipos de objeto y más cosas que hoy no tienen nombre
+    "ninguna", "una", "dos", "muchas",
+    "rama", "liana", "hoja", "pasto", "canto", "pila",
+    "mojada", "abrigada", "crecida", "mediodia", "medianoche",
+    "sola", "vacia", "novedad", "lejos", "cerca",
     "nada",
 ];
 const N: usize = PALABRAS.len() - 1; // "nada" no se usa: queda para que la lista sea fácil de leer
@@ -131,6 +136,39 @@ pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
     let hora = b.tiempo.rem_euclid(c.dia) as f64 / c.dia as f64;
     v[58] = hora < 0.25;
     v[59] = (0.5..0.75).contains(&hora) && !noche;
+    if c.mas_palabras {
+        // (etapa 38) cuántas comidas hay a 2 o menos: ninguna, una, dos, muchas (3 o más)
+        let n = b.comida.iter().filter(|e| (e.0 .0 - x).abs() + (e.0 .1 - y).abs() <= 2).count();
+        v[60 + n.min(3)] = true;
+        // qué es lo de arriba de la pila de acá (el mundo no sabe nombres: se nombra por cómo es)
+        let i = (y * w + x) as usize;
+        if b.objetos {
+            if let Some(o) = b.pilas[i].last() {
+                if !o.flota { v[68] = true; } // canto: piedra suelta
+                else if !o.flexible { v[64] = true; } // rama
+                else if o.largo >= 2 && o.dureza >= 0.08 { v[65] = true; } // liana
+                else if o.dureza >= 0.04 { v[66] = true; } // hoja
+                else { v[67] = true; } // pasto
+            }
+            v[69] = b.pilas[i].len() >= 2;
+        }
+        let tapada = b.objetos && b.techo[i] > 0;
+        v[70] = b.lluvia != 0 && !tapada && b.zona_en(x, y) != b'q';
+        v[71] = (tapada || b.zona_en(x, y) == b'q') && (noche || b.lluvia != 0);
+        v[72] = b.crecida > 0;
+        v[73] = (0.3..0.45).contains(&hora) && !noche;
+        v[74] = noche && (hora < 0.05 || hora > 0.95);
+        // sola: ni lobo ni comida ni agua a 4 o menos
+        let lejos4 = |p: (i64, i64)| (p.0 - x).abs() + (p.1 - y).abs() > 4;
+        v[75] = lejos4(b.predador) && b.otros.iter().all(|o| lejos4(o.0)) && b.comida.iter().all(|e| lejos4(e.0))
+            && !cerca(4).iter().any(|&(cx, cy)| a.mundo.en(cx, cy) == AGUA);
+        v[76] = a.lleva.is_none(); // vacía: no lleva nada en la mano
+        v[77] = al_lado.iter().any(|&(cx, cy)| a.mundo.en(cx, cy) == NOVEDAD);
+        // comida: lejos (la más cercana a 5..8) o cerca (a 2..4)
+        let dmin = b.comida.iter().map(|e| (e.0 .0 - x).abs() + (e.0 .1 - y).abs()).min().unwrap_or(99);
+        v[78] = (5..=8).contains(&dmin);
+        v[79] = (2..=4).contains(&dmin);
+    }
     v
 }
 
