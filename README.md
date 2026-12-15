@@ -3619,6 +3619,36 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 34: refugio que sirva y alejarse del lobo (2026-12-15) — todo apagado
+Dos llaves nuevas de percepción (no le dicen qué es bueno ni malo), 256 pares × 1M en el bosque con objetos
+(A = como hoy):
+- `LOBO_PROPIO`: el predador se siente como un ser aparte, no con el mismo código que una espina (casilleros
+  19–26: "lo tengo en el destino", "me acerco a él a distancia d", "me alejo"). Lo que aprende de las espinas quietas
+  ya no se le mezcla con el lobo.
+- `LOBO_OLOR=N` (con `LOBO_PROPIO`): lo siente a N casillas aunque no lo vea, para que se anuncie antes.
+- `TECHO_VE=N`: ve el techo armado más cercano a N casillas o menos ("me acerco / me alejo de un techo",
+  casilleros 27–28). Antes solo lo notaba pegado.
+
+| idea | run | resultado | |
+|---|---|---|---|
+| `LOBO_PROPIO` | 49420526693 | mordidas +2,4 (z 2,1), heridas +3,4 (z 1,8), malestar igual | apagada |
+| `LOBO_PROPIO` + `LOBO_OLOR=5` | 49432474901 | mordidas +4,9 (z 4,1), huye −3,8 pts (z −2,2), malestar igual | apagada |
+| `LOBO_PROPIO` + `LOBO_OLOR=8` | 49432479870 | mordidas +9,7 (z 8,0), malestar alto +0,6 (z 1,5): cuanto más lejos lo huele, peor | apagada |
+| `TECHO_VE=6` | 49420532345 | todo neutro (malestar z −0,9, frío z 0,8) | apagada |
+| `LOBO_PROPIO` + `TECHO_VE=6` | 49420537826 | mordidas +2,6 (z 2,1) | apagada |
+| `TECHO_VE=6` + `TECHO_RECUERDO` | 49420543415 | todo neutro | apagada |
+
+**Por qué el lobo no se arregla viéndolo mejor.** Con un código propio el lobo queda en unidades nuevas que
+arrancan en cero, mientras que antes heredaba lo aprendido con las espinas ("no pises PELIGRO"), que algo
+protegía. Sentirlo de lejos empeora más: aprende que el lobo a 4–5 casillas casi nunca muerde (y es verdad), y eso
+le enseña a no apurarse. La experiencia sigue siendo el límite (~200 ticks al lado por millón): ver distinto no la
+multiplica.
+
+**Por qué el refugio no se arregla viéndolo.** Cuando llueve, tiene un techo a 3 casillas o menos solo el 0,28 %
+del tiempo: los techos se arman donde hay objetos, no donde vive. Ver el techo de lejos no cambia eso. Para que el
+refugio le sirva hace falta que haya refugio donde vive (que pueda llevar los palos, o que los objetos estén cerca
+del agua y la comida): es una decisión de diseño del mundo, pendiente.
+
 ## Etapa 33: que sienta la estación, y dos ideas viejas re-medidas (2026-12-14) — todo apagado
 El hambre de invierno es lo que más duele (21 % del invierno con hambre). Sin saber que es invierno, la mente no
 puede aprender "en invierno la comida está allá". `ESTACION_SIENTE` le da un átomo más, "es tal estación", que se
