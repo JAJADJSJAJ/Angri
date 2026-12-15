@@ -3619,6 +3619,23 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 36: objetos cerca pero no encima, y en vidas largas (2026-12-15) — apagado
+`OBJETOS_MIN=m` (con `OBJETOS_CERCA`): un objeto nuevo no cae a menos de m casillas de ninguna comida. En el bosque
+con objetos, A = como hoy:
+
+| idea | vidas | run | refugio | vida | |
+|---|---|---|---|---|---|
+| `CERCA=6 MIN=3` | 256 × 1M | 49465240103 | refugio armado 0,09 → 0,18 % (z 10) | todo igual; frío −0,4 pts (z −2,3) | neutra |
+| `CERCA=4 MIN=2` | 256 × 1M | 49465243962 | ×3,6 (z 18,6) | hambre +1,6 (z 3,8), desmayos +9 (z 3,5) | peor |
+| `CERCA=4` (etapa 35) | 128 × 5M | 49465247687 | ×4,8 (z 12,6), bajo techo con lluvia ×30 | hambre 12,1 → 18,2 % (z 8,2), desmayos 266 → 483, malestar alto 8,4 → 13,4 % (z 8,2) | mucho peor |
+| `CERCA=6 MIN=3` | 128 × 5M | 49465251390 | ×2,3 (z 12,7) | malestar igual (z −0,3); hambre, malestar alto, desmayos y heridas apenas menos (z −0,9 a −2,1) | neutra |
+
+**Con la distancia mínima el refugio ya no le cuesta comida**: arma y duerme en él el doble sin pasar más
+hambre. Pero tampoco le sirve lo suficiente para que se note en el malestar, ni en 50 años: **apagada por la
+regla**, y queda como la candidata a re-medir si algo hace que el refugio pese más (el frío baja un poco en las dos
+medidas). Con los objetos encima de la comida, los años lo empeoran mucho: confirma que lo que la hacía pasar
+hambre era tener las pilas donde nace la comida.
+
 ## Etapa 35: que haya refugio donde vive (2026-12-15) — todo apagado
 Fran eligió dos caminos del mundo (etapa 34: cuando llueve casi nunca hay un techo a 3 casillas o menos):
 - `OBJETOS_CERCA=r`: los objetos nuevos caen a r casillas o menos de una comida o del agua más cercana a ella

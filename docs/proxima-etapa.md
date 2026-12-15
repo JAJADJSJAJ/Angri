@@ -19,7 +19,7 @@ Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
 
 Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (al día el 2026-12-15, hasta la etapa 35)
+## Dónde está hoy (al día el 2026-12-15, hasta la etapa 36)
 **La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
 unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
@@ -55,6 +55,8 @@ alto** (2026-12-15). Duerme cuando pensó mucho.
 - Etapa 31: susto, grasa, dormir mojada, alivio al construir y diccionario solo para palabras poco oídas,
   medidos y apagados (README).
 
+- Etapa 36: con objetos cerca pero no encima de la comida (`OBJETOS_CERCA=6 OBJETOS_MIN=3`) arma el doble de refugio
+  sin pasar más hambre, pero el malestar no cambia ni en 50 años: neutra, apagada (README).
 - Etapa 35: objetos cerca de la comida y el agua (`OBJETOS_CERCA`) hacen que arme y duerma en su refugio ×4,4
   (primera vez), pero pasa más hambre y se desmaya más; llevar sin cansarse no cambia nada. Apagado (README).
 - Etapa 34: ver al lobo aparte de las espinas, olerlo de lejos y ver techos de lejos: todo peor o neutro,
@@ -106,7 +108,7 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Meta | Hoy | Falta |
 |---|---|---|
 | Siempre prendida en el i5 | instalada, apagada; malestar alto 8,4 % en 50 años | que Fran decida prenderla; reinstalar con `deploy/instalar.sh`; mirar su malestar real a las semanas; vidas de más de 50 años |
-| Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita (8 ideas apagadas; en lluvia casi nunca hay techo a ≤3, etapa 34: con objetos donde vive lo arma ×4,4 pero come peor, etapa 35: probar objetos cerca pero no encima de la comida, y en vidas de 5M); más animales; construir a propósito |
+| Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita (8 ideas apagadas; en lluvia casi nunca hay techo a ≤3, etapa 34: con objetos donde vive lo arma ×4,4 pero come peor, etapa 35; cerca pero no encima, etapa 36: el doble de refugio sin costo, pero no baja el malestar); más animales; construir a propósito |
 | Cuerpo y supervivencia | come, esquiva espinas, casi no se traba | mordidas (se queda quieta con el lobo al lado: 10 ideas apagadas, etapa 34 incluida); hambre de invierno (26 %; ni la grasa, etapa 31, ni sentir la estación, etapa 33, ayudaron); el mayor o imaginar, ¿vuelven? |
 | Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sin diseño; un alivio puesto a mano por construir la hizo descuidar la comida, etapa 31) |
 | Hablar y entender | 60 palabras (~41 ancladas con direcciones, quieta, lobo), pide, dice hasta 3 (90 % verdad), contesta con las 60, le contestan, chat con las 60 | cientos de palabras; que Fran le enseñe de verdad (en vivo) |
