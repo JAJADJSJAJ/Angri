@@ -335,7 +335,7 @@ impl Bosque {
         b.generar(c);
         if c.objetos {
             for _ in 0..c.objetos_iniciales * b.escala() {
-                b.nuevo_objeto(c.objetos_cerca);
+                b.nuevo_objeto(c.objetos_cerca, c.objetos_min);
             }
         }
         if c.mayor {
@@ -1137,7 +1137,7 @@ impl Bosque {
         self.pilas.iter().map(|p| p.len() as i64).sum()
     }
 
-    fn nuevo_objeto(&mut self, cerca: i64) {
+    fn nuevo_objeto(&mut self, cerca: i64, min: i64) {
         for _ in 0..30 {
             let (x, y) = if cerca > 0 && !self.comida.is_empty() {
                 // (OBJETOS_CERCA, etapa 35) cae cerca de una comida o del agua más cercana a ella: donde vive
@@ -1145,6 +1145,8 @@ impl Bosque {
                 let (ax, ay) = if self.orng.random() < 0.5 { (cx, cy) } else { self.agua_de(cx, cy) };
                 let x = (ax + self.orng.randrange(-cerca, cerca + 1)).clamp(0, self.w - 1);
                 let y = (ay + self.orng.randrange(-cerca, cerca + 1)).clamp(0, self.h - 1);
+                // (OBJETOS_MIN, etapa 36) cerca pero no encima: a menos de `min` de una comida no cae
+                if min > 0 && self.comida.iter().any(|e| (e.0 .0 - x).abs() + (e.0 .1 - y).abs() < min) { continue; }
                 (x, y)
             } else {
                 (self.orng.randrange(0, self.w), self.orng.randrange(0, self.h))
@@ -1193,7 +1195,7 @@ impl Bosque {
     fn avanzar_objetos(&mut self, c: &Config) {
         for _ in 0..self.escala() {
             if self.orng.random() < c.prob_objeto && self.total_objetos() < c.objetos_maximo * self.escala() {
-                self.nuevo_objeto(c.objetos_cerca);
+                self.nuevo_objeto(c.objetos_cerca, c.objetos_min);
             }
         }
         if !self.fuegos.is_empty() {
