@@ -332,3 +332,4 @@ TECHO_VE = 0                  # (etapa 34) a cuántas casillas ve un techo armad
 LOBO_OLOR = 0                 # (etapa 34) con LOBO_PROPIO: a cuántas casillas lo huele aunque no lo vea (0 = solo lo que ve)
 OBJETOS_CERCA = 0             # (etapa 35) los objetos nuevos caen a esta distancia de una comida o de su agua (0 = en cualquier lado)
 LLEVA_COSTO = 1.0             # (etapa 35) cuánto cansa caminar con algo en la mano (× su peso; 1 = como siempre, 0 = no cansa)
+OBJETOS_MIN = 0               # (etapa 36) con OBJETOS_CERCA: no caen a menos de esta distancia de ninguna comida (cerca pero no encima)
