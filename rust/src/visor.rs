@@ -76,7 +76,8 @@ fn responder(mut s: TcpStream, foto: &Path, entrada: &Path, grabacion: Option<&P
     let _ = s.write_all(&cuerpo);
 }
 
-/// solo las órdenes que entiende `vivir`: "mover dx dy", "ir x y", "comida", "decir p1 p2", "preguntar", "nueva palabra"
+/// solo las órdenes que entiende `vivir`: "mover dx dy", "ir x y", "comida", "decir p1 p2", "preguntar", "nueva palabra",
+/// "contestar si|no", "nombrar i"
 fn orden_valida(o: &str) -> bool {
     let p: Vec<&str> = o.split_whitespace().collect();
     let num = |x: &str| x.parse::<i64>().is_ok();
@@ -84,6 +85,9 @@ fn orden_valida(o: &str) -> bool {
         ["mover", a, b] | ["ir", a, b] | ["decir", a, b] => num(a) && num(b),
         ["comida"] | ["preguntar"] => true,
         ["nueva", w] => w.chars().all(|ch| ch.is_alphabetic()) && w.chars().count() <= 12,
+        // (etapas 30 y 32) contestarle sí o no, y decirle una de sus palabras: faltaban y el visor las rechazaba
+        ["contestar", "si" | "no"] => true,
+        ["nombrar", i] => i.parse::<usize>().is_ok(),
         _ => false,
     }
 }
