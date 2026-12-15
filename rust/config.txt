@@ -335,3 +335,4 @@ LLEVA_COSTO = 1.0             # (etapa 35) cuánto cansa caminar con algo en la 
 OBJETOS_MIN = 0               # (etapa 36) con OBJETOS_CERCA: no caen a menos de esta distancia de ninguna comida (cerca pero no encima)
 GUARDA_NUEZ = False           # (etapa 37) puede agarrar una nuez entera, llevarla y soltarla en otro lado (vuelve a ser comida): guardar para el invierno, si lo aprende
 MAS_PALABRAS = False          # (etapa 38) el nombrador dice 20 palabras más: números (ninguna..muchas), tipos de objeto, mojada, abrigada, crecida, mediodía, sola, lejos, cerca...
+OYE_VARIAS = 1                # (etapa 39) cuántas palabras verdaderas le dice el nombrador cada vez (1 = como siempre)
