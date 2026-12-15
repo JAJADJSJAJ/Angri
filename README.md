@@ -3619,6 +3619,30 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 38: 20 palabras más (`MAS_PALABRAS`, 2026-12-15) — apagada
+El nombrador dice 80 palabras en vez de 60: números (cuántas comidas hay a 2 o menos: ninguna, una, dos, muchas),
+qué hay arriba de la pila de acá nombrado por cómo es (rama, liana, hoja, pasto, canto, pila), mojada, abrigada,
+crecida, mediodía, medianoche, sola, vacía (no lleva nada), novedad, y la comida lejos (a 5–8) o cerca (a 2–4).
+
+Medido con `palabras.yml` (64 vidas × 1M): sin la llave run 49499734242, con la llave run 49499739735.
+
+| | 60 palabras | 80 palabras |
+|---|---|---|
+| ancladas por vida | **40,8** de 45,6 | 39,3 de 57,6 |
+| lo que dice es verdad | **89,8 %** (azar 24 %) | 88,1 % (azar 26 %) |
+| frases de dos, las dos verdad | **77,4 %** | 72,6 % |
+| nuevas ancladas (vidas) | — | mojada 64, crecida 64, muchas 59, sola 58, lejos 29, cerca 16, rama 14 |
+| viejas que se caen (vidas) | — | bosque 62 → 3, frío y llena casi nunca, fruta 61 → 49 |
+
+Vida en pares (256 × 1M, run 49499744907): **idéntica** (B−A = 0).
+
+**Apagada: no mejora.** Algunas palabras nuevas se aprenden muy bien (mojada y crecida en todas las vidas, muchas
+en 59 de 64). Pero el nombrador dice una sola palabra cada vez, así que con 80 cada una se oye menos (~30 % menos),
+y las viejas pierden anclaje: el total baja. Los números chicos (una, dos) y los tipos de objeto casi no se
+anclan: para ella "una comida cerca" y "dos" se sienten igual, y una rama y una liana también. Lo que limita el
+vocabulario hoy son las oídas por palabra, no las palabras. Para cientos de palabras hace falta que le hablen más
+(varias palabras por vez, o que Fran le enseñe en vivo).
+
 ## Etapa 37: guardar nueces para el invierno (`GUARDA_NUEZ`, 2026-12-15) — apagada
 En invierno solo hay nueces y raíces. Con `GUARDA_NUEZ` puede agarrar una nuez entera (pasa a la mano como un objeto
 duro y liviano), llevarla y soltarla en otro lado, donde vuelve a ser comida si el lugar está libre; si se desmaya

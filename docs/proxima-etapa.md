@@ -19,7 +19,7 @@ Lo que Fran pidió desde el primer día (chats del 23 y 24 de noviembre):
 
 Cada pieza se mide en pares y, si no mejora, se apaga (reglas en `CLAUDE.md`).
 
-## Dónde está hoy (al día el 2026-12-15, hasta la etapa 37)
+## Dónde está hoy (al día el 2026-12-15, hasta la etapa 38)
 **La mente.** La mente propia es la de por defecto (`RASGOS='propios'`, etapa 14): arma sus conceptos con 4.096
 unidades que nacen de lo vivido y se reciclan. También están prendidos:
 - predecir cómo cambia el cuerpo (`PREDICE_ACTOR`) y ver si hay salida a la vista (`SALIDA_PROPIA`);
@@ -55,6 +55,8 @@ alto** (2026-12-15). Duerme cuando pensó mucho.
 - Etapa 31: susto, grasa, dormir mojada, alivio al construir y diccionario solo para palabras poco oídas,
   medidos y apagados (README).
 
+- Etapa 38: 80 palabras en vez de 60 (`MAS_PALABRAS`): algunas nuevas se anclan muy bien (mojada, crecida, muchas,
+  sola), pero con una palabra por vez las viejas se oyen menos y el total baja (40,8 → 39,3). Apagada (README).
 - Etapa 37: guardar nueces (`GUARDA_NUEZ`): las lleva y suelta, pero no guarda para el invierno; neutra, apagada
   (README). Falta una memoria de lugares que dure estaciones.
 - Etapa 36: con objetos cerca pero no encima de la comida (`OBJETOS_CERCA=6 OBJETOS_MIN=3`) arma el doble de refugio
@@ -113,7 +115,7 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mundo grande, construir | bosque 256, objetos con física | que arme y use refugio porque lo necesita (8 ideas apagadas; en lluvia casi nunca hay techo a ≤3, etapa 34: con objetos donde vive lo arma ×4,4 pero come peor, etapa 35; cerca pero no encima, etapa 36: el doble de refugio sin costo, pero no baja el malestar); más animales; construir a propósito |
 | Cuerpo y supervivencia | come, esquiva espinas, casi no se traba | mordidas (se queda quieta con el lobo al lado: 10 ideas apagadas, etapa 34 incluida); hambre de invierno (26 %; ni la grasa, etapa 31, ni sentir la estación, etapa 33, ni poder guardar nueces, etapa 37, ayudaron: falta memoria de lugares de largo plazo); el mayor o imaginar, ¿vuelven? |
 | Interesarse, hacer cosas | curiosidad en el cuerpo, usa objetos | proyectos propios (sin diseño; un alivio puesto a mano por construir la hizo descuidar la comida, etapa 31) |
-| Hablar y entender | 60 palabras (~41 ancladas con direcciones, quieta, lobo), pide, dice hasta 3 (90 % verdad), contesta con las 60, le contestan, chat con las 60 | cientos de palabras; que Fran le enseñe de verdad (en vivo) |
+| Hablar y entender | 60 palabras (~41 ancladas con direcciones, quieta, lobo), pide, dice hasta 3 (90 % verdad), contesta con las 60, le contestan, chat con las 60 | cientos de palabras: el límite son las oídas por palabra (etapa 38), hace falta que le hablen más; que Fran le enseñe de verdad (en vivo) |
 | Leer, diccionario | diccionario chico probado: peor que no leer | un diccionario que sirva (antes, palabras para cosas que vio); después texto real |
 | Buscar, herramientas, i5 como cuerpo | "pensar cansa" (etapa 18) | acciones sobre el i5 (archivos, red, programas), sin diseño; sentir el i5 de verdad |
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
