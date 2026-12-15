@@ -3619,6 +3619,27 @@ sube despacio (0,23 al año 40–50) en las dos: no es de lo nuevo.
 **El dato para decidir el i5**: en vidas de 50 años, **8,4 % del tiempo con malestar alto** (antes 13,5 % en vidas
 de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 
+## Etapa 39: que le hablen más (`OYE_VARIAS`, 2026-12-15) — apagada
+La etapa 38 mostró que el vocabulario lo limitan las oídas por palabra. `OYE_VARIAS=k`: cada vez que le habla, el
+nombrador le dice hasta k palabras verdaderas, no una. `palabras.yml`, 64 vidas × 1M (base: etapa 38, run
+49499734242):
+
+| | ancladas por vida | dice verdad (azar) | frases de dos, las dos verdad | run |
+|---|---|---|---|---|
+| 60 palabras, 1 por vez (hoy) | **40,8** de 45,6 | 89,8 % (24 %) | 77,4 % | 49499734242 |
+| 60 palabras, 3 por vez | 39,8 de 45,6 | 93,2 % (26 %) | 84,5 % | 49508931617 |
+| 80 palabras, 3 por vez | 29,8 de 57,6 | 92,5 % (28 %) | 81,6 % | 49508937316 |
+| 80 palabras, 6 por vez | 28,7 de 57,6 | 98,1 % (30 %) | 95,2 % | 49508942630 |
+
+Vida en pares (80 palabras, 3 por vez, 256 × 1M, run 49508947883): **idéntica**.
+
+**Apagada: ancla menos.** Lo que dice es más verdad, pero eso es porque dice sobre todo las palabras que casi
+siempre son verdad (el azar también sube). Al oír tres o seis palabras juntas, cada una absorbe lo que siente
+en ese momento, que también es de las otras: "bosque", "frío" y "llena" se oyen el triple y se anclan menos
+(bosque 63 → 0 vidas con 80 palabras). Más oídas no alcanzan si llegan mezcladas. Un chico aprende palabras
+nuevas de a una y cuando algo se destaca (lo que señalan), no de una lista de todo lo que es verdad: el próximo
+paso de las palabras es ese (nombrar lo que cambió o lo que ella mira), o Fran enseñando en vivo.
+
 ## Etapa 38: 20 palabras más (`MAS_PALABRAS`, 2026-12-15) — apagada
 El nombrador dice 80 palabras en vez de 60: números (cuántas comidas hay a 2 o menos: ninguna, una, dos, muchas),
 qué hay arriba de la pila de acá nombrado por cómo es (rama, liana, hoja, pasto, canto, pila), mojada, abrigada,
