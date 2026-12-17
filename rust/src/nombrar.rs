@@ -15,7 +15,7 @@ use crate::mundo::*;
 use crate::guardar::Pieza;
 use crate::vida::{Angri, Evento};
 
-pub const PALABRAS: [&str; 94] = [
+pub const PALABRAS: [&str; 97] = [
     "fruta", "baya", "nuez", "raiz", "agua", "rio", "espina", "piedra", "cueva", "bosque", "claro", "llano",
     "lobo", "fuego", "techo", "palo", "noche", "dia", "lluvia", "primavera", "verano", "otono", "invierno",
     "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe",
@@ -34,6 +34,8 @@ pub const PALABRAS: [&str; 94] = [
     "camina", "huye", "acerca", "arriba", "abajo", "izquierda", "derecha", "centro", "lobos",
     // (etapa 47, MUNDO_NUEVO) lo nuevo del bosque, de lo que hablan los cuentos
     "raton", "rana", "abeja", "miel",
+    // (etapa 48, PALABRAS_CUENTO) cosas del bosque nuevo que solo nombran los cuentos
+    "colmena", "picadura", "salta",
     "nada",
 ];
 const N: usize = PALABRAS.len() - 1; // "nada" no se usa: queda para que la lista sea fácil de leer
@@ -55,7 +57,15 @@ pub const DE_CLASE: usize = 60;
 
 /// (CLASE_LIBRO) las palabras de la clase que no se dicen: solo se leen
 pub fn solo_leida(i: usize, c: &Config) -> bool {
-    c.clase_libro && i >= DE_CLASE && i % 2 == 1
+    (c.clase_libro && (DE_CLASE..DE_CUENTO).contains(&i) && i % 2 == 1) || solo_cuento(i, c)
+}
+
+/// (etapa 48) la primera de las que solo nombran los cuentos
+pub const DE_CUENTO: usize = 93;
+
+/// (PALABRAS_CUENTO) no se dicen ni las escribe el maestro: solo se leen en el texto
+pub fn solo_cuento(i: usize, c: &Config) -> bool {
+    c.palabras_cuento && i >= DE_CUENTO
 }
 
 fn verdades_con(a: &Angri, c: &Config, todas: bool) -> [bool; N] {
@@ -219,6 +229,13 @@ fn verdades_con(a: &Angri, c: &Config, todas: bool) -> [bool; N] {
         v[90] = nu.bichos.iter().any(|&(p, t)| t == 1 && ve(p));
         v[91] = nu.colmenas.iter().any(|&(p, f)| f == 0 && (p.0 - x).abs() + (p.1 - y).abs() <= 2) || b.tiempo - nu.picada < 20;
         v[92] = nu.colmenas.iter().any(|&(p, f)| f == 0 && ve(p));
+        if c.palabras_cuento {
+            // (etapa 48) colmena: ve una (con miel o sin); picadura: la picaron hace poco; salta: una rana a 2 o
+            // menos (se le escapa a los saltos)
+            v[93] = nu.colmenas.iter().any(|&(p, _)| ve(p));
+            v[94] = b.tiempo - nu.picada < 20;
+            v[95] = nu.bichos.iter().any(|&(p, t)| t == 1 && (p.0 - x).abs() + (p.1 - y).abs() <= 2);
+        }
     }
     v
 }
@@ -676,7 +693,7 @@ impl Nombrador {
             for w in (0..N).filter(|&w| vt[w]) {
                 self.libro_n[w] += 1.0;
             }
-            for l in (DE_CLASE..N).filter(|&l| vt[l] && solo_leida(l, c)) {
+            for l in (DE_CLASE..N).filter(|&l| vt[l] && solo_leida(l, c) && !solo_cuento(l, c)) {
                 for w in (0..N).filter(|&w| vt[w] && !solo_leida(w, c)) {
                     self.libro[l][w] += 1.0;
                 }
@@ -726,7 +743,7 @@ impl Nombrador {
             let mut m = vec![0.0; crate::lenguaje::N_RASGOS];
             let mut z = 0.0;
             for w in 0..N {
-                let mut g = if c.clase_texto_solo || l >= N { 0.0 } else { ppmi(&self.libro, &self.libro_n, self.lecciones, l, w) };
+                let mut g = if c.clase_texto_solo || l >= N || solo_cuento(l, c) { 0.0 } else { ppmi(&self.libro, &self.libro_n, self.lecciones, l, w) };
                 if let (Some(t), false) = (texto, c.clase_vivido || solo_leida(w, c)) {
                     g += ppmi(&t.0, &t.1, t.2, l, w);
                 }
