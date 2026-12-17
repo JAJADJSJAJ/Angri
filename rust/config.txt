@@ -339,3 +339,7 @@ OYE_VARIAS = 1                # (etapa 39) cuántas palabras verdaderas le dice 
 LUGAR_LARGO = False           # (etapa 40) memoria de lugares por estación (cuadras de 8×8): anota dónde se le alivió cada necesidad; átomo "voy hacia donde recuerdo" (43)
 LUGAR_LARGO_OLVIDO = 0.995    # (etapa 40) cuánto queda de esa memoria cada vez que duerme (~un año de vida media)
 NOMBRA_CAMBIO = False         # (etapa 40) el nombrador elige, de lo que es verdad, lo que recién se volvió verdad o lo que tiene adelante
+CLASE = 4                     # (etapa 41) cada cuántos ticks un maestro con reglas le da una lección (0 = sin clase): le dice en frase una palabra que el nombrador no dice (números, objetos, mojada, lejos, camina, huye, arriba, lobos...) junto a otra verdadera, y le contesta sí/no
+CLASE_VE = False              # (etapa 41) mide también las palabras de la clase (para el control sin clase)
+CLASE_LIBRO = True            # (etapa 41) la mitad de las palabras de la clase no se las dice: las escribe en un libro (qué palabras van juntas) y ella lo lee una vez por día
+CLASE_FRASE = True            # (etapa 41) la frase del maestro se oye entera: sus palabras van hacia verdad y las que no dijo no se tocan (sin esto, oír una palabra le enseña que las demás no son verdad)

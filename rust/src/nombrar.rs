@@ -15,7 +15,7 @@ use crate::mundo::*;
 use crate::guardar::Pieza;
 use crate::vida::{Angri, Evento};
 
-pub const PALABRAS: [&str; 81] = [
+pub const PALABRAS: [&str; 90] = [
     "fruta", "baya", "nuez", "raiz", "agua", "rio", "espina", "piedra", "cueva", "bosque", "claro", "llano",
     "lobo", "fuego", "techo", "palo", "noche", "dia", "lluvia", "primavera", "verano", "otono", "invierno",
     "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe",
@@ -30,6 +30,8 @@ pub const PALABRAS: [&str; 81] = [
     "rama", "liana", "hoja", "pasto", "canto", "pila",
     "mojada", "abrigada", "crecida", "mediodia", "medianoche",
     "sola", "vacia", "novedad", "lejos", "cerca",
+    // (etapa 41, CLASE) acciones, lugares y animales que solo le enseña la clase
+    "camina", "huye", "acerca", "arriba", "abajo", "izquierda", "derecha", "centro", "lobos",
     "nada",
 ];
 const N: usize = PALABRAS.len() - 1; // "nada" no se usa: queda para que la lista sea fácil de leer
@@ -38,6 +40,23 @@ pub const AUC_ANCLA: f64 = 0.8;
 
 /// qué palabras son verdad ahora (solo en el bosque; en la grilla no hay casi nada que nombrar)
 pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
+    verdades_con(a, c, false)
+}
+
+/// (etapa 41) lo que ve el maestro de la clase: también las palabras que el nombrador no dice
+pub fn verdades_todas(a: &Angri, c: &Config) -> [bool; N] {
+    verdades_con(a, c, true)
+}
+
+/// la primera de la clase (las de antes las dice el nombrador)
+pub const DE_CLASE: usize = 60;
+
+/// (CLASE_LIBRO) las palabras de la clase que no se dicen: solo se leen
+pub fn solo_leida(i: usize, c: &Config) -> bool {
+    c.clase_libro && i >= DE_CLASE && i % 2 == 1
+}
+
+fn verdades_con(a: &Angri, c: &Config, todas: bool) -> [bool; N] {
     let mut v = [false; N];
     let b = match &a.mundo {
         Mundo::B(b) => b,
@@ -136,7 +155,7 @@ pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
     let hora = b.tiempo.rem_euclid(c.dia) as f64 / c.dia as f64;
     v[58] = hora < 0.25;
     v[59] = (0.5..0.75).contains(&hora) && !noche;
-    if c.mas_palabras {
+    if c.mas_palabras || todas {
         // (etapa 38) cuántas comidas hay a 2 o menos: ninguna, una, dos, muchas (3 o más)
         let n = b.comida.iter().filter(|e| (e.0 .0 - x).abs() + (e.0 .1 - y).abs() <= 2).count();
         v[60 + n.min(3)] = true;
@@ -168,6 +187,26 @@ pub fn verdades(a: &Angri, c: &Config) -> [bool; N] {
         let dmin = b.comida.iter().map(|e| (e.0 .0 - x).abs() + (e.0 .1 - y).abs()).min().unwrap_or(99);
         v[78] = (5..=8).contains(&dmin);
         v[79] = (2..=4).contains(&dmin);
+    }
+    if todas {
+        // (etapa 41) acciones: camina (se movió), huye (se alejó del lobo, a 8 o menos), acerca (se acercó a comida)
+        let d1 = |p: (i64, i64), q: (i64, i64)| (p.0 - q.0).abs() + (p.1 - q.1).abs();
+        let m = crate::mente::MOVIMIENTOS[a.mira.min(4)];
+        let antes = (x - m.0, y - m.1);
+        v[80] = a.mira < 4;
+        let dl = d1(b.predador, (x, y));
+        v[81] = a.mira < 4 && dl <= 8 && dl > d1(b.predador, antes);
+        let dc = |q: (i64, i64)| b.comida.iter().map(|e| d1(e.0, q)).min().unwrap_or(99);
+        v[82] = a.mira < 4 && dc((x, y)) <= 8 && dc((x, y)) < dc(antes);
+        // lugares: en qué parte del mundo está
+        v[83] = y < h / 3;
+        v[84] = y >= 2 * h / 3;
+        v[85] = x < w / 3;
+        v[86] = x >= 2 * w / 3;
+        v[87] = !v[83] && !v[84] && !v[85] && !v[86];
+        // animales: dos lobos o más a 10 o menos
+        let n = (dl <= 10) as usize + b.otros.iter().filter(|o| d1(o.0, (x, y)) <= 10).count();
+        v[88] = n >= 2;
     }
     v
 }
@@ -220,6 +259,13 @@ pub struct Nombrador {
     /// (NOMBRA_CAMBIO, etapa 40) qué palabras eran verdad la vez anterior que le habló (0 si está apagada)
     pub previo: (u64, u64),
     pub dichas: [i64; N],
+    /// (etapa 41, CLASE_LIBRO) el libro: cuántas veces cada palabra solo leída estuvo escrita junto a cada otra,
+    /// cuántas veces fue verdad cada una, y en cuántas lecciones; y lo que entendió leyendo (como assoc)
+    pub libro: Vec<Vec<f64>>,
+    pub libro_n: Vec<f64>,
+    pub lecciones: f64,
+    pub leido: Vec<Vec<f64>>,
+    pub clase_dichas: i64,
 }
 
 /// contra qué se compara cada palabra en la prueba "de a pares": las comidas contra las otras comidas
@@ -404,12 +450,16 @@ impl Nombrador {
         let voc = Nuevas { nombres: PALABRAS[..N].iter().map(|s| s.to_string()).collect(), assoc: vec![vec![0.0; crate::lenguaje::N_RASGOS]; N] };
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
-            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0), previo: (0, 0) }
+            modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0), previo: (0, 0),
+            libro: vec![], libro_n: vec![], lecciones: 0.0, leido: vec![], clase_dichas: 0 }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
     /// va rotando con la edad, así no toca el azar de la vida). En la segunda mitad guarda momentos para medir.
     pub fn paso(&mut self, a: &Angri, c: &Config, ticks: i64) {
+        if c.clase > 0 && c.clase_libro && a.edad % 1000 == 0 {
+            self.leer(c);
+        }
         if let Some((k, t)) = self.meta {
             let llego = donde(a, CON_LUGAR[k]).iter().any(|p| (p.0 - a.x).abs() + (p.1 - a.y).abs() <= 1);
             let llego = llego || (self.lugar && (self.destino.0 - a.x).abs() + (self.destino.1 - a.y).abs() <= 1);
@@ -436,9 +486,17 @@ impl Nombrador {
         if c.propio_dir {
             self.propio(a, &mut x, Some(&mut v));
         }
+        // (etapa 41) lo que ve el maestro de la clase (para medir y para enseñar); el nombrador sigue con `v`
+        let vt = if c.clase > 0 || c.clase_ve {
+            let mut t = verdades_todas(a, c);
+            t[45..50].copy_from_slice(&v[45..50]);
+            t
+        } else {
+            v
+        };
         if mide {
-            let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
-            let mask = (0..N).fold(0u128, |m, i| if v[i] { m | 1 << i } else { m });
+            let s = self.puntajes(&x);
+            let mask = (0..N).fold(0u128, |m, i| if vt[i] { m | 1 << i } else { m });
             self.comprender(a);
             let k = (a.edad / paso_m) as usize;
             if self.muestras.len() < MUESTRAS {
@@ -501,12 +559,19 @@ impl Nombrador {
                     }
                 }
             }
+            // (etapa 41, CLASE) la lección: el maestro ve lo que es verdad y le dice en frase una palabra que el
+            // nombrador no dice, junto a una de las que ya sabe (la que toca, sin azar), y escribe el libro
+            if c.clase > 0 && a.edad % c.clase == 0 {
+                self.leccion(a, &vt, &x, c);
+            }
             // (etapa 27) y ella dice lo que más se le nota
-            let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w))).collect();
-            self.dice.decir(&s, &v, ticks > 0 && a.edad > ticks / 2, c.dice_tres);
+            let s = self.puntajes(&x);
+            self.dice.decir(&s, &vt, ticks > 0 && a.edad > ticks / 2, c.dice_tres);
             if c.dice_contesta && self.dice.frase.is_some() {
+                // (con clase, el maestro también le contesta las de la clase; las solo leídas no)
                 let f = self.dice.frase;
-                self.corregir(f, |i| v[i], &x, c);
+                let ve = c.clase > 0;
+                self.corregir(f, |i| if ve { vt[i] } else { v[i] }, &x, c);
             }
             self.antes = (a.x, a.y);
             if let Some(s) = a.mente.propia.as_ref().map(|p| p.ahora()) {
@@ -548,6 +613,89 @@ impl Nombrador {
                 if self.modo_meta && self.aparte {
                     self.senalada = rot; // (META_APARTE) además, la señal de un tick de lo que el nombrador ve cerca
                 }
+            }
+        }
+    }
+
+    /// lo que asocia cada palabra con lo que siente ahora: lo oído y (CLASE_LIBRO) lo leído
+    pub fn puntajes(&self, x: &[f64]) -> Vec<f64> {
+        (0..N).map(|i| {
+            let o = crate::mente::psum(x.iter().zip(&self.voc.assoc[i]).map(|(u, w)| u * w));
+            match self.leido.get(i) {
+                Some(l) if !l.is_empty() => o + crate::mente::psum(x.iter().zip(l).map(|(u, w)| u * w)),
+                _ => o,
+            }
+        }).collect()
+    }
+
+    /// (etapa 41) una lección: frase de dos palabras verdaderas (una de la clase, otra de las que ya dice el
+    /// nombrador). Las solo leídas no se dicen: van al libro con las verdaderas que las acompañan.
+    fn leccion(&mut self, a: &Angri, vt: &[bool; N], x: &[f64], c: &Config) {
+        let h = ((a.edad / c.clase) as usize).wrapping_mul(2654435761);
+        let clase: Vec<usize> = (DE_CLASE..N).filter(|&i| vt[i] && !solo_leida(i, c)).collect();
+        let sabe: Vec<usize> = (0..DE_CLASE).filter(|&i| vt[i]).collect();
+        if !clase.is_empty() {
+            let i = clase[h % clase.len()];
+            self.dichas[i] += 1;
+            self.clase_dichas += 1;
+            let j = if sabe.is_empty() { None } else { Some(sabe[(h >> 7) % sabe.len()]) };
+            if c.clase_frase {
+                let f: Vec<usize> = std::iter::once(i).chain(j).collect();
+                self.voc.escuchar_frase(&f, x, c);
+            } else {
+                self.voc.escuchar(Some(i), x, 1.0, c);
+                if let Some(j) = j {
+                    self.voc.escuchar(Some(j), x, 1.0, c);
+                }
+            }
+        }
+        if c.clase_libro {
+            if self.libro.is_empty() {
+                self.libro = vec![vec![0.0; N]; N];
+                self.libro_n = vec![0.0; N];
+                self.leido = vec![vec![]; N];
+            }
+            self.lecciones += 1.0;
+            for w in (0..N).filter(|&w| vt[w]) {
+                self.libro_n[w] += 1.0;
+            }
+            for l in (DE_CLASE..N).filter(|&l| vt[l] && solo_leida(l, c)) {
+                for w in (0..N).filter(|&w| vt[w] && !solo_leida(w, c)) {
+                    self.libro[l][w] += 1.0;
+                }
+            }
+        }
+    }
+
+    /// (etapa 41, CLASE_LIBRO) lee el libro: lo que entiende de cada palabra solo leída es lo que asocian las
+    /// palabras que conoce, pesadas por cuánto más de lo normal aparecen escritas con ella (PPMI). Es lo mismo
+    /// que haría con un texto de verdad: no la vio nunca, la entiende por las que la acompañan.
+    fn leer(&mut self, c: &Config) {
+        if self.lecciones < 1.0 {
+            return;
+        }
+        for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c)) {
+            let tot: f64 = crate::mente::psum(self.libro[l].iter().copied());
+            if tot < 1.0 {
+                continue;
+            }
+            let mut m = vec![0.0; crate::lenguaje::N_RASGOS];
+            let mut z = 0.0;
+            for w in 0..N {
+                let (n, p) = (self.libro[l][w], self.libro_n[w] / self.lecciones);
+                if n <= 0.0 || p <= 0.0 {
+                    continue;
+                }
+                let g = ((n / self.libro_n[l].max(1.0)) / p).ln().max(0.0); // P(w | l) / P(w), por lección
+                if g > 0.0 {
+                    z += g;
+                    for (mk, aw) in m.iter_mut().zip(&self.voc.assoc[w]) {
+                        *mk += g * aw;
+                    }
+                }
+            }
+            if z > 0.0 {
+                self.leido[l] = m.into_iter().map(|v| v / z).collect();
             }
         }
     }
@@ -805,6 +953,10 @@ impl crate::guardar::Pieza for Nombrador {
             e.campo("cambio");
             self.previo.guardar(e);
         }
+        if !self.libro.is_empty() || self.clase_dichas > 0 {
+            e.campo("clase");
+            ((self.libro.clone(), self.libro_n.clone()), ((self.lecciones, self.clase_dichas), self.leido.clone())).guardar(e);
+        }
         if self.pide {
             e.campo("pide");
             (((self.valor.clone(), self.previa), self.media), (self.pedidas, self.atendidas)).guardar(e);
@@ -831,6 +983,9 @@ impl crate::guardar::Pieza for Nombrador {
         }
         if l.campo_opcional("cambio") {
             n.previo = crate::guardar::Pieza::cargar(l);
+        }
+        if l.campo_opcional("clase") {
+            ((n.libro, n.libro_n), ((n.lecciones, n.clase_dichas), n.leido)) = crate::guardar::Pieza::cargar(l);
         }
         if l.campo_opcional("pide") {
             n.pide = true;

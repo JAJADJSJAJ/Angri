@@ -3890,3 +3890,48 @@ que sirva: para saberlo hay que repetirla en muchas vidas, y eso ya es un maestr
 
 `ensenar.ps1` ahora usa `rust\datos-ensenar` por defecto: la `datos-fran` vieja (de 2026-12-03) no carga con la
 mente de hoy (le falta la grasa).
+
+## Etapa 41: la clase (un maestro con reglas) y un libro para aprender leyendo (2026-12-17)
+
+**Qué es.** `CLASE=N`: cada N ticks, si está despierta, un maestro con reglas (las mismas que usó Claude en la
+clase en vivo, sin ningún modelo) mira el mundo y le dice en frase una palabra que el nombrador **no** dice, junto
+a otra verdadera que ya conoce: «muchas fruta», «mojada lluvia», «huye lobo». Le contesta sí o no a lo que dice,
+también con las palabras nuevas. Las palabras de la clase son las 20 de la etapa 38 (números, tipos de objeto,
+mojada, abrigada, crecida, mediodía, medianoche, sola, vacía, novedad, lejos, cerca) y 9 nuevas: acciones
+(camina, huye, acerca), lugares del mundo (arriba, abajo, izquierda, derecha, centro) y animales (lobos: dos o
+más). El nombrador sigue igual: así todo lo que sabe de estas palabras viene de la clase. `CLASE_VE=True` es el
+control: mide estas palabras sin enseñarlas.
+
+**El libro, pensando en leer Wikipedia.** Leer es aprender una palabra que nunca viviste por las palabras que la
+acompañan. Con `CLASE_LIBRO=True` la mitad de las palabras de la clase (las de índice impar) no se dicen nunca:
+el maestro las escribe en un libro, con las palabras verdaderas que había en ese momento. Una vez por día ella
+lee el libro: lo que entiende de cada palabra leída es el promedio de lo que asocian las palabras que conoce,
+pesadas por cuánto más de lo normal aparecen escritas con ella (PPMI, como en los modelos de texto clásicos).
+Para leer un texto de verdad, lo que cambia es de dónde salen las cuentas «esta palabra aparece junto a esta
+otra»: hoy las escribe el maestro mirando el mundo, después pueden salir de oraciones de Wikipedia. La lectura
+en sí ya está y no necesita nada más: palabras ancladas en lo vivido más un texto alcanzan para darle sentido a
+una palabra nueva. La vida no cambia con la clase (la mente usa las direcciones del nombrador, no lo que asocian
+las palabras): `vida` da idéntico, y los tests pasan.
+
+**Medido** (`palabras`, 64 vidas de 1M en el bosque con objetos, en pares contra el control `CLASE_VE=True`; la
+vida da idéntica en `comparar`, 256 pares, z 0 en todas las métricas):
+
+| variante | ancladas de siempre (60) | ancladas de la clase | AUC de las dichas | AUC de las solo leídas |
+|---|---|---|---|---|
+| `CLASE=20` | −3,1 (z −16) | +0,4 | +0,16 | (dichas) +0,17 |
+| `CLASE=20 CLASE_LIBRO` | −3,1 (z −14) | +1,0 | +0,18 | +0,15 |
+| `CLASE=4 CLASE_LIBRO` | −12,9 (z −30) | +4,5 | +0,26 | +0,14 |
+| `CLASE=20 CLASE_FRASE` | +0,2 | +0,5 | +0,18 | (dichas) +0,19 |
+| `CLASE=20 CLASE_LIBRO CLASE_FRASE` | +0,2 | +2,1 (z 17) | +0,20 | +0,16 |
+| **`CLASE=4 CLASE_LIBRO CLASE_FRASE`** | **+1,5 (z 9)** | **+8,9 (z 52)** | **+0,36** | **+0,18** |
+
+Sin `CLASE_FRASE` la clase le hacía perder palabras que ya sabía: oír una palabra le enseña que todas las demás no
+son verdad, y la frase «mojada lluvia» oída de a una le decía «lluvia no» y después «mojada no». Oída entera (las
+dichas hacia verdad, las demás sin tocar) no le quita nada, y hasta mejora las de siempre (la segunda palabra de
+la frase es una que ya sabe). **Quedan prendidas `CLASE=4`, `CLASE_LIBRO` y `CLASE_FRASE`.** Las mejores:
+mojada 0,85 y crecida 0,85 ancladas en casi todas las vidas, derecha y abajo 0,80; leyendo sin oírla nunca,
+«muchas» llega a 0,77–0,81 y «sola» a 0,73. Las de lugar del mundo (arriba, izquierda, centro) no se entienden
+leyendo (0,55–0,59): nada de lo que siente le dice en qué parte del mapa está, y el texto solo puede apoyarse en
+lo que ya ancla. camina, pila, mediodía, medianoche, novedad y lobos casi no se pudieron medir (siempre o nunca
+verdad). Runs: 50096033617, 50096043022, 50096051410, 50096059351, 50096067196 (comparar), 50100476760,
+50100493963, 50100514128.

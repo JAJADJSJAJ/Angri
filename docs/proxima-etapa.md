@@ -125,6 +125,11 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 41, la clase (2026-12-17, prendida):** un maestro con reglas le enseña en frases 29 palabras que el
+  nombrador no dice, y la mitad solo se las deja escritas en un libro que lee una vez por día. +8,9 ancladas de
+  la clase y +1,5 de las de siempre (64 vidas, z 52 y 9), vida idéntica. Lo que sigue para leer de verdad
+  (Wikipedia): que las cuentas del libro salgan de oraciones de texto en vez del maestro (tokenizar, mapear a
+  sus palabras, palabras desconocidas como nuevas), y probar que con texto real las leídas también anclan.
 - **Clase en vivo (2026-12-17):** Claude le enseñó frío, llena, cansada, mañana y tarde 21 días por el visor.
   Habla con verdad (92–100 %) pero ya lo hacía antes; el examen (`angri examen`, contra un control de la misma
   mente) no muestra que las cinco anclen mejor. Siguiente: un maestro con reglas que corra solo (el mismo que hizo
