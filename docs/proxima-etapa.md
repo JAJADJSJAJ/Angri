@@ -125,6 +125,9 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 43, lo vivido corrige al texto (2026-12-17, apagada):** aprende de su vida que lo intercambiable en el
+  texto es contrario en lo vivido (coef. −0,63) y resta las contrarias: +0,08 (z 19) contra el texto sin
+  corregir, pero −0,008 (z −4,9) contra no leer. Lo que falta: separar sentidos por contexto («una», «sola»).
 - **i5 PRENDIDA (2026-12-17, a pedido de Fran):** `angri` y `angri-visor` habilitados. Vive la mente de la clase en
   vivo (nació en la PC, bosque 256 con objetos, retomó en 1.020.000 ticks) con la config de su carpeta más
   CLASE=4, CLASE_LIBRO y CLASE_FRASE. Anda a ~2.000 ticks/s (con CPUQuota 40 %). Visor: http://angri.local:8080.
