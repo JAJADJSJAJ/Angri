@@ -125,6 +125,11 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Clase en vivo (2026-12-17):** Claude le enseñó frío, llena, cansada, mañana y tarde 21 días por el visor.
+  Habla con verdad (92–100 %) pero ya lo hacía antes; el examen (`angri examen`, contra un control de la misma
+  mente) no muestra que las cinco anclen mejor. Siguiente: un maestro con reglas que corra solo (el mismo que hizo
+  Claude: nombrar solo si es verdad, sí/no, preguntar), con `NOMBRA=False` o con palabras que el nombrador no
+  dice, medido en muchas vidas con `comparar`. Ver README, "Una clase en vivo".
 0. ~~**Medir el malestar alto con el código de hoy**~~ (hecho 2026-12-11: 13,5 %, ver arriba). Prender el i5 queda a decisión de Fran.
 1. ~~**Etapa 20: muchas palabras ancladas en lo vivido.**~~ (cerrada 2026-12-12, ver abajo y el README) El maestro automático (sin LLM: ve el
    mundo y nombra) le dice el nombre de lo que tiene adelante o en la mano:

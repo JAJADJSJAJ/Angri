@@ -16,7 +16,7 @@ En PowerShell, desde la carpeta `rust` del repo:
 - Después se abre el visor en el navegador (`http://127.0.0.1:8080`) y vive a 20 ticks por segundo con vos
   adentro (sos el muñeco azul).
 - **Para terminar:** Ctrl+C en la ventana donde vive Angri. Guarda sola. La próxima vez sigue donde quedó (en
-  `rust\datos-fran`).
+  `rust\datos-ensenar`).
 - Si querés que vaya más rápido o más lento: `.\ensenar.ps1 -Ritmo 40`.
 
 ## Qué hacer

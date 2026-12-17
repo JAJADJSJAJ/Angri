@@ -934,6 +934,7 @@ fn main() {
         Some("comparar") => return medir::comparar(resto),
         Some("juntar") => return medir::juntar(resto),
         Some("visor") => return visor::visor(resto),
+        Some("examen") => return nombrar::examen(resto),
         Some("vida" | "traza" | "foto" | "palabras" | "grabar" | "velocidad" | "retomar") if args.len() >= 4 => {}
         _ => {
             eprintln!("{}", AYUDA);
