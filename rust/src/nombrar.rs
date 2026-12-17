@@ -268,6 +268,9 @@ pub struct Nombrador {
     pub clase_dichas: i64,
     /// (etapa 43, CLASE_VIVIDO) en cuántas lecciones fueron verdad juntas cada par de palabras que conoce
     pub juntas: Vec<Vec<f64>>,
+    /// (etapa 46, CLASE_NUEVAS) lo que entendió de las palabras nuevas que encontró en el texto (no se guarda:
+    /// se vuelve a leer cada día)
+    pub nuevas: Vec<Vec<f64>>,
 }
 
 /// contra qué se compara cada palabra en la prueba "de a pares": las comidas contra las otras comidas
@@ -453,7 +456,7 @@ impl Nombrador {
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
             modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0), previo: (0, 0),
-            libro: vec![], libro_n: vec![], lecciones: 0.0, leido: vec![], clase_dichas: 0, juntas: vec![] }
+            libro: vec![], libro_n: vec![], lecciones: 0.0, leido: vec![], clase_dichas: 0, juntas: vec![], nuevas: vec![] }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -685,6 +688,7 @@ impl Nombrador {
     /// que haría con un texto de verdad: no la vio nunca, la entiende por las que la acompañan.
     fn leer(&mut self, c: &Config) {
         let texto = if c.clase_texto.is_empty() { None } else { Some(texto_leido(&c.clase_texto, c)) };
+        let v = texto.map_or(N, |t| t.1.len());
         if self.lecciones < 1.0 && texto.is_none() {
             return;
         }
@@ -702,14 +706,15 @@ impl Nombrador {
         };
         let texto = match &pesado { Some(p) => Some(p), None => texto };
         let vivido = match (texto, c.clase_vivido) {
-            (Some(t), true) => self.traducir(t, c),
+            (Some(t), true) => self.traducir(t, if pesado.is_none() { Some(lugar_texto(&c.clase_texto, c)) } else { None }, c),
             _ => None,
         };
-        for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c)) {
+        self.nuevas = vec![vec![]; v - N];
+        for l in (DE_CLASE..v).filter(|&l| l >= N || solo_leida(l, c)) {
             let mut m = vec![0.0; crate::lenguaje::N_RASGOS];
             let mut z = 0.0;
             for w in 0..N {
-                let mut g = if c.clase_texto_solo { 0.0 } else { ppmi(&self.libro, &self.libro_n, self.lecciones, l, w) };
+                let mut g = if c.clase_texto_solo || l >= N { 0.0 } else { ppmi(&self.libro, &self.libro_n, self.lecciones, l, w) };
                 if let (Some(t), false) = (texto, c.clase_vivido || solo_leida(w, c)) {
                     g += ppmi(&t.0, &t.1, t.2, l, w);
                 }
@@ -724,7 +729,8 @@ impl Nombrador {
                 }
             }
             if z > 0.0 {
-                self.leido[l] = m.into_iter().map(|v| v / z).collect();
+                let m: Vec<f64> = m.into_iter().map(|v| v / z).collect();
+                if l < N { self.leido[l] = m } else { self.nuevas[l - N] = m }
             }
         }
     }
@@ -772,7 +778,7 @@ impl Nombrador {
                 grupo[o] = 0;
             }
             for _ in 0..10 {
-                let mut cen = [vec![0.0; N], vec![0.0; N]];
+                let mut cen = [vec![0.0; n.len()], vec![0.0; n.len()]];
                 let mut cant = [0.0f64; 2];
                 for (o, ws) in ocs.iter().enumerate() {
                     cant[grupo[o]] += 1.0;
@@ -806,7 +812,7 @@ impl Nombrador {
             };
             let elegido = if media(0) >= media(1) { 0 } else { 1 };
             n[l] = 0.0;
-            for w in 0..N {
+            for w in 0..n.len() {
                 pares[l][w] = 0.0;
                 pares[w][l] = 0.0;
             }
@@ -822,24 +828,19 @@ impl Nombrador {
         Some((pares, n, tot))
     }
 
-    fn traducir(&self, t: &(Vec<Vec<f64>>, Vec<f64>, f64), c: &Config) -> Option<Vec<Vec<f64>>> {
+    fn traducir(&self, t: &(Vec<Vec<f64>>, Vec<f64>, f64), hecho: Option<&Vec<Vec<f64>>>, c: &Config) -> Option<Vec<Vec<f64>>> {
         if self.juntas.is_empty() || self.lecciones < 100.0 {
             return None;
         }
-        let (pares, n, tot) = t;
-        let tp = |a: usize, b: usize| -> f64 {
-            if pares[a][b] <= 0.0 || n[a] <= 0.0 || n[b] <= 0.0 { 0.0 } else { (pares[a][b] * tot / (n[a] * n[b])).ln().max(0.0) }
+        let (_, n, _) = t;
+        let v = n.len();
+        let calculado;
+        let lug = match hecho {
+            Some(h) => h,
+            None => { calculado = lugares_de(t); &calculado }
         };
-        let fila: Vec<Vec<f64>> = (0..N).map(|a| (0..N).map(|b| if a == b { 0.0 } else { tp(a, b) }).collect()).collect();
-        let lugar = |a: usize, b: usize| -> f64 {
-            let (mut ab, mut aa, mut bb) = (0.0, 0.0, 0.0);
-            for k in (0..N).filter(|&k| k != a && k != b) {
-                ab += fila[a][k] * fila[b][k];
-                aa += fila[a][k] * fila[a][k];
-                bb += fila[b][k] * fila[b][k];
-            }
-            if aa > 0.0 && bb > 0.0 { ab / (aa * bb).sqrt() } else { 0.0 }
-        };
+        let fila = |a: usize, b: usize| ppmi_texto(t, a, b);
+        let lugar = |a: usize, b: usize| lug[a][b];
         let conoce: Vec<usize> = (0..N).filter(|&w| !solo_leida(w, c) && n[w] >= 5.0 && self.libro_n[w] >= 20.0).collect();
         // mínimos cuadrados: vivida ≈ b0 + b1·juntas_texto + b2·mismo_lugar
         let mut xtx = [[0.0f64; 3]; 3];
@@ -848,7 +849,7 @@ impl Nombrador {
         for (i, &a) in conoce.iter().enumerate() {
             for &b in &conoce[i + 1..] {
                 let vivida = ((self.juntas[a][b] + 1.0) * ln / ((self.libro_n[a] + 1.0) * (self.libro_n[b] + 1.0))).ln().clamp(-3.0, 3.0);
-                let f = [1.0, fila[a][b], lugar(a, b)];
+                let f = [1.0, fila(a, b), lugar(a, b)];
                 for p in 0..3 {
                     xty[p] += f[p] * vivida;
                     for q in 0..3 {
@@ -859,10 +860,10 @@ impl Nombrador {
         }
         let b = resolver3(xtx, xty)?;
         if std::env::var("DEPURA").is_ok() { eprintln!("traducir b={b:?}"); }
-        let mut pred = vec![vec![0.0; N]; N];
-        for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c) && n[l] >= 5.0) {
+        let mut pred = vec![vec![0.0; N]; v];
+        for l in (DE_CLASE..v).filter(|&l| (l >= N || solo_leida(l, c)) && n[l] >= 5.0) {
             for &w in &conoce {
-                pred[l][w] = b[0] + b[1] * fila[l][w] + b[2] * lugar(l, w);
+                pred[l][w] = b[0] + b[1] * fila(l, w) + b[2] * lugar(l, w);
             }
             // lo que importa es cuál va más o menos junta que las demás: se le saca el promedio (sin la constante)
             let m = conoce.iter().map(|&w| pred[l][w]).sum::<f64>() / conoce.len().max(1) as f64;
@@ -944,6 +945,7 @@ pub fn tabla(semilla: u64, ticks: i64, c: &Config) {
     let (dn, dc): (i64, i64) = (d.dichas.iter().sum(), d.ciertas.iter().sum());
     let esp: f64 = (0..N).map(|i| d.dichas[i] as f64 * d.verdad[i] as f64 / d.toques.max(1) as f64).sum();
     println!("dice total {} acierta {:.3} azar {:.3} frases {} ambas {:.3} toques {}", dn, dc as f64 / dn.max(1) as f64, esp / dn.max(1) as f64, d.frases, d.frases_ok as f64 / d.frases.max(1) as f64, d.toques);
+    mostrar_nuevas(&mut n, c);
     let (an, me) = n.ancladas();
     println!("ancladas (AUC >= {AUC_ANCLA}): {an} de {me} medibles ({N} palabras)");
     for (k, &i) in CON_LUGAR.iter().enumerate() {
@@ -1289,6 +1291,24 @@ impl Nombrador {
 /// TICKS ticks sola (sin Fran) y mide, con lo que cada palabra tenía asociado AL EMPEZAR (congelado: lo que
 /// aprende durante el examen no cuenta), qué tan bien separa los momentos en que es verdad (AUC, como el
 /// nombrador). Sirve para comparar la misma mente antes y después de una clase.
+/// (etapa 46) qué entendió de las palabras nuevas del texto: a cuáles de su lista se parece lo que leyó
+fn mostrar_nuevas(nb: &mut Nombrador, c: &Config) {
+    if c.clase_nuevas > 0 && !c.clase_texto.is_empty() {
+        nb.leer(c);
+        let cos = |x: &[f64], y: &[f64]| {
+            let (p, nx, ny) = x.iter().zip(y).fold((0.0, 0.0, 0.0), |(p, nx, ny), (u, w)| (p + u * w, nx + u * u, ny + w * w));
+            if nx > 0.0 && ny > 0.0 { p / (nx * ny).sqrt() } else { 0.0 }
+        };
+        for (k, palabra) in nuevas(&c.clase_texto).iter().enumerate() {
+            let Some(l) = nb.nuevas.get(k).filter(|l| !l.is_empty()) else { continue };
+            let mut cerca: Vec<(f64, usize)> = (0..N).filter(|&w| !solo_leida(w, c)).map(|w| (cos(l, &nb.voc.assoc[w]), w)).collect();
+            cerca.sort_by(|x, y| y.0.partial_cmp(&x.0).unwrap());
+            let t: Vec<String> = cerca.iter().take(4).map(|(v, w)| format!("{} {v:.2}", PALABRAS[*w])).collect();
+            println!("nueva {palabra:<12} ~ {}", t.join(", "));
+        }
+    }
+}
+
 pub fn examen(args: &[String]) {
     let (mut ajustes, mut archivo, mut sueltos) = (vec![], None, vec![]);
     let mut i = 0;
@@ -1309,6 +1329,7 @@ pub fn examen(args: &[String]) {
         Some(r) => crate::vivir::cargar(std::path::Path::new(r)).expect("no carga --voc").nombra.expect("sin nombrador").voc.assoc,
         None => a.nombra.as_ref().expect("sin nombrador").voc.assoc.clone(),
     };
+    mostrar_nuevas(a.nombra.as_mut().expect("sin nombrador"), &c);
     let mut m: Vec<(Vec<f64>, u128)> = vec![];
     for t in 0..ticks {
         a.evento = Evento::Nada;
@@ -1367,7 +1388,19 @@ fn a_palabra(t: &str) -> Option<usize> {
 
 /// (etapa 42/44) el texto en oraciones, cada una con las palabras suyas que tiene (sin repetir)
 pub fn oraciones(ruta: &str) -> &'static Vec<Vec<usize>> {
-    static O: std::sync::OnceLock<Vec<Vec<usize>>> = std::sync::OnceLock::new();
+    &oraciones_y_nuevas(ruta, 0).0
+}
+
+/// (etapa 46, CLASE_NUEVAS) las palabras nuevas que encontró en el texto, en el orden de su número (N, N+1...)
+pub fn nuevas(ruta: &str) -> &'static Vec<String> {
+    &oraciones_y_nuevas(ruta, 0).1
+}
+
+/// el texto en oraciones y (CLASE_NUEVAS = k) las k palabras nuevas que más aparecen sin ser de las más comunes:
+/// las que están en muchísimas oraciones ("que", "como", "para") no dicen de qué se habla, así que no las toma.
+/// Nadie le dice cuáles son: solo cuenta en cuántas oraciones está cada una. La primera llamada fija k.
+fn oraciones_y_nuevas(ruta: &str, k: usize) -> &'static (Vec<Vec<usize>>, Vec<String>) {
+    static O: std::sync::OnceLock<(Vec<Vec<usize>>, Vec<String>)> = std::sync::OnceLock::new();
     O.get_or_init(|| {
         // si no está el texto (otra carpeta), avisa y no lee: la vida sigue igual
         let crudo = std::fs::read_to_string(ruta).unwrap_or_else(|e| { eprintln!("AVISO: CLASE_TEXTO {ruta}: {e} (no lee)"); String::new() });
@@ -1375,21 +1408,69 @@ pub fn oraciones(ruta: &str) -> &'static Vec<Vec<usize>> {
             'á' | 'à' | 'ä' => 'a', 'é' | 'è' | 'ë' => 'e', 'í' | 'ì' | 'ï' => 'i', 'ó' | 'ò' | 'ö' => 'o',
             'ú' | 'ù' | 'ü' => 'u', 'ñ' => 'n', '.' | '!' | '?' | ';' | '\n' => '.', c if c.is_alphabetic() => c, _ => ' ',
         }).collect();
-        limpio.split('.').map(|o| {
-            let mut ws: Vec<usize> = o.split_whitespace().filter_map(a_palabra).collect();
+        let partes: Vec<&str> = limpio.split('.').collect();
+        let mut nuevas: Vec<String> = vec![];
+        if k > 0 {
+            let mut df: std::collections::BTreeMap<&str, usize> = Default::default();
+            let mut total = 0usize;
+            for o in &partes {
+                let mut ts: Vec<&str> = o.split_whitespace().filter(|t| t.chars().count() >= 4 && a_palabra(t).is_none()).collect();
+                if ts.is_empty() && o.trim().is_empty() { continue; }
+                total += 1;
+                ts.sort();
+                ts.dedup();
+                for t in ts { *df.entry(t).or_default() += 1; }
+            }
+            let tope = (total as f64 * 0.01).max(30.0) as usize;
+            let mut c: Vec<(&str, usize)> = df.into_iter().filter(|&(_, d)| d >= 15 && d <= tope).collect();
+            c.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+            nuevas = c.into_iter().take(k).map(|(t, _)| t.to_string()).collect();
+        }
+        let os = partes.iter().map(|o| {
+            let mut ws: Vec<usize> = o.split_whitespace().filter_map(|t| a_palabra(t).or_else(|| nuevas.iter().position(|x| x == t).map(|i| N + i))).collect();
             ws.sort();
             ws.dedup();
             ws
-        }).filter(|ws| !ws.is_empty()).collect()
+        }).filter(|ws| !ws.is_empty()).collect();
+        (os, nuevas)
     })
+}
+
+/// PPMI de un par en el texto (0 en la diagonal)
+fn ppmi_texto(t: &(Vec<Vec<f64>>, Vec<f64>, f64), a: usize, b: usize) -> f64 {
+    let (pares, n, tot) = t;
+    if a == b || pares[a][b] <= 0.0 || n[a] <= 0.0 || n[b] <= 0.0 { 0.0 } else { (pares[a][b] * tot / (n[a] * n[b])).ln().max(0.0) }
+}
+
+/// (etapa 43) "se usan en el mismo lugar": coseno entre las filas de PPMI de cada palabra (todas las del texto,
+/// también las nuevas) con cada una de su lista
+fn lugares_de(t: &(Vec<Vec<f64>>, Vec<f64>, f64)) -> Vec<Vec<f64>> {
+    let v = t.1.len();
+    let fila: Vec<Vec<f64>> = (0..v).map(|a| (0..v).map(|b| ppmi_texto(t, a, b)).collect()).collect();
+    (0..v).map(|a| (0..N).map(|b| {
+        let (mut ab, mut aa, mut bb) = (0.0, 0.0, 0.0);
+        for k in (0..v).filter(|&k| k != a && k != b) {
+            ab += fila[a][k] * fila[b][k];
+            aa += fila[a][k] * fila[a][k];
+            bb += fila[b][k] * fila[b][k];
+        }
+        if aa > 0.0 && bb > 0.0 { ab / (aa * bb).sqrt() } else { 0.0 }
+    }).collect()).collect()
+}
+
+/// lo mismo, del texto tal cual, calculado una sola vez
+fn lugar_texto(ruta: &str, c: &Config) -> &'static Vec<Vec<f64>> {
+    static L: std::sync::OnceLock<Vec<Vec<f64>>> = std::sync::OnceLock::new();
+    L.get_or_init(|| lugares_de(texto_leido(ruta, c)))
 }
 
 /// (etapa 42) lee el texto una vez: por oración, qué palabras aparecen juntas.
 /// Devuelve (pares, oraciones con cada palabra, oraciones con alguna palabra)
-pub fn texto_leido(ruta: &str, _c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
+pub fn texto_leido(ruta: &str, c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
     static T: std::sync::OnceLock<(Vec<Vec<f64>>, Vec<f64>, f64)> = std::sync::OnceLock::new();
     T.get_or_init(|| {
-        let (mut pares, mut n, mut tot) = (vec![vec![0.0; N]; N], vec![0.0; N], 0.0);
+        let v = N + oraciones_y_nuevas(ruta, c.clase_nuevas).1.len();
+        let (mut pares, mut n, mut tot) = (vec![vec![0.0; v]; v], vec![0.0; v], 0.0);
         for ws in oraciones(ruta) {
             tot += 1.0;
             for &w in ws { n[w] += 1.0; }

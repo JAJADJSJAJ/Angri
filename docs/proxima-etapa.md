@@ -125,6 +125,11 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 46, palabras nuevas del texto (2026-12-17, apagada):** toma del texto las palabras que no están en su
+  lista y les da sentido leyendo (`CLASE_NUEVAS`): −0,010 (z −15) con 300 y −0,009 con 1000. Las nuevas más
+  frecuentes son de relleno y borran lo que distingue "mismo lugar"; y su sentido no se puede medir porque en su
+  mundo no hay nada de qué sean verdad. Siguiente para leer: más cuentos con escenas como las suyas (no más
+  palabras); palabras nuevas solo para cosas que existan en su mundo (o que el mundo crezca).
 - **Etapa 45, leer cuentos (2026-12-17, prendida):** cuentos y fábulas de dominio público + lo vivido corrige:
   leídas +0,015 (z 8,3). Primera lectura que suma. Siguiente: más cuentos (más escenas), y que lea palabras que
   nunca oyó ni el maestro escribió (las del texto que no están en su lista, como nuevas).
