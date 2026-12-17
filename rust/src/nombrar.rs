@@ -695,6 +695,12 @@ impl Nombrador {
             if pares.is_empty() || tot < 1.0 || pares[l][w] <= 0.0 || n[w] <= 0.0 { return 0.0; }
             ((pares[l][w] / n[l].max(1.0)) / (n[w] / tot)).ln().max(0.0) // P(w | l) / P(w), por lección u oración
         };
+        // (etapa 44, CLASE_SENTIDO) el texto recontado: cada oración pesa según se parezca a lo que vive
+        let pesado = match (texto, c.clase_sentido) {
+            (Some(_), true) => self.recontar(&c.clase_texto, c),
+            _ => None,
+        };
+        let texto = match &pesado { Some(p) => Some(p), None => texto };
         let vivido = match (texto, c.clase_vivido) {
             (Some(t), true) => self.traducir(t, c),
             _ => None,
@@ -728,6 +734,94 @@ impl Nombrador {
     /// que conoce, cuánto son verdad juntas (PMI vivida: negativa si casi nunca). Ajusta cómo se pasa de lo
     /// primero a lo segundo (mínimos cuadrados con lo que vivió, nadie le dice la regla) y con eso predice, para
     /// cada palabra solo leída, qué tan juntas iría con cada una que conoce: el peso con que la lee.
+    /// (etapa 44) vuelve a contar el texto pesando cada oración por cuánto sus palabras conocidas son verdad juntas
+    /// en lo vivido (PMI vivida media de sus pares; 0 si no tiene dos conocidas o si no se parecen). Una palabra
+    /// escrita con otro sentido ("una" artículo, "sola" = solamente) aparece en oraciones de otros temas, que no
+    /// se parecen a nada de su vida, y casi no cuentan.
+    fn recontar(&self, ruta: &str, c: &Config) -> Option<(Vec<Vec<f64>>, Vec<f64>, f64)> {
+        if self.juntas.is_empty() || self.lecciones < 100.0 {
+            return None;
+        }
+        let ln = self.lecciones;
+        let conoce = |w: usize| !solo_leida(w, c) && self.libro_n[w] >= 20.0;
+        let parecido = |ws: &Vec<usize>| -> f64 {
+            let k: Vec<usize> = ws.iter().copied().filter(|&w| conoce(w)).collect();
+            let (mut s, mut m) = (0.0, 0.0);
+            for (i, &a) in k.iter().enumerate() {
+                for &b in &k[i + 1..] {
+                    s += ((self.juntas[a][b] + 1.0) * ln / ((self.libro_n[a] + 1.0) * (self.libro_n[b] + 1.0))).ln().clamp(-3.0, 3.0);
+                    m += 1.0;
+                }
+            }
+            if m > 0.0 { s / m } else { 0.0 }
+        };
+        let os = oraciones(ruta);
+        let (mut pares, mut n, tot) = texto_leido(ruta, c).clone();
+        for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c)) {
+            let ocs: Vec<&Vec<usize>> = os.iter().filter(|ws| ws.contains(&l)).collect();
+            if ocs.len() < 10 {
+                continue;
+            }
+            // dos sentidos: 2-medias sobre qué palabras conocidas tiene cada oración; arranca partiendo por lo
+            // parecidas a su vida (mitad más, mitad menos), sin azar
+            let par: Vec<f64> = ocs.iter().map(|ws| parecido(ws)).collect();
+            let mut orden: Vec<usize> = (0..ocs.len()).collect();
+            orden.sort_by(|&a, &b| par[b].partial_cmp(&par[a]).unwrap().then(a.cmp(&b)));
+            let mut grupo = vec![1usize; ocs.len()];
+            for &o in &orden[..ocs.len() / 2] {
+                grupo[o] = 0;
+            }
+            for _ in 0..10 {
+                let mut cen = [vec![0.0; N], vec![0.0; N]];
+                let mut cant = [0.0f64; 2];
+                for (o, ws) in ocs.iter().enumerate() {
+                    cant[grupo[o]] += 1.0;
+                    for &w in ws.iter().filter(|&&w| w != l) {
+                        cen[grupo[o]][w] += 1.0;
+                    }
+                }
+                for g in 0..2 {
+                    let z = cen[g].iter().map(|v| v * v).sum::<f64>().sqrt().max(1e-9);
+                    cen[g].iter_mut().for_each(|v| *v /= z);
+                }
+                let mut cambio = false;
+                for (o, ws) in ocs.iter().enumerate() {
+                    let p = |g: usize| ws.iter().filter(|&&w| w != l).map(|&w| cen[g][w]).sum::<f64>();
+                    let g = if p(0) >= p(1) { 0 } else { 1 };
+                    if g != grupo[o] && cant[grupo[o]] > 1.0 {
+                        cant[grupo[o]] -= 1.0;
+                        cant[g] += 1.0;
+                        grupo[o] = g;
+                        cambio = true;
+                    }
+                }
+                if !cambio {
+                    break;
+                }
+            }
+            // el sentido que vive: el grupo cuyas oraciones se parecen más a su vida
+            let media = |g: usize| {
+                let v: Vec<f64> = (0..ocs.len()).filter(|&o| grupo[o] == g).map(|o| par[o]).collect();
+                if v.is_empty() { f64::NEG_INFINITY } else { v.iter().sum::<f64>() / v.len() as f64 }
+            };
+            let elegido = if media(0) >= media(1) { 0 } else { 1 };
+            n[l] = 0.0;
+            for w in 0..N {
+                pares[l][w] = 0.0;
+                pares[w][l] = 0.0;
+            }
+            for (o, ws) in ocs.iter().enumerate().filter(|(o, _)| grupo[*o] == elegido) {
+                let _ = o;
+                n[l] += 1.0;
+                for &w in ws.iter() {
+                    pares[l][w] += 1.0;
+                    pares[w][l] += 1.0;
+                }
+            }
+        }
+        Some((pares, n, tot))
+    }
+
     fn traducir(&self, t: &(Vec<Vec<f64>>, Vec<f64>, f64), c: &Config) -> Option<Vec<Vec<f64>>> {
         if self.juntas.is_empty() || self.lecciones < 100.0 {
             return None;
@@ -1271,26 +1365,35 @@ fn a_palabra(t: &str) -> Option<usize> {
     None
 }
 
-/// (etapa 42) lee el texto una vez: por oración, qué palabras que conoce aparecen junto a cada una que solo lee.
-/// Devuelve (pares, oraciones con cada palabra, oraciones con alguna palabra)
-pub fn texto_leido(ruta: &str, _c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
-    static T: std::sync::OnceLock<(Vec<Vec<f64>>, Vec<f64>, f64)> = std::sync::OnceLock::new();
-    T.get_or_init(|| {
+/// (etapa 42/44) el texto en oraciones, cada una con las palabras suyas que tiene (sin repetir)
+pub fn oraciones(ruta: &str) -> &'static Vec<Vec<usize>> {
+    static O: std::sync::OnceLock<Vec<Vec<usize>>> = std::sync::OnceLock::new();
+    O.get_or_init(|| {
         let crudo = std::fs::read_to_string(ruta).unwrap_or_else(|e| panic!("CLASE_TEXTO {ruta}: {e}"));
         let limpio: String = crudo.to_lowercase().chars().map(|ch| match ch {
             'á' | 'à' | 'ä' => 'a', 'é' | 'è' | 'ë' => 'e', 'í' | 'ì' | 'ï' => 'i', 'ó' | 'ò' | 'ö' => 'o',
             'ú' | 'ù' | 'ü' => 'u', 'ñ' => 'n', '.' | '!' | '?' | ';' | '\n' => '.', c if c.is_alphabetic() => c, _ => ' ',
         }).collect();
-        let (mut pares, mut n, mut tot) = (vec![vec![0.0; N]; N], vec![0.0; N], 0.0);
-        for o in limpio.split('.') {
+        limpio.split('.').map(|o| {
             let mut ws: Vec<usize> = o.split_whitespace().filter_map(a_palabra).collect();
             ws.sort();
             ws.dedup();
-            if ws.is_empty() { continue; }
+            ws
+        }).filter(|ws| !ws.is_empty()).collect()
+    })
+}
+
+/// (etapa 42) lee el texto una vez: por oración, qué palabras aparecen juntas.
+/// Devuelve (pares, oraciones con cada palabra, oraciones con alguna palabra)
+pub fn texto_leido(ruta: &str, _c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
+    static T: std::sync::OnceLock<(Vec<Vec<f64>>, Vec<f64>, f64)> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let (mut pares, mut n, mut tot) = (vec![vec![0.0; N]; N], vec![0.0; N], 0.0);
+        for ws in oraciones(ruta) {
             tot += 1.0;
-            for &w in &ws { n[w] += 1.0; }
-            for &l in &ws {
-                for &w in &ws { pares[l][w] += 1.0; }
+            for &w in ws { n[w] += 1.0; }
+            for &l in ws {
+                for &w in ws { pares[l][w] += 1.0; }
             }
         }
         (pares, n, tot)
