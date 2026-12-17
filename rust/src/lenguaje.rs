@@ -346,6 +346,19 @@ impl Nuevas {
         }
     }
 
+    /// (etapa 41, CLASE_FRASE) oyó una frase: sus palabras van hacia "verdad"; de las que no se dijeron no aprende
+    /// nada (que no las dijeran no quiere decir que no sean verdad)
+    pub fn escuchar_frase(&mut self, frase: &[usize], x: &[f64], c: &Config) {
+        let n2 = psum(x.iter().map(|v| v * v)).max(1.0);
+        for &i in frase {
+            let a = &mut self.assoc[i];
+            let err = 1.0 - psum(x.iter().zip(a.iter()).map(|(u, w)| u * w));
+            for k in 0..N_RASGOS {
+                a[k] += c.aprende_escucha * x[k] * err / n2;
+            }
+        }
+    }
+
     /// la palabra nueva que más asocia con lo que siente y percibe, y cuánto
     pub fn mejor(&self, x: &[f64]) -> Option<(usize, f64)> {
         (0..self.assoc.len()).map(|i| (i, psum(x.iter().zip(&self.assoc[i]).map(|(u, w)| u * w))))

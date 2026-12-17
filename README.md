@@ -3890,3 +3890,25 @@ que sirva: para saberlo hay que repetirla en muchas vidas, y eso ya es un maestr
 
 `ensenar.ps1` ahora usa `rust\datos-ensenar` por defecto: la `datos-fran` vieja (de 2026-12-03) no carga con la
 mente de hoy (le falta la grasa).
+
+## Etapa 41: la clase (un maestro con reglas) y un libro para aprender leyendo (2026-12-17)
+
+**Qué es.** `CLASE=N`: cada N ticks, si está despierta, un maestro con reglas (las mismas que usó Claude en la
+clase en vivo, sin ningún modelo) mira el mundo y le dice en frase una palabra que el nombrador **no** dice, junto
+a otra verdadera que ya conoce: «muchas fruta», «mojada lluvia», «huye lobo». Le contesta sí o no a lo que dice,
+también con las palabras nuevas. Las palabras de la clase son las 20 de la etapa 38 (números, tipos de objeto,
+mojada, abrigada, crecida, mediodía, medianoche, sola, vacía, novedad, lejos, cerca) y 9 nuevas: acciones
+(camina, huye, acerca), lugares del mundo (arriba, abajo, izquierda, derecha, centro) y animales (lobos: dos o
+más). El nombrador sigue igual: así todo lo que sabe de estas palabras viene de la clase. `CLASE_VE=True` es el
+control: mide estas palabras sin enseñarlas.
+
+**El libro, pensando en leer Wikipedia.** Leer es aprender una palabra que nunca viviste por las palabras que la
+acompañan. Con `CLASE_LIBRO=True` la mitad de las palabras de la clase (las de índice impar) no se dicen nunca:
+el maestro las escribe en un libro, con las palabras verdaderas que había en ese momento. Una vez por día ella
+lee el libro: lo que entiende de cada palabra leída es el promedio de lo que asocian las palabras que conoce,
+pesadas por cuánto más de lo normal aparecen escritas con ella (PPMI, como en los modelos de texto clásicos).
+Para leer un texto de verdad, lo que cambia es de dónde salen las cuentas «esta palabra aparece junto a esta
+otra»: hoy las escribe el maestro mirando el mundo, después pueden salir de oraciones de Wikipedia. La lectura
+en sí ya está y no necesita nada más: palabras ancladas en lo vivido más un texto alcanzan para darle sentido a
+una palabra nueva. La vida no cambia con la clase (la mente usa las direcciones del nombrador, no lo que asocian
+las palabras): `vida` da idéntico, y los tests pasan.

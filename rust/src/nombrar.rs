@@ -636,12 +636,17 @@ impl Nombrador {
         let sabe: Vec<usize> = (0..DE_CLASE).filter(|&i| vt[i]).collect();
         if !clase.is_empty() {
             let i = clase[h % clase.len()];
-            self.voc.escuchar(Some(i), x, 1.0, c);
             self.dichas[i] += 1;
             self.clase_dichas += 1;
-            if !sabe.is_empty() {
-                let j = sabe[(h >> 7) % sabe.len()];
-                self.voc.escuchar(Some(j), x, 1.0, c);
+            let j = if sabe.is_empty() { None } else { Some(sabe[(h >> 7) % sabe.len()]) };
+            if c.clase_frase {
+                let f: Vec<usize> = std::iter::once(i).chain(j).collect();
+                self.voc.escuchar_frase(&f, x, c);
+            } else {
+                self.voc.escuchar(Some(i), x, 1.0, c);
+                if let Some(j) = j {
+                    self.voc.escuchar(Some(j), x, 1.0, c);
+                }
             }
         }
         if c.clase_libro {
