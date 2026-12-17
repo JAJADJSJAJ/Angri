@@ -70,7 +70,7 @@ pub struct Config {
     pub estacion_siente: bool, pub lobo_propio: bool, pub objetos_cerca: i64, pub guarda_nuez: bool, pub mas_palabras: bool, pub lugar_largo: bool, pub lugar_largo_olvido: f64, pub nombra_cambio: bool, pub oye_varias: i64, pub objetos_min: i64, pub lleva_costo: f64, pub lobo_olor: i64, pub techo_ve: i64, pub propio_dir: bool, pub dice_tres: bool, pub lobo_dist: i64,
     pub diccionario: f64,
     /// (etapa 41) la clase: un maestro con reglas que le enseña lo que el nombrador no dice
-    pub clase: i64, pub clase_ve: bool, pub clase_libro: bool, pub clase_frase: bool, pub clase_texto: String, pub clase_texto_solo: bool, pub clase_vivido: bool, pub clase_sentido: bool, pub clase_nuevas: usize, pub mundo_nuevo: bool,
+    pub clase: i64, pub clase_ve: bool, pub clase_libro: bool, pub clase_frase: bool, pub clase_texto: String, pub clase_texto_solo: bool, pub clase_vivido: bool, pub clase_sentido: bool, pub clase_nuevas: usize, pub mundo_nuevo: bool, pub palabras_cuento: bool,
     pub diccionario_y: bool,
     pub objetos: bool, pub objetos_iniciales: i64, pub objetos_maximo: i64, pub prob_objeto: f64,
     pub fuerza: f64, pub calor_fuego: f64, pub corta_viento: f64, pub prob_prender: f64, pub fuego_ticks: i64,
@@ -318,6 +318,7 @@ impl Config {
             clase_vivido: c.0.contains_key("CLASE_VIVIDO") && c.b("CLASE_VIVIDO"),
             clase_sentido: c.0.contains_key("CLASE_SENTIDO") && c.b("CLASE_SENTIDO"),
             mundo_nuevo: c.0.contains_key("MUNDO_NUEVO") && c.b("MUNDO_NUEVO"),
+            palabras_cuento: c.0.contains_key("PALABRAS_CUENTO") && c.b("PALABRAS_CUENTO"),
             clase_nuevas: if c.0.contains_key("CLASE_NUEVAS") { c.i("CLASE_NUEVAS").max(0) as usize } else { 0 },
             clase_libro: c.0.contains_key("CLASE_LIBRO") && c.b("CLASE_LIBRO"),
             diccionario: if c.0.contains_key("DICCIONARIO") { c.f("DICCIONARIO") } else { 0.0 },
