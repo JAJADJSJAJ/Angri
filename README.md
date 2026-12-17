@@ -3960,3 +3960,27 @@ contrarias nunca son verdad a la vez en su vida: eso se puede usar para restar e
 sentidos de una palabra por el contexto. Runs: 50109305986, 50109323885, 50109341896, 50109359759.
 
 De paso: una mente guardada con las 80 palabras de antes ahora carga (las 9 nuevas arrancan en cero).
+
+## Etapa 43: lo vivido corrige al texto, medido y apagado (2026-12-17)
+
+`CLASE_VIVIDO=True` (con `CLASE_TEXTO`): del texto saca, para cada par de palabras, cuánto van juntas (PPMI) y
+cuánto **se usan en el mismo lugar** (tienen las mismas vecinas: coseno). De su vida saca, para los pares que
+conoce, cuánto son verdad juntas (PMI vivida: muy negativa si nunca lo son). Ajusta con mínimos cuadrados cómo
+se pasa de lo primero a lo segundo, y con eso predice, para cada palabra solo leída, qué tan juntas iría con cada
+una que conoce: las que irían juntas suman, las contrarias **restan** (se le saca el promedio, así cuenta solo
+cuál va más o menos junta). Nadie le dice la regla: la aprende de lo vivido, y sale clara (mismo lugar en el
+texto: −0,63; casi todo lo que en el texto es intercambiable, en su vida nunca es verdad junto).
+
+64 vidas de 1M en pares (vida idéntica):
+
+| variante | AUC de las leídas, contra no leer texto | contra la etapa 42 (texto sin corregir) |
+|---|---|---|
+| libro del maestro + texto corregido | −0,008 (z −4,9) | **+0,082 (z 19)** |
+| solo texto corregido | −0,173 (z −24) | +0,011 (z 1,7) |
+
+Lo vivido arregla las contrarias: solo del texto arriba 0,40 → 0,56, izquierda 0,41 → 0,61, huye 0,30 → 0,50; y
+sumado al maestro ya casi no empeora. Pero **leer todavía no mejora a no leer**: «una», «muchas» y «sola»
+caen (0,43–0,48 solo del texto), porque en Wikipedia son otra cosa (artículo, cantidad cualquiera, «solamente»):
+el mismo escrito con otro sentido, y eso lo vivido no lo corrige. **Apagado.** Lo que falta para leer: separar
+los sentidos de una palabra por su contexto (qué vecinas tiene cada vez que aparece) antes de traducirla.
+Runs: 50114247953, 50114265100, 50114281579.

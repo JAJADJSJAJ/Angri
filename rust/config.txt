@@ -345,3 +345,4 @@ CLASE_LIBRO = True            # (etapa 41) la mitad de las palabras de la clase 
 CLASE_FRASE = True            # (etapa 41) la frase del maestro se oye entera: sus palabras van hacia verdad y las que no dijo no se tocan (sin esto, oír una palabra le enseña que las demás no son verdad)
 CLASE_TEXTO = ''               # (etapa 42) un texto de verdad (ej. textos/wikipedia.txt) que también lee: qué palabras que conoce van en la misma oración que cada una que solo lee
 CLASE_TEXTO_SOLO = False      # (etapa 42) las solo leídas se aprenden solo del texto (no del libro del maestro)
+CLASE_VIVIDO = False          # (etapa 43) lo vivido corrige al texto: aprende de sus palabras conocidas cómo lo que dice el texto (van juntas, se usan en el mismo lugar) se traduce a su vida (son verdad juntas o nunca), y lee con eso: suma las que irían juntas y resta las contrarias

@@ -266,6 +266,8 @@ pub struct Nombrador {
     pub lecciones: f64,
     pub leido: Vec<Vec<f64>>,
     pub clase_dichas: i64,
+    /// (etapa 43, CLASE_VIVIDO) en cuántas lecciones fueron verdad juntas cada par de palabras que conoce
+    pub juntas: Vec<Vec<f64>>,
 }
 
 /// contra qué se compara cada palabra en la prueba "de a pares": las comidas contra las otras comidas
@@ -451,7 +453,7 @@ impl Nombrador {
         Nombrador { voc, cada: cada.max(1), muestras: vec![], dichas: [0; N], comp: [(0, 0, 0.0); 8], comp_dir: [0; 8], dir: vec![vec![0.0; crate::propia::N_MOVER + 1]; 8], senalada: None,
             pide: false, valor: vec![[0.0; 8]; 7], previa: [f64::NAN; 7], media: [0.0; 7], pedidas: [0; 8], atendidas: [0; 8], dada: None, dadas: 0, seguidas: 0,
             modo_meta: false, aparte: false, lugar: false, recuerdos: vec![vec![]; 8], destino: (0, 0), meta: None, azar_w: vec![], llegadas: 0, metas: 0, dice: Dice::new(), antes: (i64::MIN, 0), previo: (0, 0),
-            libro: vec![], libro_n: vec![], lecciones: 0.0, leido: vec![], clase_dichas: 0 }
+            libro: vec![], libro_n: vec![], lecciones: 0.0, leido: vec![], clase_dichas: 0, juntas: vec![] }
     }
 
     /// un tick ya vivido: si está despierta y toca, le nombra una cosa que es verdad ahora (cuál, sin azar:
@@ -664,6 +666,17 @@ impl Nombrador {
                     self.libro[l][w] += 1.0;
                 }
             }
+            if c.clase_vivido {
+                if self.juntas.is_empty() {
+                    self.juntas = vec![vec![0.0; N]; N];
+                }
+                let ws: Vec<usize> = (0..N).filter(|&w| vt[w] && !solo_leida(w, c)).collect();
+                for &a in &ws {
+                    for &b in &ws {
+                        self.juntas[a][b] += 1.0;
+                    }
+                }
+            }
         }
     }
 
@@ -682,16 +695,23 @@ impl Nombrador {
             if pares.is_empty() || tot < 1.0 || pares[l][w] <= 0.0 || n[w] <= 0.0 { return 0.0; }
             ((pares[l][w] / n[l].max(1.0)) / (n[w] / tot)).ln().max(0.0) // P(w | l) / P(w), por lección u oración
         };
+        let vivido = match (texto, c.clase_vivido) {
+            (Some(t), true) => self.traducir(t, c),
+            _ => None,
+        };
         for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c)) {
             let mut m = vec![0.0; crate::lenguaje::N_RASGOS];
             let mut z = 0.0;
             for w in 0..N {
                 let mut g = if c.clase_texto_solo { 0.0 } else { ppmi(&self.libro, &self.libro_n, self.lecciones, l, w) };
-                if let Some(t) = texto {
+                if let (Some(t), false) = (texto, c.clase_vivido || solo_leida(w, c)) {
                     g += ppmi(&t.0, &t.1, t.2, l, w);
                 }
-                if g > 0.0 {
-                    z += g;
+                if let Some(p) = vivido.as_ref() {
+                    g += p[l][w]; // (etapa 43) puede ser negativo: una contraria resta
+                }
+                if g != 0.0 && (g > 0.0 || vivido.is_some()) {
+                    z += g.abs();
                     for (mk, aw) in m.iter_mut().zip(&self.voc.assoc[w]) {
                         *mk += g * aw;
                     }
@@ -701,6 +721,62 @@ impl Nombrador {
                 self.leido[l] = m.into_iter().map(|v| v / z).collect();
             }
         }
+    }
+
+    /// (etapa 43, CLASE_VIVIDO) lo vivido corrige al texto. Del texto saca, para cada par de palabras, cuánto van
+    /// juntas (PPMI) y cuánto se usan en el mismo lugar (las mismas vecinas: coseno). De su vida, para los pares
+    /// que conoce, cuánto son verdad juntas (PMI vivida: negativa si casi nunca). Ajusta cómo se pasa de lo
+    /// primero a lo segundo (mínimos cuadrados con lo que vivió, nadie le dice la regla) y con eso predice, para
+    /// cada palabra solo leída, qué tan juntas iría con cada una que conoce: el peso con que la lee.
+    fn traducir(&self, t: &(Vec<Vec<f64>>, Vec<f64>, f64), c: &Config) -> Option<Vec<Vec<f64>>> {
+        if self.juntas.is_empty() || self.lecciones < 100.0 {
+            return None;
+        }
+        let (pares, n, tot) = t;
+        let tp = |a: usize, b: usize| -> f64 {
+            if pares[a][b] <= 0.0 || n[a] <= 0.0 || n[b] <= 0.0 { 0.0 } else { (pares[a][b] * tot / (n[a] * n[b])).ln().max(0.0) }
+        };
+        let fila: Vec<Vec<f64>> = (0..N).map(|a| (0..N).map(|b| if a == b { 0.0 } else { tp(a, b) }).collect()).collect();
+        let lugar = |a: usize, b: usize| -> f64 {
+            let (mut ab, mut aa, mut bb) = (0.0, 0.0, 0.0);
+            for k in (0..N).filter(|&k| k != a && k != b) {
+                ab += fila[a][k] * fila[b][k];
+                aa += fila[a][k] * fila[a][k];
+                bb += fila[b][k] * fila[b][k];
+            }
+            if aa > 0.0 && bb > 0.0 { ab / (aa * bb).sqrt() } else { 0.0 }
+        };
+        let conoce: Vec<usize> = (0..N).filter(|&w| !solo_leida(w, c) && n[w] >= 5.0 && self.libro_n[w] >= 20.0).collect();
+        // mínimos cuadrados: vivida ≈ b0 + b1·juntas_texto + b2·mismo_lugar
+        let mut xtx = [[0.0f64; 3]; 3];
+        let mut xty = [0.0f64; 3];
+        let ln = self.lecciones;
+        for (i, &a) in conoce.iter().enumerate() {
+            for &b in &conoce[i + 1..] {
+                let vivida = ((self.juntas[a][b] + 1.0) * ln / ((self.libro_n[a] + 1.0) * (self.libro_n[b] + 1.0))).ln().clamp(-3.0, 3.0);
+                let f = [1.0, fila[a][b], lugar(a, b)];
+                for p in 0..3 {
+                    xty[p] += f[p] * vivida;
+                    for q in 0..3 {
+                        xtx[p][q] += f[p] * f[q];
+                    }
+                }
+            }
+        }
+        let b = resolver3(xtx, xty)?;
+        if std::env::var("DEPURA").is_ok() { eprintln!("traducir b={b:?}"); }
+        let mut pred = vec![vec![0.0; N]; N];
+        for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c) && n[l] >= 5.0) {
+            for &w in &conoce {
+                pred[l][w] = b[0] + b[1] * fila[l][w] + b[2] * lugar(l, w);
+            }
+            // lo que importa es cuál va más o menos junta que las demás: se le saca el promedio (sin la constante)
+            let m = conoce.iter().map(|&w| pred[l][w]).sum::<f64>() / conoce.len().max(1) as f64;
+            for &w in &conoce {
+                pred[l][w] -= m;
+            }
+        }
+        Some(pred)
     }
 
     /// AUC de la palabra i: momentos en que es verdad contra momentos en que no lo es y (si `contra` no es
@@ -960,6 +1036,10 @@ impl crate::guardar::Pieza for Nombrador {
             e.campo("clase");
             ((self.libro.clone(), self.libro_n.clone()), ((self.lecciones, self.clase_dichas), self.leido.clone())).guardar(e);
         }
+        if !self.juntas.is_empty() {
+            e.campo("juntas");
+            self.juntas.guardar(e);
+        }
         if self.pide {
             e.campo("pide");
             (((self.valor.clone(), self.previa), self.media), (self.pedidas, self.atendidas)).guardar(e);
@@ -1000,6 +1080,9 @@ impl crate::guardar::Pieza for Nombrador {
         }
         if l.campo_opcional("clase") {
             ((n.libro, n.libro_n), ((n.lecciones, n.clase_dichas), n.leido)) = crate::guardar::Pieza::cargar(l);
+        }
+        if l.campo_opcional("juntas") {
+            n.juntas = crate::guardar::Pieza::cargar(l);
         }
         if l.campo_opcional("pide") {
             n.pide = true;
@@ -1157,6 +1240,26 @@ pub fn examen(args: &[String]) {
     println!("ancladas {an} de {me} medibles ({} momentos)", n.muestras.len());
 }
 
+/// 3 ecuaciones con 3 incógnitas (Gauss con pivote); None si no tiene solución
+fn resolver3(mut a: [[f64; 3]; 3], mut y: [f64; 3]) -> Option<[f64; 3]> {
+    for k in 0..3 {
+        let p = (k..3).max_by(|&i, &j| a[i][k].abs().partial_cmp(&a[j][k].abs()).unwrap())?;
+        if a[p][k].abs() < 1e-12 { return None; }
+        a.swap(k, p);
+        y.swap(k, p);
+        for i in k + 1..3 {
+            let f = a[i][k] / a[k][k];
+            for j in k..3 { a[i][j] -= f * a[k][j]; }
+            y[i] -= f * y[k];
+        }
+    }
+    let mut x = [0.0; 3];
+    for k in (0..3).rev() {
+        x[k] = (y[k] - (k + 1..3).map(|j| a[k][j] * x[j]).sum::<f64>()) / a[k][k];
+    }
+    Some(x)
+}
+
 /// (etapa 42, CLASE_TEXTO) una palabra del texto llevada a las de Angri: minúsculas, sin tildes, y si no está tal
 /// cual, sin la "s" del plural o en femenino ("frutas" -> fruta, "mojado" -> mojada)
 fn a_palabra(t: &str) -> Option<usize> {
@@ -1170,7 +1273,7 @@ fn a_palabra(t: &str) -> Option<usize> {
 
 /// (etapa 42) lee el texto una vez: por oración, qué palabras que conoce aparecen junto a cada una que solo lee.
 /// Devuelve (pares, oraciones con cada palabra, oraciones con alguna palabra)
-pub fn texto_leido(ruta: &str, c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
+pub fn texto_leido(ruta: &str, _c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
     static T: std::sync::OnceLock<(Vec<Vec<f64>>, Vec<f64>, f64)> = std::sync::OnceLock::new();
     T.get_or_init(|| {
         let crudo = std::fs::read_to_string(ruta).unwrap_or_else(|e| panic!("CLASE_TEXTO {ruta}: {e}"));
@@ -1186,8 +1289,8 @@ pub fn texto_leido(ruta: &str, c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>,
             if ws.is_empty() { continue; }
             tot += 1.0;
             for &w in &ws { n[w] += 1.0; }
-            for &l in ws.iter().filter(|&&l| solo_leida(l, c)) {
-                for &w in ws.iter().filter(|&&w| !solo_leida(w, c)) { pares[l][w] += 1.0; }
+            for &l in &ws {
+                for &w in &ws { pares[l][w] += 1.0; }
             }
         }
         (pares, n, tot)
