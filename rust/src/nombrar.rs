@@ -15,7 +15,7 @@ use crate::mundo::*;
 use crate::guardar::Pieza;
 use crate::vida::{Angri, Evento};
 
-pub const PALABRAS: [&str; 90] = [
+pub const PALABRAS: [&str; 94] = [
     "fruta", "baya", "nuez", "raiz", "agua", "rio", "espina", "piedra", "cueva", "bosque", "claro", "llano",
     "lobo", "fuego", "techo", "palo", "noche", "dia", "lluvia", "primavera", "verano", "otono", "invierno",
     "frio", "hambre", "sed", "cansada", "dolor", "come", "bebe",
@@ -32,6 +32,8 @@ pub const PALABRAS: [&str; 90] = [
     "sola", "vacia", "novedad", "lejos", "cerca",
     // (etapa 41, CLASE) acciones, lugares y animales que solo le enseña la clase
     "camina", "huye", "acerca", "arriba", "abajo", "izquierda", "derecha", "centro", "lobos",
+    // (etapa 47, MUNDO_NUEVO) lo nuevo del bosque, de lo que hablan los cuentos
+    "raton", "rana", "abeja", "miel",
     "nada",
 ];
 const N: usize = PALABRAS.len() - 1; // "nada" no se usa: queda para que la lista sea fácil de leer
@@ -207,6 +209,16 @@ fn verdades_con(a: &Angri, c: &Config, todas: bool) -> [bool; N] {
         // animales: dos lobos o más a 10 o menos
         let n = (dl <= 10) as usize + b.otros.iter().filter(|o| d1(o.0, (x, y)) <= 10).count();
         v[88] = n >= 2;
+    }
+    if let (true, Some(nu)) = (todas, &b.nuevo) {
+        // (etapa 47) ve un ratón / una rana; abejas: una colmena con miel a 2 o menos (o la picaron hace poco);
+        // miel: ve una colmena con miel
+        let radio = if b.noche(c) { c.vista_noche } else { c.vista_dia };
+        let ve = |p: (i64, i64)| (p.0 - x).abs() <= radio && (p.1 - y).abs() <= radio;
+        v[89] = nu.bichos.iter().any(|&(p, t)| t == 0 && ve(p));
+        v[90] = nu.bichos.iter().any(|&(p, t)| t == 1 && ve(p));
+        v[91] = nu.colmenas.iter().any(|&(p, f)| f == 0 && (p.0 - x).abs() + (p.1 - y).abs() <= 2) || b.tiempo - nu.picada < 20;
+        v[92] = nu.colmenas.iter().any(|&(p, f)| f == 0 && ve(p));
     }
     v
 }
@@ -1382,6 +1394,7 @@ fn a_palabra(t: &str) -> Option<usize> {
     if let Some(i) = esta(t) { return Some(i); }
     let sin_s = t.strip_suffix('s').unwrap_or(t);
     if let Some(i) = esta(sin_s) { return Some(i); }
+    if let Some(i) = t.strip_suffix("es").and_then(esta) { return Some(i); } // (etapa 47) ratones -> raton
     if let Some(r) = sin_s.strip_suffix('o') { return esta(&format!("{r}a")); }
     None
 }

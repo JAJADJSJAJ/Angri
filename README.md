@@ -4053,3 +4053,30 @@ que distinguía arriba de abajo. Y lo que entiende de cada nueva no dice nada me
 ni una madre que sean verdad): sale parecido a las palabras más frecuentes de su vida ("fresca", "frío",
 "mañana"). Para que una palabra nueva signifique algo tiene que haber, en su vida, algo de qué sea verdad.
 Runs: 50156577791 (control), 50156594766, 50156613035.
+
+## Etapa 47: el bosque crece (ratones, ranas, colmenas), prendido (2026-12-17)
+
+En la etapa 46 las palabras nuevas de los cuentos no podían significar nada porque en su mundo no había nada de
+qué fueran verdad. Ahora el bosque tiene (`MUNDO_NUEVO`, con su propio azar: el resto del mundo sigue igual) cosas
+de las que los cuentos hablan mucho: **ratones** (128 veces en los cuentos) que andan por el bosque y la llanura y
+se escapan si se acerca, **ranas** (92) en la orilla del río, y **colmenas** (abeja 107, miel 45) en el bosque:
+la miel alimenta como una fruta grande, pero 6 de cada 10 veces las abejas pican (duele como una espina) y la miel
+tarda 3000 ticks en volver. Nadie le dice qué son: la mente los siente con átomos que ya existían y estaban libres
+("me acerco / me alejo de algo que se mueve", y "me acerco / me alejo de una colmena"). Palabras nuevas: raton y
+abeja solo leídas (libro del maestro + cuentos), rana y miel dichas por la clase.
+
+Vida (128 pares × 1M, `medir.yml` run 50160759579), contra el bosque de antes:
+
+| métrica | antes | con lo nuevo | z |
+|---|---|---|---|
+| malestar | 0,237 | 0,232 | −2,6 |
+| % hambre | 13,2 | 11,8 | −2,8 |
+| desmayos | 53,7 | 46,0 | −2,7 |
+| heridas | 131 | 182 | +17,8 (las picaduras) |
+
+Palabras (64 vidas × 1M): las 4 nuevas quedan ancladas: raton 0,90, rana 0,95, abeja 0,90, miel 0,94 (AUC). Las
+de antes no cambian (todas +0,001, z 0,4; leídas −0,004, z −1,1). Raton y abeja las aprende **sin oírlas nunca**,
+leyendo; pero sale del libro del maestro, no de los cuentos: sin los cuentos dan lo mismo (raton 0,91, abeja 0,89).
+**Prendido** (`MUNDO_NUEVO = True`; la vida con la llave apagada es idéntica bit a bit; guardar y retomar
+idénticos). La Angri del i5 no cambia: vive con la config de su carpeta.
+Runs: 50160709782 (palabras sin lo nuevo), 50160727264 (con), 50160743683 (con, sin cuentos), 50160759579 (vida).

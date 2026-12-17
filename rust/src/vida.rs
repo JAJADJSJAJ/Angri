@@ -543,6 +543,16 @@ impl Angri {
                 self.cuerpo.rasparse();
                 self.evento = Evento::Lastima;
             }
+            _ if b.nuevo.is_some() && b.colmena_aqui(self.x, self.y).0 => {
+                // (MUNDO_NUEVO) miel: alimenta como una fruta grande; si la picaron, duele como una espina
+                let pica = b.nuevo.as_ref().map_or(false, |n| n.picada == b.tiempo);
+                self.cuerpo.comer(0.3);
+                self.evento = Evento::Come;
+                if pica {
+                    self.cuerpo.rasparse();
+                    self.evento = Evento::Lastima;
+                }
+            }
             DESCANSO => {
                 self.cuerpo.descansar();
                 // (revisión, paso 3d) descansar despierta en la cueva baja el sueño (a la mitad que dormir)

@@ -125,6 +125,10 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 47, el bosque crece (2026-12-17, prendida):** ratones, ranas y colmenas (`MUNDO_NUEVO`): malestar
+  −0,005 (z −2,6), hambre −1,4 puntos, heridas +52 (picaduras); 4 palabras nuevas ancladas (0,90–0,95), raton y
+  abeja solo leyendo, pero del libro del maestro: los cuentos no agregan. Siguiente: que los cuentos aporten algo
+  que el maestro no escribe (ej. palabras nuevas del texto que ahora sí existen: "colmena", "picadura", "salta").
 - **Etapa 46, palabras nuevas del texto (2026-12-17, apagada):** toma del texto las palabras que no están en su
   lista y les da sentido leyendo (`CLASE_NUEVAS`): −0,010 (z −15) con 300 y −0,009 con 1000. Las nuevas más
   frecuentes son de relleno y borran lo que distingue "mismo lugar"; y su sentido no se puede medir porque en su

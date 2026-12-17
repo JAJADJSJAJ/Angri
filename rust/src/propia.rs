@@ -270,6 +270,16 @@ pub fn sentir(vista: &Vista, cuerpo: &[f64; 7], ncuerpo: usize, n: usize, dr: us
             }
         }
     }
+    // (MUNDO_NUEVO, etapa 47) una colmena: "me acerco a una colmena" (casillero 31; a quedarse si está acá) y
+    // "me alejo" (32). Casilleros libres sin TECHO_RECUERDO ni HOGAR. No dice si tiene miel ni si pica.
+    for &((dx, dy), _) in &vista.colmena {
+        let d = dx.abs() + dy.abs();
+        if d == 0 { s.mover[4].push((m + 31) as u16); continue; }
+        for (a, &(mx, my)) in MOVIMIENTOS[..4].iter().enumerate() {
+            let d2 = (dx - mx).abs() + (dy - my).abs();
+            s.mover[a].push((m + if d2 < d { 31 } else { 32 }) as u16);
+        }
+    }
     if let Some(((dx, dy), dm)) = vista.mayor {
         // (MAYOR, etapa 15) "me acerco al mayor" (casillero 33; a quedarse si está acá) y "voy para donde
         // fue el mayor" (casillero 34): imitar sin que nadie le diga que sirve
@@ -637,7 +647,8 @@ impl Propia {
                 vis = Vista { v: vis.v.iter().map(|&((x, y), k)| ((x - sx, y - sy), k)).collect(),
                               movil: vis.movil.iter().map(|&(x, y)| (x - sx, y - sy)).collect(),
                               mayor: vis.mayor.map(|((x, y), d)| ((x - sx, y - sy), d)),
-                              animal: vis.animal.iter().map(|&(x, y)| (x - sx, y - sy)).collect() };
+                              animal: vis.animal.iter().map(|&(x, y)| (x - sx, y - sy)).collect(),
+                              colmena: vis.colmena.iter().map(|&((x, y), m)| ((x - sx, y - sy), m)).collect() };
                 let mut s2 = sentir(&vis, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
                 // el cuerpo: lo que predice el modelo si lo hay; si no, el de ahora
                 s2.estado = if !self.modelo.is_empty() { Self::imaginar(&self.predecir_estado(&ac, b)).estado } else { self.ahora.estado.clone() };
@@ -695,7 +706,8 @@ impl Propia {
             let v2 = Vista { v: vista.v.iter().map(|&((x, y), k)| ((x - mx, y - my), k)).collect(),
                              movil: vista.movil.iter().map(|&(x, y)| (x - mx, y - my)).collect(),
                              mayor: vista.mayor.map(|((x, y), d)| ((x - mx, y - my), d)),
-                             animal: vista.animal.iter().map(|&(x, y)| (x - mx, y - my)).collect() };
+                             animal: vista.animal.iter().map(|&(x, y)| (x - mx, y - my)).collect(),
+                             colmena: vista.colmena.iter().map(|&((x, y), m)| ((x - mx, y - my), m)).collect() };
             let mut s2 = sentir(&v2, cuerpo, ncuerpo, n, 99, 99, 99, 99, None, clima, c.distancia_fina, c.distancia_fina && c.quedo_cerca);
             // el estado es el de ahora (sigue con hambre); de los movimientos, solo el que sigue derecho
             s2.estado = self.ahora.estado.clone();
