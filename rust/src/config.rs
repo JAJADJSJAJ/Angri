@@ -70,7 +70,7 @@ pub struct Config {
     pub estacion_siente: bool, pub lobo_propio: bool, pub objetos_cerca: i64, pub guarda_nuez: bool, pub mas_palabras: bool, pub lugar_largo: bool, pub lugar_largo_olvido: f64, pub nombra_cambio: bool, pub oye_varias: i64, pub objetos_min: i64, pub lleva_costo: f64, pub lobo_olor: i64, pub techo_ve: i64, pub propio_dir: bool, pub dice_tres: bool, pub lobo_dist: i64,
     pub diccionario: f64,
     /// (etapa 41) la clase: un maestro con reglas que le enseña lo que el nombrador no dice
-    pub clase: i64, pub clase_ve: bool, pub clase_libro: bool, pub clase_frase: bool,
+    pub clase: i64, pub clase_ve: bool, pub clase_libro: bool, pub clase_frase: bool, pub clase_texto: String, pub clase_texto_solo: bool,
     pub diccionario_y: bool,
     pub objetos: bool, pub objetos_iniciales: i64, pub objetos_maximo: i64, pub prob_objeto: f64,
     pub fuerza: f64, pub calor_fuego: f64, pub corta_viento: f64, pub prob_prender: f64, pub fuego_ticks: i64,
@@ -313,6 +313,8 @@ impl Config {
             clase: if c.0.contains_key("CLASE") { c.i("CLASE") } else { 0 },
             clase_ve: c.0.contains_key("CLASE_VE") && c.b("CLASE_VE"),
             clase_frase: c.0.contains_key("CLASE_FRASE") && c.b("CLASE_FRASE"),
+            clase_texto: if c.0.contains_key("CLASE_TEXTO") { c.txt("CLASE_TEXTO") } else { String::new() },
+            clase_texto_solo: c.0.contains_key("CLASE_TEXTO_SOLO") && c.b("CLASE_TEXTO_SOLO"),
             clase_libro: c.0.contains_key("CLASE_LIBRO") && c.b("CLASE_LIBRO"),
             diccionario: if c.0.contains_key("DICCIONARIO") { c.f("DICCIONARIO") } else { 0.0 },
             diccionario_y: c.0.contains_key("DICCIONARIO_Y") && c.b("DICCIONARIO_Y"),

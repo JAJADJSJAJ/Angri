@@ -671,22 +671,25 @@ impl Nombrador {
     /// palabras que conoce, pesadas por cuánto más de lo normal aparecen escritas con ella (PPMI). Es lo mismo
     /// que haría con un texto de verdad: no la vio nunca, la entiende por las que la acompañan.
     fn leer(&mut self, c: &Config) {
-        if self.lecciones < 1.0 {
+        let texto = if c.clase_texto.is_empty() { None } else { Some(texto_leido(&c.clase_texto, c)) };
+        if self.lecciones < 1.0 && texto.is_none() {
             return;
         }
+        if self.leido.is_empty() {
+            self.leido = vec![vec![]; N];
+        }
+        let ppmi = |pares: &Vec<Vec<f64>>, n: &Vec<f64>, tot: f64, l: usize, w: usize| -> f64 {
+            if pares.is_empty() || tot < 1.0 || pares[l][w] <= 0.0 || n[w] <= 0.0 { return 0.0; }
+            ((pares[l][w] / n[l].max(1.0)) / (n[w] / tot)).ln().max(0.0) // P(w | l) / P(w), por lección u oración
+        };
         for l in (DE_CLASE..N).filter(|&l| solo_leida(l, c)) {
-            let tot: f64 = crate::mente::psum(self.libro[l].iter().copied());
-            if tot < 1.0 {
-                continue;
-            }
             let mut m = vec![0.0; crate::lenguaje::N_RASGOS];
             let mut z = 0.0;
             for w in 0..N {
-                let (n, p) = (self.libro[l][w], self.libro_n[w] / self.lecciones);
-                if n <= 0.0 || p <= 0.0 {
-                    continue;
+                let mut g = if c.clase_texto_solo { 0.0 } else { ppmi(&self.libro, &self.libro_n, self.lecciones, l, w) };
+                if let Some(t) = texto {
+                    g += ppmi(&t.0, &t.1, t.2, l, w);
                 }
-                let g = ((n / self.libro_n[l].max(1.0)) / p).ln().max(0.0); // P(w | l) / P(w), por lección
                 if g > 0.0 {
                     z += g;
                     for (mk, aw) in m.iter_mut().zip(&self.voc.assoc[w]) {
@@ -967,7 +970,12 @@ impl crate::guardar::Pieza for Nombrador {
         let mut n = Nombrador::new(cada);
         n.voc.assoc = crate::guardar::Pieza::cargar(l);
         n.dir = crate::guardar::Pieza::cargar(l);
-        n.dichas = crate::guardar::Pieza::cargar(l);
+        // (etapa 41) una mente guardada con menos palabras (antes eran 80): las que faltan arrancan en cero
+        let viejas = n.voc.assoc.len().min(N);
+        for i in 0..viejas {
+            n.dichas[i] = crate::guardar::Pieza::cargar(l);
+        }
+        n.voc.assoc.resize(N, vec![0.0; crate::lenguaje::N_RASGOS]);
         n.senalada = crate::guardar::Pieza::cargar(l);
         if l.campo_opcional("meta") {
             n.modo_meta = true;
@@ -980,6 +988,12 @@ impl crate::guardar::Pieza for Nombrador {
         if l.campo_opcional("dice") {
             n.antes = crate::guardar::Pieza::cargar(l);
             n.dice = crate::guardar::Pieza::cargar(l);
+            let d = &mut n.dice;
+            d.media.resize(N, 0.0);
+            d.var.resize(N, 0.01);
+            d.dichas.resize(N, 0);
+            d.ciertas.resize(N, 0);
+            d.verdad.resize(N, 0);
         }
         if l.campo_opcional("cambio") {
             n.previo = crate::guardar::Pieza::cargar(l);
@@ -1141,4 +1155,41 @@ pub fn examen(args: &[String]) {
     }
     let (an, me) = n.ancladas();
     println!("ancladas {an} de {me} medibles ({} momentos)", n.muestras.len());
+}
+
+/// (etapa 42, CLASE_TEXTO) una palabra del texto llevada a las de Angri: minúsculas, sin tildes, y si no está tal
+/// cual, sin la "s" del plural o en femenino ("frutas" -> fruta, "mojado" -> mojada)
+fn a_palabra(t: &str) -> Option<usize> {
+    let esta = |w: &str| PALABRAS[..N].iter().position(|p| *p == w);
+    if let Some(i) = esta(t) { return Some(i); }
+    let sin_s = t.strip_suffix('s').unwrap_or(t);
+    if let Some(i) = esta(sin_s) { return Some(i); }
+    if let Some(r) = sin_s.strip_suffix('o') { return esta(&format!("{r}a")); }
+    None
+}
+
+/// (etapa 42) lee el texto una vez: por oración, qué palabras que conoce aparecen junto a cada una que solo lee.
+/// Devuelve (pares, oraciones con cada palabra, oraciones con alguna palabra)
+pub fn texto_leido(ruta: &str, c: &Config) -> &'static (Vec<Vec<f64>>, Vec<f64>, f64) {
+    static T: std::sync::OnceLock<(Vec<Vec<f64>>, Vec<f64>, f64)> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let crudo = std::fs::read_to_string(ruta).unwrap_or_else(|e| panic!("CLASE_TEXTO {ruta}: {e}"));
+        let limpio: String = crudo.to_lowercase().chars().map(|ch| match ch {
+            'á' | 'à' | 'ä' => 'a', 'é' | 'è' | 'ë' => 'e', 'í' | 'ì' | 'ï' => 'i', 'ó' | 'ò' | 'ö' => 'o',
+            'ú' | 'ù' | 'ü' => 'u', 'ñ' => 'n', '.' | '!' | '?' | ';' | '\n' => '.', c if c.is_alphabetic() => c, _ => ' ',
+        }).collect();
+        let (mut pares, mut n, mut tot) = (vec![vec![0.0; N]; N], vec![0.0; N], 0.0);
+        for o in limpio.split('.') {
+            let mut ws: Vec<usize> = o.split_whitespace().filter_map(a_palabra).collect();
+            ws.sort();
+            ws.dedup();
+            if ws.is_empty() { continue; }
+            tot += 1.0;
+            for &w in &ws { n[w] += 1.0; }
+            for &l in ws.iter().filter(|&&l| solo_leida(l, c)) {
+                for &w in ws.iter().filter(|&&w| !solo_leida(w, c)) { pares[l][w] += 1.0; }
+            }
+        }
+        (pares, n, tot)
+    })
 }
