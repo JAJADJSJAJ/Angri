@@ -35,6 +35,8 @@ pub struct Vista {
     pub mayor: Option<((i64, i64), u8)>,
     /// (LOBO_PROPIO, etapa 34) dónde ve un predador: se siente como un ser aparte, no como una espina
     pub animal: Vec<(i64, i64)>,
+    /// (MUNDO_NUEVO, etapa 47) dónde ve una colmena (relativo) y si tiene miel
+    pub colmena: Vec<((i64, i64), bool)>,
 }
 
 impl Vista {
@@ -193,7 +195,7 @@ impl Grilla {
     }
 
     pub fn vecindad(&self, x: i64, y: i64, radio: i64) -> Vista {
-        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![], mayor: None, animal: vec![] };
+        let mut v = Vista { v: Vec::with_capacity(25), movil: vec![], mayor: None, animal: vec![], colmena: vec![] };
         for dy in -radio..=radio {
             for dx in -radio..=radio {
                 let (nx, ny) = (x + dx, y + dy);
@@ -316,7 +318,27 @@ pub struct Bosque {
     /// (mundo grande) los otros predadores: (dónde está, ticks que le quedan harto, su cueva).
     /// Uno por cada 64×64 de más; vacío en 64×64 (y no se guarda: las vidas de antes cargan igual)
     pub otros: Vec<((i64, i64), i64, (i64, i64))>,
+    /// (MUNDO_NUEVO, etapa 47) ratones, ranas y colmenas; None si está apagado (y no se guarda)
+    pub nuevo: Option<Nuevo>,
 }
+
+/// (MUNDO_NUEVO, etapa 47) cosas nuevas del bosque, de las que hablan los cuentos. Con su propio azar: el resto
+/// del mundo sigue igual. Ratones (andan por el bosque y la llanura y se escapan si ella se acerca), ranas (en la
+/// orilla del río, saltan) y colmenas en el bosque: tienen miel (comida) pero las abejas pican. El mundo no le
+/// dice a Angri qué son: los ve como "algo que se mueve" y "una cosa quieta" y aprende de lo que le pasa.
+#[derive(Clone)]
+pub struct Nuevo {
+    pub rng: Azar,
+    /// (dónde, 0 = ratón / 1 = rana)
+    pub bichos: Vec<((i64, i64), u8)>,
+    /// (dónde, ticks que faltan para que vuelva la miel; 0 = tiene)
+    pub colmenas: Vec<((i64, i64), i64)>,
+    /// tick de la última picadura
+    pub picada: i64,
+}
+crate::pieza!(Nuevo { rng, bichos, colmenas, picada });
+
+pub const MIEL_VUELVE: i64 = 3000;
 
 fn round_par(x: f64) -> i64 {
     x.round_ties_even() as i64
@@ -335,7 +357,7 @@ impl Bosque {
             objetos: c.objetos, orng: Azar::new(semilla ^ 0x0b7e_7051),
             pilas: vec![vec![]; if c.objetos { n } else { 0 }],
             techo: vec![0; if c.objetos { n } else { 0 }], fuegos: vec![],
-            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015), otros: vec![],
+            mayor: (-1, -1), mayor_dir: 4, mrng: Azar::new(semilla ^ 0x3a70_2015), otros: vec![], nuevo: None,
         };
         b.generar(c);
         if c.objetos {
@@ -346,7 +368,84 @@ impl Bosque {
         if c.mayor {
             b.mayor = b.inicio;
         }
+        if c.mundo_nuevo {
+            b.poblar_nuevo(semilla);
+        }
         b
+    }
+
+    fn orilla(&self, x: i64, y: i64) -> bool {
+        DIRS.iter().any(|&(dx, dy)| {
+            let (nx, ny) = (x + dx, y + dy);
+            0 <= nx && nx < self.w && 0 <= ny && ny < self.h && self.zona_en(nx, ny) == Z_RIO
+        }) && self.zona_en(x, y) != Z_RIO
+    }
+
+    /// (MUNDO_NUEVO) pone 3 colmenas, 5 ratones y 5 ranas por cada 64×64
+    fn poblar_nuevo(&mut self, semilla: u64) {
+        let mut n = Nuevo { rng: Azar::new(semilla ^ 0x47_6d69), bichos: vec![], colmenas: vec![], picada: -1_000_000 };
+        let k = self.escala();
+        let mut lugar = |n: &mut Nuevo, b: &Bosque, ok: &dyn Fn(&Bosque, i64, i64) -> bool| -> Option<(i64, i64)> {
+            for _ in 0..10_000 {
+                let (x, y) = (n.rng.randrange(0, b.w), n.rng.randrange(0, b.h));
+                if ok(b, x, y) { return Some((x, y)); }
+            }
+            None
+        };
+        for _ in 0..3 * k {
+            if let Some(p) = lugar(&mut n, self, &|b, x, y| b.zona_en(x, y) == Z_BOSQUE && b.en(x, y) == VACIO) {
+                n.colmenas.push((p, 0));
+            }
+        }
+        for _ in 0..5 * k {
+            if let Some(p) = lugar(&mut n, self, &|b, x, y| (b.zona_en(x, y) == Z_BOSQUE || b.zona_en(x, y) == Z_LLANURA) && b.en(x, y) == VACIO) {
+                n.bichos.push((p, 0));
+            }
+        }
+        for _ in 0..5 * k {
+            if let Some(p) = lugar(&mut n, self, &|b, x, y| b.orilla(x, y) && b.en(x, y) != ROCA) {
+                n.bichos.push((p, 1));
+            }
+        }
+        self.nuevo = Some(n);
+    }
+
+    /// (MUNDO_NUEVO) un tick de los bichos y las colmenas
+    fn avanzar_nuevo(&mut self, angri: (i64, i64)) {
+        let Some(mut n) = self.nuevo.take() else { return };
+        for c in n.colmenas.iter_mut() {
+            if c.1 > 0 { c.1 -= 1; }
+        }
+        for i in 0..n.bichos.len() {
+            let ((x, y), t) = n.bichos[i];
+            let d = (x - angri.0).abs() + (y - angri.1).abs();
+            let huye = d <= 2;
+            if !huye && n.rng.random() >= if t == 0 { 0.3 } else { 0.1 } { continue; }
+            let mut opciones: Vec<(i64, i64)> = vec![];
+            for &(dx, dy) in &DIRS[..4] {
+                let (nx, ny) = (x + dx, y + dy);
+                if !(0 <= nx && nx < self.w && 0 <= ny && ny < self.h) || self.en(nx, ny) == ROCA || (nx, ny) == angri { continue; }
+                let ok = if t == 0 { self.en(nx, ny) != AGUA && self.zona_en(nx, ny) != Z_RIO } else { self.orilla(nx, ny) };
+                let lejos = (nx - angri.0).abs() + (ny - angri.1).abs() >= d;
+                if ok && (!huye || lejos) { opciones.push((nx, ny)); }
+            }
+            if !opciones.is_empty() {
+                n.bichos[i].0 = n.rng.choice(&opciones);
+            }
+        }
+        self.nuevo = Some(n);
+    }
+
+    /// (MUNDO_NUEVO) Angri pisa una colmena con miel: come miel y (6 de cada 10) las abejas la pican.
+    /// Devuelve (comió, la picaron)
+    pub fn colmena_aqui(&mut self, x: i64, y: i64) -> (bool, bool) {
+        let t = self.tiempo;
+        let Some(n) = self.nuevo.as_mut() else { return (false, false) };
+        let Some(k) = n.colmenas.iter().position(|c| c.0 == (x, y) && c.1 == 0) else { return (false, false) };
+        n.colmenas[k].1 = MIEL_VUELVE;
+        let pica = n.rng.random() < 0.6;
+        if pica { n.picada = t; }
+        (true, pica)
     }
 
     /// (mundo grande) cuántas veces más grande que el de 64×64: todo lo que hay se multiplica por esto
@@ -679,7 +778,7 @@ impl Bosque {
 
     pub fn vecindad(&self, x: i64, y: i64, c: &Config) -> Vista {
         let radio = if self.noche(c) { c.vista_noche } else { c.vista_dia };
-        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![], mayor: None, animal: vec![] };
+        let mut v = Vista { v: Vec::with_capacity(28), movil: vec![], mayor: None, animal: vec![], colmena: vec![] };
         for dy in -radio..=radio {
             let ny = y + dy;
             if 0 <= ny && ny < self.h {
@@ -711,6 +810,15 @@ impl Bosque {
         let oye = c.mayor_cerca > 0 && (mx - x).abs() + (my - y).abs() <= c.mayor_cerca;
         if c.mayor && (oye || ((mx - x).abs() <= radio && (my - y).abs() <= radio)) {
             v.mayor = Some(((mx - x, my - y), self.mayor_dir));
+        }
+        if let Some(n) = &self.nuevo {
+            // (MUNDO_NUEVO) los bichos se ven como algo que se mueve; las colmenas, aparte
+            for &((bx, by), _) in &n.bichos {
+                if (bx - x).abs() <= radio && (by - y).abs() <= radio { v.movil.push((bx - x, by - y)); }
+            }
+            for &((cx, cy), falta) in &n.colmenas {
+                if (cx - x).abs() <= radio && (cy - y).abs() <= radio { v.colmena.push(((cx - x, cy - y), falta == 0)); }
+            }
         }
         if v.mayor.is_none() {
             if let Some(((fx, fy), fd)) = *FRAN.lock().unwrap() {
@@ -816,6 +924,9 @@ impl Bosque {
         }
         if self.objetos {
             self.avanzar_objetos(c);
+        }
+        if self.nuevo.is_some() {
+            self.avanzar_nuevo(angri);
         }
         if !c.predador_despues {
             self.mover_predadores(angri, refugiado, c);
@@ -1513,11 +1624,16 @@ macro_rules! bosque_pieza {
                     e.campo("otros");
                     crate::guardar::Pieza::guardar(&self.otros, e);
                 }
+                if let Some(n) = &self.nuevo {
+                    e.campo("nuevo");
+                    crate::guardar::Pieza::guardar(n, e);
+                }
             }
             fn cargar(l: &mut crate::guardar::Lector) -> Self {
                 $( let $f = { l.campo(stringify!($f)); crate::guardar::Pieza::cargar(l) }; )*
                 let otros = if l.campo_opcional("otros") { crate::guardar::Pieza::cargar(l) } else { vec![] };
-                Bosque { $($f,)* otros }
+                let nuevo = if l.campo_opcional("nuevo") { Some(crate::guardar::Pieza::cargar(l)) } else { None };
+                Bosque { $($f,)* otros, nuevo }
             }
         }
     };
