@@ -125,6 +125,11 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **i5 PRENDIDA (2026-12-17, a pedido de Fran):** `angri` y `angri-visor` habilitados. Vive la mente de la clase en
+  vivo (nació en la PC, bosque 256 con objetos, retomó en 1.020.000 ticks) con la config de su carpeta más
+  CLASE=4, CLASE_LIBRO y CLASE_FRASE. Anda a ~2.000 ticks/s (con CPUQuota 40 %). Visor: http://angri.local:8080.
+  Para actualizarla: `git archive` de main a `~/despliegue/Angri` y `sh deploy/instalar.sh` (guarda, reinstala y
+  la vuelve a prender). Mirar su malestar real en las próximas semanas.
 - **Etapa 42, leer Wikipedia (2026-12-17, apagada):** el libro desde ~140 artículos reales empeora las leídas
   (−0,09, z −25; solo texto −0,18): el texto junta cada palabra con su contraria. Siguiente: que lo vivido
   corrija al texto (las contrarias nunca son verdad juntas) y separar sentidos por contexto.
