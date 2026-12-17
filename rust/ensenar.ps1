@@ -3,7 +3,7 @@
 # La primera vez la hace nacer en el bosque y la deja crecer un poco a toda máquina (~1 minuto);
 # después la abre a ritmo humano con vos adentro y el visor en el navegador. Ctrl+C la guarda y sale.
 param(
-    [string]$Carpeta = "datos-fran",
+    [string]$Carpeta = "datos-ensenar",
     [int]$Ritmo = 20,          # ticks por segundo con vos adentro
     [int]$Crecer = 1000000     # ticks que vive sola antes de la primera clase (~10 años suyos)
 )

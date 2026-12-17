@@ -938,3 +938,52 @@ impl Nombrador {
         })
     }
 }
+
+/// `angri examen MENTE.txt TICKS [--config ARCHIVO] [CLAVE=VALOR...]`: carga una mente guardada, la deja vivir
+/// TICKS ticks sola (sin Fran) y mide, con lo que cada palabra tenía asociado AL EMPEZAR (congelado: lo que
+/// aprende durante el examen no cuenta), qué tan bien separa los momentos en que es verdad (AUC, como el
+/// nombrador). Sirve para comparar la misma mente antes y después de una clase.
+pub fn examen(args: &[String]) {
+    let (mut ajustes, mut archivo, mut sueltos) = (vec![], None, vec![]);
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--config" || args[i] == "--voc" { if args[i] == "--config" { archivo = args.get(i + 1).cloned(); } i += 1; }
+        else if args[i].contains('=') { ajustes.push(args[i].clone()); }
+        else { sueltos.push(args[i].clone()); }
+        i += 1;
+    }
+    let (_, c) = crate::config::armar(archivo.as_deref(), &ajustes);
+    let ruta = sueltos.first().expect("MENTE.txt");
+    let ticks: i64 = sueltos.get(1).map_or(100_000, |t| t.parse().expect("ticks"));
+    let mut a = crate::vivir::cargar(std::path::Path::new(ruta)).expect("no carga la mente");
+    // con --voc OTRA.txt, las palabras (lo que asocia cada una) salen de otra mente: así dos mentes se examinan
+    // en los mismos momentos de la misma vida
+    let voc = args.iter().position(|x| x == "--voc").and_then(|i| args.get(i + 1));
+    let assoc = match voc {
+        Some(r) => crate::vivir::cargar(std::path::Path::new(r)).expect("no carga --voc").nombra.expect("sin nombrador").voc.assoc,
+        None => a.nombra.as_ref().expect("sin nombrador").voc.assoc.clone(),
+    };
+    let mut m: Vec<(Vec<f64>, u128)> = vec![];
+    for t in 0..ticks {
+        a.evento = Evento::Nada;
+        a.tick(&c);
+        if a.despierto && t % 25 == 0 {
+            let mut v = verdades(&a, &c);
+            let mut x = Nuevas::sentir(&a.cuerpo.v, a.mente.propia.as_ref().map(|p| p.ahora()), &c);
+            if c.propio_dir {
+                if let Some(n) = a.nombra.as_ref() { n.propio(&a, &mut x, Some(&mut v)); }
+            }
+            let s: Vec<f64> = (0..N).map(|i| crate::mente::psum(x.iter().zip(&assoc[i]).map(|(u, w)| u * w))).collect();
+            m.push((s, (0..N).fold(0u128, |k, i| if v[i] { k | 1 << i } else { k })));
+        }
+    }
+    let mut n = Nombrador::new(4);
+    n.muestras = m;
+    let auc = n.auc();
+    for i in 0..N {
+        let veces = n.muestras.iter().filter(|x| x.1 >> i & 1 == 1).count();
+        println!("{:<10} {:>6} {}", PALABRAS[i], veces, auc[i].map_or("-".into(), |v| format!("{v:.3}")));
+    }
+    let (an, me) = n.ancladas();
+    println!("ancladas {an} de {me} medibles ({} momentos)", n.muestras.len());
+}

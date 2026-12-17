@@ -3622,7 +3622,7 @@ de 1M con el código del 2026-12-11), nunca en el tope, 0 vidas trabadas.
 ## Para que Fran le enseñe en vivo (2026-12-15)
 Guía corta en `docs/ensenar-en-vivo.md` y un comando que lo arma todo: `rust\ensenar.ps1` (la primera vez la hace
 nacer en el bosque y crecer 1M ticks sola; después abre el visor y la vida a 20 ticks por segundo con Fran adentro,
-en `rust\datos-fran`). Dice qué palabras enseñar primero: las que sola casi no ancla (frío, llena, cansada, tarde,
+en `rust\datos-ensenar`). Dice qué palabras enseñar primero: las que sola casi no ancla (frío, llena, cansada, tarde,
 mañana, lobo, come, descansada, y las raras: fuego, techo, muerde, lastima).
 
 **Arreglo:** el visor rechazaba las órdenes `contestar si|no` (etapa 30) y `nombrar i` (etapa 32) con "orden
@@ -3851,3 +3851,42 @@ porque viva mejor, y por eso deja de comer. Es justo el "alivio regalado" que la
 proyectos propios tienen que nacer de que el refugio le sirva (menos frío, menos mordidas), no de un premio
 puesto a mano. La grasa tampoco ayuda en invierno: con reserva come menos seguido y cuando se acaba se desmaya.
 Runs: 49343927487, 49343942311, 49343958762, 49343971432, 49343987630.
+
+## Una clase en vivo (2026-12-17): Claude le enseña como lo haría Fran
+
+Una vida nueva de bosque con objetos (1M de ticks sola), y después ~21 días de su vida (21.000 ticks, unas 2 h
+a ritmo 5) con Claude haciendo de Fran por las mismas órdenes del visor (`entrada.txt`): ir al lado de ella,
+`nombrar` frío, llena, cansada, mañana o tarde **solo cuando era verdad y estaba despierta y a menos de 6**,
+`contestar si/no` según si lo que decía era verdad, y `preguntar` cada tanto. Ningún modelo adentro: las mismas
+palabras que tocaría un humano. Le dijo 453 palabras (mañana 156, llena 120, frío 115, tarde 57, cansada 5 en
+la tanda larga, más ~40 de cansada a mano al principio).
+
+Lo que pasó en la charla: dijo frases verdaderas («quieta frío lluvia», «fruta llena primavera», «cansada frío»)
+y a «¿qué te pasa?» contestó cosas como «mañana frío», «norte llena borde», «baya llena mañana». Cuando dice una
+de estas cinco palabras es verdad el 92–100 % de las veces, **pero eso ya pasaba desde el primer día** (frío 99 %,
+llena 96 %, cansada 100 %, mañana 98 %, tarde 95 %): no lo trajo la clase.
+
+Para ver si aprendió se agregó `angri examen MENTE.txt TICKS [--voc OTRA.txt]`: carga una mente, la deja vivir
+sola y mide, con lo que cada palabra tenía asociado al empezar (congelado), qué tan bien separa los momentos en
+que es verdad (AUC, como el nombrador). Con `--voc` se ponen las palabras de una mente en la vida de otra, así el
+alumno y un control (la misma mente de antes que vivió los mismos 21.134 ticks sin Fran) se miden en los mismos
+momentos. AUC con 200.000 ticks de examen:
+
+| palabra | vida control: palabras del control | vida control: palabras de la clase | vida clase: control | vida clase: clase |
+|---|---|---|---|---|
+| frío | 0,877 | 0,854 | 0,863 | 0,831 |
+| cansada | 0,879 | 0,869 | 0,941 | 0,930 |
+| llena | 0,685 | 0,687 | 0,699 | 0,704 |
+| mañana | 0,750 | 0,667 | 0,819 | 0,759 |
+| tarde | 0,693 | 0,711 | 0,742 | 0,775 |
+| ancladas | 28 de 50 | 33 de 50 | 29 de 50 | 31 de 50 |
+
+Las cinco palabras no anclaron más que sin clase: frío y mañana quedaron peor, tarde algo mejor, llena y cansada
+igual. Lo único que sube es el total de ancladas (+5 y +2), pero es una sola vida. Por qué: el nombrador ya le
+dice estas palabras cuando son verdad (cada 4 ticks, miles de veces por día); 450 palabras más de Fran en 21 días
+son poco al lado de eso, y casi todas caen en los mismos momentos que ya nombra. Para que una clase se note hace
+falta enseñar lo que el nombrador **no** dice, o probarlo con `NOMBRA=False`. Con una sola clase no se puede decir
+que sirva: para saberlo hay que repetirla en muchas vidas, y eso ya es un maestro con reglas (ver próxima etapa).
+
+`ensenar.ps1` ahora usa `rust\datos-ensenar` por defecto: la `datos-fran` vieja (de 2026-12-03) no carga con la
+mente de hoy (le falta la grasa).

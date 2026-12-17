@@ -88,7 +88,7 @@ fn respaldar(carpeta: &Path, texto: &str, edad: i64) -> std::io::Result<()> {
     Ok(())
 }
 
-fn cargar(ruta: &Path) -> Option<Angri> {
+pub fn cargar(ruta: &Path) -> Option<Angri> {
     let texto = std::fs::read_to_string(ruta).ok()?;
     std::panic::catch_unwind(|| Angri::desde_texto(&texto)).ok()
 }
