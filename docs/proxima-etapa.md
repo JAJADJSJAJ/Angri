@@ -125,6 +125,9 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 44, sentidos por contexto (2026-12-17, apagada):** +0,003 sobre la 43 pero −0,004 (z −2,4) contra no
+  leer. Diagnóstico de 42–44: los artículos casi no cuentan escenas como las suyas. Siguiente para leer: texto que
+  cuente escenas (cuentos, relatos de naturaleza) o mucho más texto; la maquinaria ya está detrás de sus llaves.
 - **Etapa 43, lo vivido corrige al texto (2026-12-17, apagada):** aprende de su vida que lo intercambiable en el
   texto es contrario en lo vivido (coef. −0,63) y resta las contrarias: +0,08 (z 19) contra el texto sin
   corregir, pero −0,008 (z −4,9) contra no leer. Lo que falta: separar sentidos por contexto («una», «sola»).

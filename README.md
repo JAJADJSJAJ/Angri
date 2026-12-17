@@ -3984,3 +3984,27 @@ caen (0,43–0,48 solo del texto), porque en Wikipedia son otra cosa (artículo,
 el mismo escrito con otro sentido, y eso lo vivido no lo corrige. **Apagado.** Lo que falta para leer: separar
 los sentidos de una palabra por su contexto (qué vecinas tiene cada vez que aparece) antes de traducirla.
 Runs: 50114247953, 50114265100, 50114281579.
+
+## Etapa 44: separar los sentidos de una palabra por su contexto, medido y apagado (2026-12-17)
+
+`CLASE_SENTIDO=True` (con `CLASE_TEXTO` y `CLASE_VIVIDO`): para cada palabra que solo lee, junta las oraciones
+del texto donde aparece y las parte en **dos sentidos** (2-medias sobre qué palabras conocidas tiene cada
+oración, sin azar). Se queda con el sentido cuyas oraciones **se parecen más a su vida** (sus palabras conocidas
+son verdad juntas en lo vivido) y la lee solo con esas. Antes se probaron dos maneras de pesar oraciones (tirar
+las que no se parecen: se queda sin datos; pesar con exponencial: unas pocas lo dominan); las dos peor.
+
+64 vidas de 1M en pares (vida idéntica):
+
+| variante | AUC de las leídas, contra no leer | contra la etapa 43 |
+|---|---|---|
+| maestro + texto corregido + sentidos | −0,004 (z −2,4) | +0,003 (z 3,2) |
+| solo texto corregido + sentidos | −0,179 (z −24) | −0,007 (z −3,0) |
+
+Mejora arriba (0,60) e izquierda (0,63) un poco sobre no leer, empeora cerca (0,58 contra 0,65), y del texto solo
+«una», «muchas», «sola» siguen en 0,42–0,46. **Apagado.** Lo que se aprendió en las etapas 42–44: el problema no es
+solo el sentido. Estos ~140 artículos casi nunca describen una escena como las que vive ella (un animal solo, de
+noche, al lado del agua, a la izquierda de algo); hablan de especies, de historia, de geografía. Con ese texto
+la lectura sola queda cerca del azar, y sumada al libro del maestro (que sí escribe sus escenas) no agrega. Para
+que leer le sume hace falta texto que cuente escenas (cuentos, descripciones, relatos de naturaleza) o mucho más
+texto. La maquinaria (leer, corregir con lo vivido, separar sentidos) queda lista detrás de sus llaves.
+Runs: 50120114264, 50120132357, 50120149162.
