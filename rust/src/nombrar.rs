@@ -1369,7 +1369,8 @@ fn a_palabra(t: &str) -> Option<usize> {
 pub fn oraciones(ruta: &str) -> &'static Vec<Vec<usize>> {
     static O: std::sync::OnceLock<Vec<Vec<usize>>> = std::sync::OnceLock::new();
     O.get_or_init(|| {
-        let crudo = std::fs::read_to_string(ruta).unwrap_or_else(|e| panic!("CLASE_TEXTO {ruta}: {e}"));
+        // si no está el texto (otra carpeta), avisa y no lee: la vida sigue igual
+        let crudo = std::fs::read_to_string(ruta).unwrap_or_else(|e| { eprintln!("AVISO: CLASE_TEXTO {ruta}: {e} (no lee)"); String::new() });
         let limpio: String = crudo.to_lowercase().chars().map(|ch| match ch {
             'á' | 'à' | 'ä' => 'a', 'é' | 'è' | 'ë' => 'e', 'í' | 'ì' | 'ï' => 'i', 'ó' | 'ò' | 'ö' => 'o',
             'ú' | 'ù' | 'ü' => 'u', 'ñ' => 'n', '.' | '!' | '?' | ';' | '\n' => '.', c if c.is_alphabetic() => c, _ => ' ',
