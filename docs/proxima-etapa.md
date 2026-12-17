@@ -125,6 +125,9 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 45, leer cuentos (2026-12-17, prendida):** cuentos y fábulas de dominio público + lo vivido corrige:
+  leídas +0,015 (z 8,3). Primera lectura que suma. Siguiente: más cuentos (más escenas), y que lea palabras que
+  nunca oyó ni el maestro escribió (las del texto que no están en su lista, como nuevas).
 - **Etapa 44, sentidos por contexto (2026-12-17, apagada):** +0,003 sobre la 43 pero −0,004 (z −2,4) contra no
   leer. Diagnóstico de 42–44: los artículos casi no cuentan escenas como las suyas. Siguiente para leer: texto que
   cuente escenas (cuentos, relatos de naturaleza) o mucho más texto; la maquinaria ya está detrás de sus llaves.

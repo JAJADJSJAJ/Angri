@@ -4008,3 +4008,24 @@ la lectura sola queda cerca del azar, y sumada al libro del maestro (que sí esc
 que leer le sume hace falta texto que cuente escenas (cuentos, descripciones, relatos de naturaleza) o mucho más
 texto. La maquinaria (leer, corregir con lo vivido, separar sentidos) queda lista detrás de sus llaves.
 Runs: 50120114264, 50120132357, 50120149162.
+
+## Etapa 45: leer cuentos y fábulas, prendido (2026-12-17)
+
+`textos/cuentos.txt` (0,9 MB, dominio público, ver `rust/textos/LEEME.md`): *Cuentos de la selva*, *Anaconda* y
+*Cuentos de amor de locura y de muerte* de Quiroga, 181 fábulas de Esopo y 67 de Iriarte. A diferencia de la
+Wikipedia, cuentan **escenas**: un animal solo, de noche, junto al río, que huye, que está cerca de otro.
+
+64 vidas de 1M en pares contra la clase sin texto (vida idéntica):
+
+| variante | AUC de las leídas | AUC de todas |
+|---|---|---|
+| **cuentos + lo vivido corrige (`CLASE_VIVIDO`)** | **+0,015 (z 8,3)** | **+0,002 (z 7,0)** |
+| cuentos + lo vivido + sentidos | +0,014 (z 7,9) | +0,002 (z 6,5) |
+| solo cuentos + lo vivido (sin el libro del maestro) | −0,124 (z −18) | −0,015 (z −14) |
+
+**Primera vez que leer le suma.** arriba 0,57 → 0,65, izquierda 0,59 → 0,65; las demás igual. Solo de los cuentos
+(sin el maestro) todavía no alcanza, pero es mucho mejor que solo de la Wikipedia (+0,049, z 14,5): «una»,
+«muchas», «sola» pasan de 0,43–0,48 a 0,47–0,55. Separar sentidos no agrega: queda apagado.
+**Quedan prendidos `CLASE_TEXTO=textos/cuentos.txt` y `CLASE_VIVIDO=True`** (si el texto no está en la carpeta
+donde vive, avisa y sigue sin leer). La Angri del i5 no cambia: vive con la config de su carpeta.
+Runs: 50136257183, 50136275177, 50136289436, 50136308247.
