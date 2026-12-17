@@ -3935,3 +3935,28 @@ leyendo (0,55–0,59): nada de lo que siente le dice en qué parte del mapa est�
 lo que ya ancla. camina, pila, mediodía, medianoche, novedad y lobos casi no se pudieron medir (siempre o nunca
 verdad). Runs: 50096033617, 50096043022, 50096051410, 50096059351, 50096067196 (comparar), 50100476760,
 50100493963, 50100514128.
+
+## Etapa 42: leer texto de verdad (Wikipedia), medido y apagado (2026-12-17)
+
+`CLASE_TEXTO=textos/wikipedia.txt`: además del libro del maestro, lee ~140 artículos de la Wikipedia en español
+sobre animales, clima y naturaleza (3,9 MB, 12.819 oraciones con alguna palabra suya; ver `rust/textos/LEEME.md`).
+Parte el texto en oraciones, lo pasa a minúsculas sin tildes, reconoce sus palabras (con plurales y masculinos
+simples: «frutas» → fruta, «mojado» → mojada) y cuenta, por oración, qué palabras que conoce van con cada una que
+solo lee. Lo demás es igual que el libro del maestro (PPMI). `CLASE_TEXTO_SOLO=True`: solo del texto.
+
+64 vidas de 1M en pares contra la clase de la etapa 41 (vida idéntica):
+
+| variante | AUC de las solo leídas | AUC de todas |
+|---|---|---|
+| libro del maestro + Wikipedia | −0,090 (z −25) | −0,011 (z −17) |
+| solo Wikipedia | −0,183 (z −43) | −0,022 (z −21) |
+
+**Apagado.** Por qué: en un texto, las palabras que van juntas están relacionadas pero muchas veces son
+**contrarias**: «mediodía» va con medianoche y noche, «arriba» con abajo, «izquierda» con derecha, «cerca» con
+lejos. Entonces entiende cada palabra por su contraria (solo del texto: arriba 0,40, izquierda 0,41, huye 0,30,
+debajo del azar). Además «sola» en el texto casi siempre es «solamente» y «una» es un artículo: el mismo
+escrito, otro sentido. Lo que hace falta para leer de verdad (siguiente): que lo vivido corrija al texto (las
+contrarias nunca son verdad a la vez en su vida: eso se puede usar para restar en vez de sumar), y separar los
+sentidos de una palabra por el contexto. Runs: 50109305986, 50109323885, 50109341896, 50109359759.
+
+De paso: una mente guardada con las 80 palabras de antes ahora carga (las 9 nuevas arrancan en cero).

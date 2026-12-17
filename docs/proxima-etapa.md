@@ -125,6 +125,9 @@ mordidas +3 %. El malestar sube despacio después del año ~13 (0,20 → 0,23), 
 | Mostrarla | visor fluido, grabar video, globo | borrador al día (`docs/linkedin.md`); grabar el video y publicar (Fran) |
 
 ## Lo que sigue, en este orden
+- **Etapa 42, leer Wikipedia (2026-12-17, apagada):** el libro desde ~140 artículos reales empeora las leídas
+  (−0,09, z −25; solo texto −0,18): el texto junta cada palabra con su contraria. Siguiente: que lo vivido
+  corrija al texto (las contrarias nunca son verdad juntas) y separar sentidos por contexto.
 - **Etapa 41, la clase (2026-12-17, prendida):** un maestro con reglas le enseña en frases 29 palabras que el
   nombrador no dice, y la mitad solo se las deja escritas en un libro que lee una vez por día. +8,9 ancladas de
   la clase y +1,5 de las de siempre (64 vidas, z 52 y 9), vida idéntica. Lo que sigue para leer de verdad
