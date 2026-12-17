@@ -4029,3 +4029,27 @@ Wikipedia, cuentan **escenas**: un animal solo, de noche, junto al río, que huy
 **Quedan prendidos `CLASE_TEXTO=textos/cuentos.txt` y `CLASE_VIVIDO=True`** (si el texto no está en la carpeta
 donde vive, avisa y sigue sin leer). La Angri del i5 no cambia: vive con la config de su carpeta.
 Runs: 50136257183, 50136275177, 50136289436, 50136308247.
+
+## Etapa 46: palabras nuevas del texto, medido y apagado (2026-12-17)
+
+`CLASE_NUEVAS = k`: al leer los cuentos cuenta en cuántas oraciones aparece cada palabra que **no está en su
+lista** y toma las k que más aparecen sin ser de las más comunes (más de 15 oraciones y menos del 1 %; nadie le
+dice cuáles). A cada una le da sentido igual que a las solo leídas (lo vivido traduce lo que dice el texto) y
+además entran como contexto: "se usan en el mismo lugar" se mide sobre todas las palabras del texto, no solo
+sobre las 89 suyas. `angri palabras` y `angri examen` muestran a qué palabras suyas se parece cada nueva.
+
+Encuentra 290 con k = 300 (león, cazador, asno, madre, cabeza, tiempo, aquí...). 64 vidas de 1M en pares contra
+la config de la etapa 45 (vida idéntica; con k = 0 la tabla es la misma bit a bit):
+
+| variante | AUC de las leídas | AUC de todas |
+|---|---|---|
+| 300 palabras nuevas | −0,010 (z −15) | −0,001 (z −12) |
+| 1000 palabras nuevas | −0,009 (z −14) | −0,001 (z −9) |
+
+**Peor, apagado.** Las que más pierden son las que había ganado con los cuentos: arriba −0,015, izquierda −0,017.
+Por qué: las palabras nuevas que más aparecen son de relleno ("otra", "entre", "tiempo", "también", "siempre"),
+están en todas las escenas y hacen que todas las palabras parezcan "usarse en el mismo lugar": el coseno pierde lo
+que distinguía arriba de abajo. Y lo que entiende de cada nueva no dice nada medible (no hay en su mundo un león
+ni una madre que sean verdad): sale parecido a las palabras más frecuentes de su vida ("fresca", "frío",
+"mañana"). Para que una palabra nueva signifique algo tiene que haber, en su vida, algo de qué sea verdad.
+Runs: 50156577791 (control), 50156594766, 50156613035.
