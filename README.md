@@ -4080,3 +4080,24 @@ leyendo; pero sale del libro del maestro, no de los cuentos: sin los cuentos dan
 **Prendido** (`MUNDO_NUEVO = True`; la vida con la llave apagada es idéntica bit a bit; guardar y retomar
 idénticos). La Angri del i5 no cambia: vive con la config de su carpeta.
 Runs: 50160709782 (palabras sin lo nuevo), 50160727264 (con), 50160743683 (con, sin cuentos), 50160759579 (vida).
+
+## Etapa 48: palabras que solo enseñan los cuentos, medido y apagado (2026-12-17)
+
+Idea: que los cuentos le enseñen algo que el maestro no escribe. Tres palabras nuevas de cosas que desde la
+etapa 47 existen en su bosque: **colmena** (ve una), **picadura** (la picaron hace menos de 20 ticks) y **salta**
+(una rana a 2 o menos, que se le escapa a los saltos). Con `PALABRAS_CUENTO = True` no se las dice nadie ni van al
+libro del maestro: lo único que tiene de ellas es en qué oraciones de `textos/cuentos.txt` aparecen (colmena ~20,
+picadura ~6, saltó/salto ~20). La verdad solo se usa para medir.
+
+Medido con 64 vidas × 1M (palabras.yml), AUC media de cada palabra:
+
+| | colmena | salta | picadura |
+|---|---|---|---|
+| con cuentos | 0.23 | 0.35 (38 vidas) | sin medir (muy rara) |
+| sin texto | 0.50 | 0.50 | – |
+
+Las palabras de antes no cambian (leídas −0.0006, z −1.1) y la vida es idéntica (128 pares).
+**Los cuentos le enseñan, pero al revés**: lo que leyó apunta lejos de donde está la cosa. Son muy pocas
+oraciones y hablan de colmenas en árboles, con osos y miel, de saltos de otros animales: lo que va junto en el
+texto no es lo que va junto en su vida. Apagado. Corridas: control 50183347225, con cuentos 50183352116, sin
+texto 50183357203, vida 50183361930.
